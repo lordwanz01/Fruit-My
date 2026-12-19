@@ -314,16 +314,43 @@ console.log("FRUIT MY: Supabase connected!");
 </div>
 
 <script>
-document.getElementById('loginGoogle').onclick = async () => {
-  const { error } = await supabaseClient.auth.signInWithOAuth({
-    provider: 'google',
-    options: {
-      redirectTo: 'https://lordwanz01.github.io/Fruit-My/'
-    }
-  });
+<script>
+const loginBtn = document.getElementById('loginGoogle');
 
-  if (error) alert(error.message);
+async function updateLoginButton() {
+  const { data } = await supabaseClient.auth.getSession();
+  const user = data.session?.user;
+
+  if (user) {
+    const name = user.user_metadata.full_name || user.user_metadata.name || 'PLAYER';
+    loginBtn.textContent = '👤 ' + name + ' | LOGOUT';
+  } else {
+    loginBtn.textContent = '🔐 LOGIN';
+  }
+}
+
+loginBtn.onclick = async () => {
+  const { data } = await supabaseClient.auth.getSession();
+
+  if (data.session) {
+    await supabaseClient.auth.signOut();
+    updateLoginButton();
+  } else {
+    await supabaseClient.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: 'https://lordwanz01.github.io/Fruit-My/'
+      }
+    });
+  }
 };
-</script>
+
+supabaseClient.auth.onAuthStateChange(() => {
+  updateLoginButton();
+});
+
+updateLoginButton();
+
+  
 </body>
 </html>
