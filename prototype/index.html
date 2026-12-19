@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#120a2e">
+<title>FRUIT MY — Anime Fantasy Fruit RNG (UI Prototype)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<!-- ============ LATAR BELAKANG DUNIA FANTASI ============ -->
+<div id="bg" aria-hidden="true">
+  <div class="bg-sky"></div>
+  <div class="bg-image" id="bgImage"></div>
+  <div class="bg-stars"></div>
+  <div class="bg-moon"></div>
+  <div class="bg-island is1"><i class="fall"></i><b class="temple"></b></div>
+  <div class="bg-island is2"><i class="fall"></i><b class="temple"></b></div>
+  <div class="bg-island is3"></div>
+  <div class="bg-fall-main left"></div>
+  <div class="bg-fall-main right"></div>
+  <div class="bg-sakura tl"></div>
+  <div class="bg-sakura tr"></div>
+  <div class="bg-sakura bl"></div>
+  <div class="bg-sakura br"></div>
+  <div class="bg-water"></div>
+  <canvas id="petals"></canvas>
+</div>
+
+<div id="app">
+
+  <!-- ============ BAHAGIAN ATAS ============ -->
+  <header class="topbar">
+    <button class="player-card fx-btn" id="playerCard" data-panel="profile" aria-label="Profil pemain">
+      <span class="avatar"><img id="avatarImg" alt="" hidden><span id="avatarFallback">🧑</span></span>
+      <span class="pinfo">
+        <span class="plv">Lv. <b id="pLevel">—</b></span>
+        <span class="pname" id="pName">TETAMU</span>
+        <span class="xpbar"><i id="pXp"></i></span>
+      </span>
+    </button>
+
+    <div class="logo" aria-label="FRUIT MY">
+      <span class="logo-apple"><i></i></span>
+      <span class="logo-word"><span class="lw1">FRUIT</span><span class="lw2">MY</span></span>
+      <span class="logo-sub">ANIME FANTASY FRUIT RNG</span>
+    </div>
+
+    <div class="top-right">
+      <div class="currency">
+        <div class="cur gem"><span class="ci">💎</span><b id="gems">—</b><button class="plus fx-btn" data-panel="shop" aria-label="Tambah gem">+</button></div>
+        <div class="cur coin"><span class="ci">🪙</span><b id="coins">—</b><button class="plus fx-btn" data-panel="shop" aria-label="Tambah coin">+</button></div>
+      </div>
+      <div class="icon-row">
+        <button class="ib fx-btn" data-panel="gifts" aria-label="Hadiah">🎁<i class="dot" data-badge="gifts"></i></button>
+        <button class="ib fx-btn" data-panel="calendar" aria-label="Log masuk harian">📅<i class="dot" data-badge="calendar"></i></button>
+        <button class="ib fx-btn" data-panel="leaderboard" aria-label="Leaderboard">🏆</button>
+        <button class="ib fx-btn" data-panel="friends" aria-label="Rakan">👥</button>
+        <button class="ib fx-btn" data-panel="menu" aria-label="Menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============ EVENT + SEASON PASS ============ -->
+  <section class="subbar">
+    <button class="round-btn small fx-btn" data-panel="event" aria-label="Event">
+      <span class="rb-ico">🎁</span><span class="rb-lbl">Event</span><i class="dot" data-badge="event"></i>
+    </button>
+    <button class="season fx-btn" data-panel="season">
+      <span class="season-crown">👑</span>
+      <span class="season-mid"><b>Season Pass</b><span class="season-bar"><i id="seasonFill"></i><em id="seasonTxt">Akan datang</em></span></span>
+      <span class="season-time" id="seasonTime">SOON</span>
+    </button>
+    <span class="mode-badge" id="modeBadge" hidden>DEMO</span>
+  </section>
+
+  <!-- ============ PAPARAN TENGAH ============ -->
+  <main class="stage" id="stage">
+    <div class="stage3d" id="stage3d"><canvas id="fruitCanvas"></canvas></div>
+    <div class="flash" id="flash"></div>
+
+    <div class="fruit-info" id="fruitInfo">
+      <div class="fruit-name" id="fruitName"><span class="fn-deco l">❖</span><span id="fruitNameTxt">Tekan ROLL</span><span class="fn-deco r">❖</span></div>
+      <div class="tags">
+        <span class="tag rarity" id="rarityTag">Rarity : <b>—</b></span>
+        <span class="tag mut" id="mutTag">Mutation : <b>—</b></span>
+      </div>
+    </div>
+
+    <nav class="side left" aria-label="Menu kiri">
+      <button class="round-btn fx-btn" data-panel="inventory"><span class="rb-ico">🎒</span><span class="rb-lbl">Inv</span><i class="dot" data-badge="inventory"></i></button>
+      <button class="round-btn fx-btn" data-panel="index"><span class="rb-ico">📖</span><span class="rb-lbl">Index</span><i class="dot" data-badge="index"></i></button>
+      <button class="round-btn fx-btn" data-panel="leaderboard"><span class="rb-ico">👑</span><span class="rb-lbl">Rank</span></button>
+      <button class="round-btn fx-btn" data-panel="history"><span class="rb-ico">📜</span><span class="rb-lbl">History</span><i class="dot" data-badge="history"></i></button>
+      <button class="round-btn fx-btn" data-panel="profile"><span class="rb-ico">👤</span><span class="rb-lbl">Profile</span></button>
+    </nav>
+
+    <nav class="side right" aria-label="Menu kanan">
+      <button class="round-btn fx-btn" data-panel="shop"><span class="rb-ico">🏪</span><span class="rb-lbl">Shop</span><i class="dot" data-badge="shop"></i></button>
+      <button class="round-btn fx-btn" data-panel="quest"><span class="rb-ico">📋</span><span class="rb-lbl">Quest</span><i class="dot" data-badge="quest"></i></button>
+      <button class="round-btn fx-btn toggle" id="btnAura"><span class="rb-ico">🔥</span><span class="rb-lbl" id="auraLbl">Aura</span><span class="state" id="auraState">ON</span></button>
+      <button class="round-btn fx-btn toggle" id="btnQuality"><span class="rb-ico hd-ico" id="qualIco">HD</span><span class="rb-lbl" id="qualLbl">HD</span></button>
+      <button class="round-btn fx-btn" data-panel="settings"><span class="rb-ico">⚙️</span><span class="rb-lbl">Set</span></button>
+    </nav>
+  </main>
+
+  <!-- ============ SISTEM ROLL ============ -->
+  <section class="roll-row">
+    <div class="mult">
+      <button class="mbtn fx-btn" id="multMinus" aria-label="Kurang">−</button>
+      <b id="multVal">x1</b>
+      <button class="mbtn fx-btn" id="multPlus" aria-label="Tambah">+</button>
+    </div>
+    <button class="roll-btn fx-btn" id="rollBtn">
+      <span class="dice">🎲🎲</span>
+      <span class="roll-frame"><span class="roll-inner"><span class="roll-txt">ROLL</span></span></span>
+    </button>
+    <button class="auto-btn fx-btn" id="autoBtn">
+      <span class="auto-ico">🔄</span><span class="auto-txt"><b>AUTO</b><b>ROLL</b></span>
+    </button>
+  </section>
+
+  <!-- ============ GLOBAL CHAT ============ -->
+  <section class="chat" id="chat" data-mode="open">
+    <div class="chat-head">
+      <div class="chat-tabs" role="tablist">
+        <button class="ctab active fx-btn" data-tab="global"><span>🌐</span> Global Chat<i class="dot" data-badge="chat"></i></button>
+        <button class="ctab fx-btn" data-tab="server"><span>👥</span> Server</button>
+        <button class="ctab fx-btn" data-tab="guild"><span>🛡️</span> Guild</button>
+      </div>
+      <div class="chat-ctrl">
+        <button class="cc fx-btn" id="chatMin" aria-label="Kecilkan chat">▾</button>
+        <button class="cc fx-btn" id="chatClose" aria-label="Tutup chat">✕</button>
+      </div>
+    </div>
+    <div class="ann-banner" id="annBanner" hidden>
+      <span class="ab-crown">👑</span><span class="ab-text" id="annBannerText"></span><span class="ab-fruit" id="annBannerFruit"></span>
+    </div>
+    <div class="chat-body">
+      <div class="chat-list" id="chatList" aria-live="polite"></div>
+      <div class="chat-input">
+        <button class="cbtn fx-btn" id="chatMore" aria-label="Pilihan chat">💬</button>
+        <div class="cfield">
+          <input id="chatInput" type="text" maxlength="200" placeholder="Type a message..." autocomplete="off" enterkeyhint="send">
+          <button class="emoji-btn fx-btn" id="emojiBtn" aria-label="Emoji">😊</button>
+        </div>
+        <button class="send-btn fx-btn" id="sendBtn" aria-label="Hantar">➤</button>
+      </div>
+      <div class="emoji-pop" id="emojiPop" hidden></div>
+    </div>
+  </section>
+  <button class="chat-fab fx-btn" id="chatFab" hidden aria-label="Buka chat">💬<i class="dot" data-badge="chat"></i><em id="chatCount"></em></button>
+
+  <!-- ============ NAVIGASI BAWAH ============ -->
+  <nav class="bottom-nav">
+    <button class="bn fx-btn" data-panel="shop"><span class="bn-ico">🛒</span><span>Shop</span></button>
+    <button class="bn fx-btn" data-panel="inventory"><span class="bn-ico">🎒</span><span>Inventory</span><i class="dot" data-badge="inventory"></i></button>
+    <button class="bn center fx-btn" data-panel="battle"><span class="bn-ico">⚔️</span><span>Battle</span></button>
+    <button class="bn fx-btn" data-panel="index"><span class="bn-ico">🍇</span><span>Fruit</span></button>
+    <button class="bn fx-btn" data-panel="codes"><span class="bn-ico">🎟️</span><span>Codes</span></button>
+  </nav>
+</div>
+
+<!-- ============ PANEL / MODAL ============ -->
+<div class="modal" id="modal" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-head">
+      <h2 id="sheetTitle">Panel</h2>
+      <button class="sheet-x fx-btn" data-close aria-label="Tutup">✕</button>
+    </div>
+    <div class="sheet-body" id="sheetBody"></div>
+  </div>
+</div>
+
+<!-- Pengumuman SECRET skrin penuh -->
+<div class="ann-toast" id="annToast" hidden>
+  <div class="at-crown">👑</div>
+  <div class="at-title">GLOBAL ANNOUNCEMENT</div>
+  <div class="at-text" id="annToastText"></div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
