@@ -307,6 +307,23 @@ const supabaseClient = window.supabase.createClient(
 })();
 console.log("FRUIT MY: Supabase connected!");
 </script>
+<div id="google-login" style="text-align:center; padding:20px;">
+  <button id="loginGoogle" style="padding:14px 25px; background:#d6ad45; border:0; border-radius:10px; font-size:16px;">
+    🔐 SIGN IN WITH GOOGLE
+  </button>
+</div>
 
+<script>
+document.getElementById('loginGoogle').onclick = async () => {
+  const { error } = await supabaseClient.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo: 'https://lordwanz01.github.io/Fruit-My/'
+    }
+  });
+
+  if (error) alert(error.message);
+};
+</script>
 </body>
 </html>
