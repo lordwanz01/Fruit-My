@@ -3,88 +3,197 @@
 <html lang="ms">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FRUIT MY</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FRUIT MY - Anime Fantasy RNG</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;background:#080808;color:#f5f0df;
- font-family:Arial,sans-serif;text-align:center;
-}
-header{padding:25px 15px;border-bottom:1px solid #b58b35}
-h1{color:#e8bd59;letter-spacing:5px;font-size:34px}
-.subtitle{color:#aaa}
-.container{max-width:500px;margin:35px auto;padding:20px}
-.box{
- border:1px solid #9d792e;border-radius:18px;
- padding:30px 15px;background:#14120d;
- box-shadow:0 0 25px #8a681d22;
-}
-.fruit{font-size:90px;margin:20px}
-button{
- background:linear-gradient(135deg,#f1d17b,#a87920);
- border:0;border-radius:12px;padding:16px 55px;
- font-size:20px;font-weight:bold;color:#171006;
- cursor:pointer;margin:20px;
-}
-button:active{transform:scale(.96)}
-.result{font-size:23px;color:#f2ce70;min-height:35px}
-.stats{display:flex;justify-content:space-around;margin-top:25px}
-.stat{background:#171717;padding:15px;border-radius:12px}
-.small{font-size:12px;color:#999}
+body{margin:0;background:#080808;color:#fff5df;font-family:Arial,sans-serif;text-align:center}
+header{padding:25px 12px;border-bottom:1px solid #b58b35}
+h1{color:#e8bd59;font-size:36px;letter-spacing:6px;margin:5px}
+header p{color:#aaa;letter-spacing:2px}
+main{max-width:600px;margin:auto;padding:22px 15px}
+.panel{background:linear-gradient(145deg,#1b170e,#0d0d0d);border:1px solid #a98235;border-radius:22px;padding:25px 15px;box-shadow:0 0 25px #c18b2922}
+.small{font-size:12px;color:#aaa;letter-spacing:2px}
+.fruit{font-size:95px;margin:22px 0;filter:drop-shadow(0 0 15px #d9a83d)}
+.result{font-size:25px;color:#f5d27c;margin:12px}
+.mutation{color:#c6a5ff;font-size:17px;min-height:25px}
+.rarity{font-size:13px;letter-spacing:3px;margin:12px}
+button{border:0;border-radius:12px;padding:17px 55px;background:linear-gradient(135deg,#f5d77e,#a97820);font-weight:bold;font-size:20px;color:#171006;margin:20px 0;cursor:pointer}
+button:disabled{opacity:.5}
+button:active{transform:scale(.97)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:22px 0}
+.stat{background:#191919;border:1px solid #333;border-radius:14px;padding:17px}
+.stat strong{font-size:25px;color:#eac66e}
+.stat div{font-size:11px;color:#aaa;margin-top:5px}
+.section{margin-top:25px;text-align:left;background:#141414;border:1px solid #333;border-radius:15px;padding:17px}
+.section h3{color:#eac66e;margin-top:0}
+.history{font-size:13px;color:#ddd;line-height:2}
+footer{padding:25px;color:#666;font-size:11px}
+.common{color:#ddd}.uncommon{color:#70d58b}.rare{color:#69baff}.epic{color:#c38aff}.legendary{color:#ffbd45}.mythic{color:#ff72d2}.secret{color:#ff5555}
+@keyframes glow{0%,100%{transform:scale(1)}50%{transform:scale(1.16)}}
+.spin{animation:glow .35s infinite}
 </style>
 </head>
 <body>
 <header>
 <h1>FRUIT MY</h1>
-<div class="subtitle">MALAYSIAN FRUIT RNG</div>
+<p>ANIME FANTASY FRUIT RNG</p>
 </header>
 
-<div class="container">
-<div class="box">
+<main>
+<div class="panel">
 <div class="small">YOUR NEXT DISCOVERY</div>
 <div class="fruit" id="fruit">🍌</div>
 <div class="result" id="result">READY TO ROLL?</div>
-<button onclick="rollFruit()">ROLL</button>
-<div class="small">GOOD LUCK, PLAYER!</div>
+<div class="rarity" id="rarity">COMMON</div>
+<div class="mutation" id="mutation">NORMAL</div>
+<button id="rollButton" onclick="rollFruit()">ROLL</button>
+<div class="small">MAY LUCK BE WITH YOU</div>
 </div>
 
 <div class="stats">
-<div class="stat">
-<div id="rolls">0</div>
-<div class="small">TOTAL ROLLS</div>
+<div class="stat"><strong id="rolls">0</strong><div>TOTAL ROLLS</div></div>
+<div class="stat"><strong id="discoveries">0</strong><div>FRUITS DISCOVERED</div></div>
 </div>
-<div class="stat">
-<div id="discoveries">0</div>
-<div class="small">DISCOVERIES</div>
-</div>
+
+<div class="section">
+<h3>🏆 RARITY CHANCES</h3>
+<div class="history">
+Common — 50%<br>
+Uncommon — 28%<br>
+Rare — 14%<br>
+Epic — 6%<br>
+Legendary — 1.5%<br>
+Mythic — 0.45%<br>
+Secret — 0.05%
 </div>
 </div>
 
+<div class="section">
+<h3>✨ MUTATION CHANCES</h3>
+<div class="history">
+Normal — 70%<br>
+Gold — 15%<br>
+Rainbow — 7%<br>
+Diamond — 4%<br>
+Toxic — 2%<br>
+Galaxy — 1.5%<br>
+Void — 0.5%
+</div>
+</div>
+
+<div class="section">
+<h3>📜 RECENT ROLLS</h3>
+<div class="history" id="history">Belum ada roll.</div>
+</div>
+</main>
+
+<footer>FRUIT MY © 2026 · MALAYSIAN FRUIT RNG</footer>
+
 <script>
-const fruits=[
-{name:"Pisang",emoji:"🍌",rarity:"Common",chance:50},
-{name:"Rambutan",emoji:"🌰",rarity:"Uncommon",chance:28},
-{name:"Pulasan",emoji:"🍈",rarity:"Rare",chance:14},
-{name:"Tarap",emoji:"🍈",rarity:"Epic",chance:6},
-{name:"Durian",emoji:"🥭",rarity:"Legendary",chance:1.5},
-{name:"Matoa",emoji:"🫐",rarity:"Mythic",chance:0.45},
-{name:"Belimbing Merah",emoji:"⭐",rarity:"Secret",chance:0.05}
+const fruits = [
+["Pisang","🍌","Common"],["Betik","🍈","Common"],
+["Tembikai","🍉","Common"],["Nanas","🍍","Common"],
+["Oren","🍊","Common"],["Epal","🍎","Common"],
+["Anggur","🍇","Common"],["Mangga","🥭","Common"],
+["Kelapa","🥥","Common"],["Jambu Batu","🍐","Common"],
+
+["Rambutan","🌰","Uncommon"],["Langsat","🍋","Uncommon"],
+["Manggis","🟣","Uncommon"],["Nangka","🍈","Uncommon"],
+["Ciku","🥔","Uncommon"],["Salak","🐍","Uncommon"],
+["Laici","🍒","Uncommon"],["Kedondong","🟢","Uncommon"],
+["Mata Kucing","🟤","Uncommon"],["Limau Bali","🍊","Uncommon"],
+["Dokong","🟡","Uncommon"],["Duku","🟠","Uncommon"],
+
+["Pulasan","🔴","Rare"],["Kuini","🥭","Rare"],
+["Bacang","🟢","Rare"],["Binjai","🍈","Rare"],
+["Durian Belanda","🍐","Rare"],["Markisa","🟣","Rare"],
+["Cermai","🟢","Rare"],["Kundang","🟠","Rare"],
+["Rambai","🟡","Rare"],["Sentul","🟤","Rare"],
+
+["Tarap","🍈","Epic"],["Bambangan","🥭","Epic"],
+["Dabai","🫒","Epic"],["Tampoi","🟠","Epic"],
+["Marang","🍈","Epic"],["Cempedak","🍈","Epic"],
+
+["Durian","🌟","Legendary"],["Buah Tin","💎","Legendary"],
+["Buah Zaitun","🫒","Legendary"],["Delima","🔴","Legendary"],
+
+["Matoa","🟣","Mythic"],["Nam Nam","🌿","Mythic"],
+["Keranji","🟤","Mythic"],["Buah Mentega","🟡","Mythic"],
+
+["Belimbing Merah","⭐","Secret"],
+["Durian Sukang","👑","Secret"]
 ];
-let rolls=0,discoveries=0;
-function rollFruit(){
- let random=Math.random()*100;
- let total=0,chosen=fruits[0];
- for(const fruit of fruits){
-  total+=fruit.chance;
-  if(random<total){chosen=fruit;break;}
+
+const rarityWeights=[
+["Common",50],["Uncommon",28],["Rare",14],
+["Epic",6],["Legendary",1.5],["Mythic",0.45],
+["Secret",0.05]
+];
+
+const mutationWeights=[
+["Normal",70],["Gold",15],["Rainbow",7],
+["Diamond",4],["Toxic",2],["Galaxy",1.5],["Void",0.5]
+];
+
+const mutationEmojis={
+Normal:"",Gold:"✨",Rainbow:"🌈",Diamond:"💎",
+Toxic:"☢️",Galaxy:"🌌",Void:"🕳️"
+};
+
+let rolls=0;
+let discovered=new Set();
+let rolling=false;
+let history=[];
+
+function weightedPick(items){
+ let number=Math.random()*100;
+ let total=0;
+ for(const item of items){
+  total+=item[1];
+  if(number<total)return item[0];
  }
- rolls++;discoveries++;
- document.getElementById("fruit").textContent=chosen.emoji;
- document.getElementById("result").textContent=
- chosen.name+" — "+chosen.rarity.toUpperCase();
- document.getElementById("rolls").textContent=rolls;
- document.getElementById("discoveries").textContent=discoveries;
+ return items[items.length-1][0];
+}
+
+function rollFruit(){
+ if(rolling)return;
+ rolling=true;
+ const button=document.getElementById("rollButton");
+ const fruitBox=document.getElementById("fruit");
+ button.disabled=true;
+ fruitBox.classList.add("spin");
+ document.getElementById("result").textContent="ROLLING...";
+ document.getElementById("mutation").textContent="✨ DISCOVERING ✨";
+
+ setTimeout(()=>{
+  const rarity=weightedPick(rarityWeights);
+  const mutation=weightedPick(mutationWeights);
+  const available=fruits.filter(f=>f[2]===rarity);
+  const chosen=available[Math.floor(Math.random()*available.length)];
+
+  rolls++;
+  discovered.add(chosen[0]);
+
+  fruitBox.classList.remove("spin");
+  fruitBox.textContent=chosen[1];
+  document.getElementById("result").textContent=chosen[0];
+  document.getElementById("rarity").textContent=rarity.toUpperCase();
+  document.getElementById("rarity").className="rarity "+rarity.toLowerCase();
+  document.getElementById("mutation").textContent=
+   mutationEmojis[mutation]+" "+mutation.toUpperCase();
+
+  document.getElementById("rolls").textContent=rolls;
+  document.getElementById("discoveries").textContent=discovered.size;
+
+  history.unshift(chosen[0]+" · "+rarity+" · "+mutation);
+  history=history.slice(0,10);
+  document.getElementById("history").innerHTML=
+   history.map(item=>"• "+item).join("<br>");
+
+  button.disabled=false;
+  rolling=false;
+ },900);
 }
 </script>
 </body>
