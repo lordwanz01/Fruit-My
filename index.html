@@ -1,0 +1,91 @@
+
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FRUIT MY</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#080808;color:#f5f0df;
+ font-family:Arial,sans-serif;text-align:center;
+}
+header{padding:25px 15px;border-bottom:1px solid #b58b35}
+h1{color:#e8bd59;letter-spacing:5px;font-size:34px}
+.subtitle{color:#aaa}
+.container{max-width:500px;margin:35px auto;padding:20px}
+.box{
+ border:1px solid #9d792e;border-radius:18px;
+ padding:30px 15px;background:#14120d;
+ box-shadow:0 0 25px #8a681d22;
+}
+.fruit{font-size:90px;margin:20px}
+button{
+ background:linear-gradient(135deg,#f1d17b,#a87920);
+ border:0;border-radius:12px;padding:16px 55px;
+ font-size:20px;font-weight:bold;color:#171006;
+ cursor:pointer;margin:20px;
+}
+button:active{transform:scale(.96)}
+.result{font-size:23px;color:#f2ce70;min-height:35px}
+.stats{display:flex;justify-content:space-around;margin-top:25px}
+.stat{background:#171717;padding:15px;border-radius:12px}
+.small{font-size:12px;color:#999}
+</style>
+</head>
+<body>
+<header>
+<h1>FRUIT MY</h1>
+<div class="subtitle">MALAYSIAN FRUIT RNG</div>
+</header>
+
+<div class="container">
+<div class="box">
+<div class="small">YOUR NEXT DISCOVERY</div>
+<div class="fruit" id="fruit">🍌</div>
+<div class="result" id="result">READY TO ROLL?</div>
+<button onclick="rollFruit()">ROLL</button>
+<div class="small">GOOD LUCK, PLAYER!</div>
+</div>
+
+<div class="stats">
+<div class="stat">
+<div id="rolls">0</div>
+<div class="small">TOTAL ROLLS</div>
+</div>
+<div class="stat">
+<div id="discoveries">0</div>
+<div class="small">DISCOVERIES</div>
+</div>
+</div>
+</div>
+
+<script>
+const fruits=[
+{name:"Pisang",emoji:"🍌",rarity:"Common",chance:50},
+{name:"Rambutan",emoji:"🌰",rarity:"Uncommon",chance:28},
+{name:"Pulasan",emoji:"🍈",rarity:"Rare",chance:14},
+{name:"Tarap",emoji:"🍈",rarity:"Epic",chance:6},
+{name:"Durian",emoji:"🥭",rarity:"Legendary",chance:1.5},
+{name:"Matoa",emoji:"🫐",rarity:"Mythic",chance:0.45},
+{name:"Belimbing Merah",emoji:"⭐",rarity:"Secret",chance:0.05}
+];
+let rolls=0,discoveries=0;
+function rollFruit(){
+ let random=Math.random()*100;
+ let total=0,chosen=fruits[0];
+ for(const fruit of fruits){
+  total+=fruit.chance;
+  if(random<total){chosen=fruit;break;}
+ }
+ rolls++;discoveries++;
+ document.getElementById("fruit").textContent=chosen.emoji;
+ document.getElementById("result").textContent=
+ chosen.name+" — "+chosen.rarity.toUpperCase();
+ document.getElementById("rolls").textContent=rolls;
+ document.getElementById("discoveries").textContent=discoveries;
+}
+</script>
+</body>
+</html>
