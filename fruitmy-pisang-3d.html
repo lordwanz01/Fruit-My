@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>FRUIT MY - Pisang 3D (Prototaip)</title>
+<style>
+  :root{ --gold:#f5c542; --gold2:#ffe7a3; --gold3:#b8860b; }
+  *{ box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html,body{ width:100%; height:100%; overflow:hidden; background:#000; color:#fff;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; overscroll-behavior:none;
+    -webkit-user-select:none; user-select:none; }
+  #scene{ position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; }
+
+  /* Bingkai emas */
+  .frame{ position:fixed; inset:calc(env(safe-area-inset-top) + 8px) 8px calc(env(safe-area-inset-bottom) + 8px) 8px;
+    border:1px solid rgba(245,197,66,.30); border-radius:20px; pointer-events:none;
+    box-shadow: inset 0 0 50px rgba(245,197,66,.07); }
+  .frame::before,.frame::after{ content:""; position:absolute; width:34px; height:34px; border:2px solid var(--gold); }
+  .frame::before{ top:-1px; left:-1px; border-right:none; border-bottom:none; border-top-left-radius:20px; }
+  .frame::after{ bottom:-1px; right:-1px; border-left:none; border-top:none; border-bottom-right-radius:20px; }
+
+  .top{ position:fixed; top:calc(env(safe-area-inset-top) + 24px); left:0; right:0; text-align:center; pointer-events:none; }
+  .logo{ font-size:clamp(30px,9vw,46px); font-weight:900; letter-spacing:.2em; padding-left:.2em;
+    background:linear-gradient(180deg,#fff7d6 0%,#f5c542 48%,#9c6a08 100%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter:drop-shadow(0 2px 12px rgba(245,180,40,.5)); }
+  .sub{ font-size:10px; letter-spacing:.38em; color:rgba(255,231,163,.7); margin-top:4px; text-transform:uppercase; }
+
+  .card{ position:fixed; left:50%; transform:translateX(-50%); bottom:calc(env(safe-area-inset-bottom) + 22px);
+    width:min(90vw,420px); padding:14px 16px; border-radius:18px;
+    background:linear-gradient(160deg,rgba(45,31,5,.78),rgba(6,4,1,.85));
+    border:1px solid rgba(245,197,66,.45); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
+    box-shadow:0 0 30px rgba(245,180,40,.15), inset 0 1px 0 rgba(255,240,190,.15); }
+  .row{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .name{ font-size:22px; font-weight:800; letter-spacing:.1em; color:#fff3cf; }
+  .stars{ color:var(--gold); font-size:13px; letter-spacing:2px; margin-top:2px; text-shadow:0 0 8px rgba(245,197,66,.7); }
+  .meta{ font-size:11px; color:rgba(255,231,163,.6); margin-top:3px; }
+  .badge{ font-size:11px; font-weight:900; letter-spacing:.12em; padding:6px 11px; border-radius:999px; color:#1a1000; white-space:nowrap;
+    background:linear-gradient(90deg,#fff1b8,#f5c542,#c98a0c,#f5c542,#fff1b8); background-size:200% 100%;
+    animation:shine 3s linear infinite; box-shadow:0 0 14px rgba(245,197,66,.55); }
+  @keyframes shine{ to{ background-position:200% 0; } }
+  .btns{ display:flex; gap:8px; margin-top:12px; }
+  button{ flex:1; padding:11px 0; border-radius:12px; border:1px solid rgba(245,197,66,.5);
+    background:rgba(245,197,66,.08); color:var(--gold2); font-weight:700; font-size:13px; letter-spacing:.06em; font-family:inherit; }
+  button:active{ transform:scale(.97); background:rgba(245,197,66,.22); }
+
+  #loader{ position:fixed; inset:0; z-index:20; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:14px; background:#000; transition:opacity .7s; color:var(--gold2); font-size:12px; letter-spacing:.25em; text-align:center; padding:24px; }
+  #loader.hide{ opacity:0; pointer-events:none; }
+  .spin{ width:46px; height:46px; border-radius:50%; border:3px solid rgba(245,197,66,.2); border-top-color:var(--gold); animation:sp 1s linear infinite; }
+  @keyframes sp{ to{ transform:rotate(360deg); } }
+  #toast{ position:fixed; left:50%; top:calc(env(safe-area-inset-top) + 100px); transform:translateX(-50%);
+    padding:8px 14px; border-radius:10px; background:rgba(0,0,0,.75); border:1px solid rgba(245,197,66,.4);
+    color:var(--gold2); font-size:12px; opacity:0; transition:opacity .4s; pointer-events:none; z-index:15; white-space:nowrap; }
+  #toast.show{ opacity:1; }
+
+  @media (orientation:landscape) and (max-height:500px){
+    .top{ top:12px; } .logo{ font-size:26px; } .sub{ display:none; }
+    .card{ left:auto; right:18px; transform:none; width:280px; bottom:14px; padding:10px 12px; }
+    .name{ font-size:18px; } .btns{ margin-top:8px; }
+  }
+</style>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div class="frame"></div>
+
+<div class="top">
+  <div class="logo">FRUIT MY</div>
+  <div class="sub">Prototaip Paparan 3D</div>
+</div>
+
+<div class="card">
+  <div class="row">
+    <div>
+      <div class="name">PISANG</div>
+      <div class="stars">★★★★☆</div>
+      <div class="meta">Jenis: Buah Fantasi · Aura berputar</div>
+    </div>
+    <div class="badge">✦ MUTATION · GOLD</div>
+  </div>
+  <div class="btns">
+    <button id="btnAura">AURA: ON</button>
+    <button id="btnQuality">KUALITI: HD</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div id="loader"><div class="spin"></div><div id="loaderText">MEMUATKAN FRUIT MY…</div></div>
+
+<!-- Semakan ralat: jika Three.js gagal dimuat (tiada internet / WebGL) -->
+<script>
+  (function(){
+    function fail(msg){ var t=document.getElementById('loaderText'); if(t){ t.innerHTML=msg; }
+      var s=document.querySelector('.spin'); if(s){ s.style.display='none'; } }
+    try{
+      var c=document.createElement('canvas');
+      if(!(c.getContext('webgl2')||c.getContext('webgl'))){ fail('WEBGL TIDAK DISOKONG<br><br>Cuba buka dalam Google Chrome terkini.'); }
+    }catch(e){}
+    setTimeout(function(){
+      if(!window.__fruitReady){ fail('GAGAL MEMUAT THREE.JS<br><br>Pastikan telefon ada sambungan internet,<br>kemudian muat semula halaman.'); }
+    },12000);
+  })();
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+window.__fruitReady = true;
+
+/* =========================================================
+   1. RENDERER, SCENE, CAMERA
+   ========================================================= */
+const canvas = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, powerPreference:'high-performance' });
+const MAX_DPR_HD = 2, MAX_DPR_LITE = 1.25;
+let quality = 'HD';
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_DPR_HD));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.92;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 100);
+
+function fitCamera(){
+  const aspect = window.innerWidth / window.innerHeight;
+  camera.aspect = aspect;
+  const halfTan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  // pastikan pisang + aura muat dalam skrin potret & landskap
+  const dist = Math.max(7.0, 2.15 / (halfTan * aspect));
+  camera.position.set(0, 0.35, dist);
+  camera.lookAt(0, aspect < 1 ? -0.55 : -0.2, 0);
+  camera.updateProjectionMatrix();
+}
+fitCamera();
+
+// Pantulan persekitaran (kilauan premium)
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+
+/* =========================================================
+   2. LATAR BELAKANG HITAM & EMAS
+   ========================================================= */
+function makeBackground(){
+  const c = document.createElement('canvas'); c.width = 512; c.height = 1024;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(256, 450, 10, 256, 450, 640);
+  grd.addColorStop(0.00, '#4a3408');
+  grd.addColorStop(0.22, '#241703');
+  grd.addColorStop(0.55, '#0b0701');
+  grd.addColorStop(1.00, '#000000');
+  g.fillStyle = grd; g.fillRect(0, 0, 512, 1024);
+  // sinar art-deco emas yang halus
+  g.save(); g.translate(256, 450); g.globalCompositeOperation = 'lighter';
+  for(let i = 0; i < 36; i++){
+    g.rotate(Math.PI * 2 / 36);
+    const lg = g.createLinearGradient(0, 0, 0, -700);
+    lg.addColorStop(0, 'rgba(255,200,80,0.10)'); lg.addColorStop(1, 'rgba(255,200,80,0)');
+    g.fillStyle = lg;
+    g.beginPath(); g.moveTo(-3, 0); g.lineTo(3, 0); g.lineTo(i % 2 ? 18 : 30, -700); g.lineTo(i % 2 ? -18 : -30, -700); g.fill();
+  }
+  g.restore();
+  // garis bingkai emas nipis
+  g.strokeStyle = 'rgba(245,197,66,0.18)'; g.lineWidth = 2;
+  g.beginPath(); g.arc(256, 450, 230, 0, Math.PI * 2); g.stroke();
+  g.strokeStyle = 'rgba(245,197,66,0.09)';
+  g.beginPath(); g.arc(256, 450, 300, 0, Math.PI * 2); g.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+scene.background = makeBackground();
+
+function makeGlowTexture(inner = 'rgba(255,220,120,1)', mid = 'rgba(255,170,40,0.35)'){
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  grd.addColorStop(0, inner); grd.addColorStop(0.35, mid); grd.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, 256, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function makeRingTexture(){
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(256, 256, 0, 256, 256, 256);
+  grd.addColorStop(0.00, 'rgba(255,200,80,0.35)');
+  grd.addColorStop(0.55, 'rgba(255,190,60,0.05)');
+  grd.addColorStop(0.78, 'rgba(255,215,110,0.9)');
+  grd.addColorStop(0.84, 'rgba(255,180,50,0.15)');
+  grd.addColorStop(1.00, 'rgba(0,0,0,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, 512, 512);
+  // rune / tanda kecil di sekeliling bulatan
+  g.translate(256, 256); g.fillStyle = 'rgba(255,230,150,0.8)';
+  for(let i = 0; i < 24; i++){
+    g.rotate(Math.PI * 2 / 24);
+    g.fillRect(-2, -228, 4, i % 3 === 0 ? 16 : 8);
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+/* =========================================================
+   3. PENCAHAYAAN 3D
+   ========================================================= */
+scene.add(new THREE.HemisphereLight(0xfff2cc, 0x1a1000, 0.55));
+const keyLight = new THREE.DirectionalLight(0xffffff, 1.7);   keyLight.position.set(3, 4, 5);   scene.add(keyLight);
+const rimLight = new THREE.DirectionalLight(0xffa020, 2.6);   rimLight.position.set(-4, 1.5, -3); scene.add(rimLight);
+const backLight = new THREE.DirectionalLight(0xffe0a0, 1.6);  backLight.position.set(2, -2, -4); scene.add(backLight);
+scene.add(new THREE.AmbientLight(0x332200, 0.4));
+
+/* =========================================================
+   4. MODEL PISANG 3D (geometri tersuai)
+   ========================================================= */
+const smooth = (e0, e1, x) => { const t = Math.min(Math.max((x - e0) / (e1 - e0), 0), 1); return t * t * (3 - 2 * t); };
+
+function radiusAt(t, R){
+  if(t < 0.5) return R * Math.pow(Math.sin(Math.PI * t), 0.42);      // hujung bulat
+  const u = (t - 0.5) / 0.5;
+  return R * (1 - smooth(0.5, 1.0, u) * 0.78);                          // leher ke tangkai
+}
+
+function buildBanana(){
+  const outer = new THREE.Group();
+  const inner = new THREE.Group();
+  outer.add(inner);
+
+  const curve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-1.55, -0.50,  0.00),
+    new THREE.Vector3(-0.95,  0.05,  0.05),
+    new THREE.Vector3(-0.10,  0.32,  0.00),
+    new THREE.Vector3( 0.80,  0.20, -0.04),
+    new THREE.Vector3( 1.45, -0.22,  0.00)
+  ], false, 'catmullrom', 0.5);
+
+  const SEG = 140, RAD = 48, R = 0.38;
+  const pos = [], col = [], uv = [], idx = [];
+  const up = new THREE.Vector3(0, 0, 1);
+  const P = new THREE.Vector3(), T = new THREE.Vector3(), N = new THREE.Vector3(), B = new THREE.Vector3(), v = new THREE.Vector3();
+  const cYellow = new THREE.Color(0xffc200), cDeep = new THREE.Color(0xd07a00), cGreen = new THREE.Color(0x86b52a),
+        cBrown  = new THREE.Color(0x2e1a0a), cGold = new THREE.Color(0xfff0b0), c = new THREE.Color();
+
+  for(let i = 0; i <= SEG; i++){
+    const t = i / SEG;
+    curve.getPointAt(t, P);
+    curve.getTangentAt(t, T).normalize();
+    N.crossVectors(up, T).normalize();
+    B.crossVectors(T, N).normalize();
+    const r = radiusAt(t, R);
+    for(let j = 0; j <= RAD; j++){
+      const th = j / RAD * Math.PI * 2;
+      const ridge = 1 + 0.045 * Math.cos(5 * th);          // 5 rabung seperti pisang sebenar
+      v.copy(P).addScaledVector(N, Math.cos(th) * r * ridge).addScaledVector(B, Math.sin(th) * r * ridge * 0.92);
+      pos.push(v.x, v.y, v.z);
+      uv.push(j / RAD, t);
+
+      const ridgeLine = Math.pow(Math.max(Math.cos(5 * th), 0), 18);
+      const valley    = Math.pow(Math.max(-Math.cos(5 * th), 0), 2);
+      c.copy(cYellow).lerp(cDeep, valley * 0.35);
+      c.lerp(cGreen, smooth(0.80, 1.0, t) * 0.85);          // hijau dekat tangkai
+      c.lerp(cGold, ridgeLine * 0.35);                        // urat emas fantasi pada rabung
+      c.lerp(cBrown, 1 - smooth(0.0, 0.06, t));             // hujung coklat
+      col.push(c.r, c.g, c.b);
+    }
+  }
+  for(let i = 0; i < SEG; i++){
+    for(let j = 0; j < RAD; j++){
+      const a = i * (RAD + 1) + j, b = (i + 1) * (RAD + 1) + j;
+      idx.push(a, a + 1, b,  b, a + 1, b + 1);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color',    new THREE.Float32BufferAttribute(col, 3));
+  geo.setAttribute('uv',       new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  // licinkan jahitan (seam) normal
+  const nrm = geo.attributes.normal;
+  for(let i = 0; i <= SEG; i++){
+    const a = i * (RAD + 1), b = a + RAD;
+    const nx = nrm.getX(a) + nrm.getX(b), ny = nrm.getY(a) + nrm.getY(b), nz = nrm.getZ(a) + nrm.getZ(b);
+    const l = Math.hypot(nx, ny, nz) || 1;
+    nrm.setXYZ(a, nx / l, ny / l, nz / l); nrm.setXYZ(b, nx / l, ny / l, nz / l);
+  }
+
+  const peelMat = new THREE.MeshPhysicalMaterial({
+    vertexColors: true, roughness: 0.36, metalness: 0.06,
+    clearcoat: 0.65, clearcoatRoughness: 0.22,
+    sheen: 0.3, sheenRoughness: 0.4, sheenColor: new THREE.Color(0xfff0b0),
+    emissive: new THREE.Color(0x1c0e00), emissiveIntensity: 0.3,
+    envMapIntensity: 0.75
+  });
+  const peel = new THREE.Mesh(geo, peelMat);
+  inner.add(peel);
+
+  // Cahaya rim fantasi (fresnel) yang berdenyut
+  const rimMat = new THREE.ShaderMaterial({
+    uniforms: { uTime: sharedTime, uColor: { value: new THREE.Color(0xffc94a) }, uStrength: { value: 0.9 } },
+    vertexShader: `
+      varying vec3 vN; varying vec3 vV;
+      void main(){
+        vec3 p = position + normal * 0.03;
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        vN = normalize(normalMatrix * normal);
+        vV = normalize(-mv.xyz);
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `
+      uniform vec3 uColor; uniform float uStrength; uniform float uTime;
+      varying vec3 vN; varying vec3 vV;
+      void main(){
+        float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.6);
+        float pulse = 0.75 + 0.25 * sin(uTime * 2.2);
+        gl_FragColor = vec4(uColor * f * uStrength * pulse, f);
+      }`,
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
+  });
+  inner.add(new THREE.Mesh(geo, rimMat));
+
+  // Tangkai
+  const P1 = curve.getPointAt(1), T1 = curve.getTangentAt(1).normalize();
+  const dir = T1.clone().add(new THREE.Vector3(0, 0.55, 0)).normalize();
+  const stemGeo = new THREE.CylinderGeometry(0.05, 0.085, 0.42, 18, 4);
+  const stemMat = new THREE.MeshStandardMaterial({ color: 0x6f8f2a, roughness: 0.65, metalness: 0.05 });
+  const stem = new THREE.Mesh(stemGeo, stemMat);
+  stem.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+  stem.position.copy(P1).addScaledVector(dir, 0.19);
+  inner.add(stem);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.05, 0.05, 18),
+                             new THREE.MeshStandardMaterial({ color: 0x3a2412, roughness: 0.9 }));
+  cap.quaternion.copy(stem.quaternion);
+  cap.position.copy(P1).addScaledVector(dir, 0.41);
+  inner.add(cap);
+
+  // Hujung bawah coklat
+  const tip = new THREE.Mesh(new THREE.SphereGeometry(0.045, 16, 12),
+                             new THREE.MeshStandardMaterial({ color: 0x2a170a, roughness: 0.8 }));
+  tip.position.copy(curve.getPointAt(0.004));
+  inner.add(tip);
+
+  // tengahkan model
+  const box = new THREE.Box3().setFromObject(inner);
+  const center = box.getCenter(new THREE.Vector3());
+  inner.position.sub(center);
+  return outer;
+}
+
+/* =========================================================
+   5. SUSUNAN: terapung (floatGroup) + putaran (spinGroup)
+   ========================================================= */
+const sharedTime  = { value: 0 };
+const sharedPixel = { value: renderer.getPixelRatio() };
+
+const floatGroup = new THREE.Group(); scene.add(floatGroup);
+const spinGroup  = new THREE.Group(); floatGroup.add(spinGroup);
+const banana = buildBanana();
+banana.rotation.z = -0.12;
+spinGroup.add(banana);
+
+// Lampu emas yang mengorbit buah (kilauan bergerak)
+const orbitLight = new THREE.PointLight(0xffc24a, 14, 0, 2);
+floatGroup.add(orbitLight);
+
+/* =========================================================
+   6. SISTEM AURA MUTATION GOLD
+   ========================================================= */
+const auraGroup = new THREE.Group(); floatGroup.add(auraGroup);
+
+const sparkFS = `
+  uniform vec3 uColor; varying float vAlpha;
+  void main(){
+    vec2 d = gl_PointCoord - 0.5;
+    float r = length(d);
+    float glow = pow(smoothstep(0.5, 0.0, r), 2.5);
+    float star = max(0.0, 1.0 - abs(d.x * d.y) * 90.0) * smoothstep(0.5, 0.05, r) * 0.7;
+    float a = (glow + star) * vAlpha;
+    if(a < 0.01) discard;
+    gl_FragColor = vec4(uColor * a * 1.7, a);
+  }`;
+
+const orbitVS = `
+  attribute float aAngle; attribute float aRadius; attribute float aY;
+  attribute float aSpeed; attribute float aSize;   attribute float aPhase;
+  uniform float uTime; uniform float uPixel; varying float vAlpha;
+  void main(){
+    float a = aAngle + uTime * aSpeed;
+    vec3 p = vec3(cos(a) * aRadius, aY + sin(a * 3.0 + aPhase * 6.28) * 0.08, sin(a) * aRadius);
+    vec4 mv = modelViewMatrix * vec4(p, 1.0);
+    gl_Position = projectionMatrix * mv;
+    float tw = 0.55 + 0.45 * sin(uTime * 3.0 + aPhase * 6.2831);
+    vAlpha = tw;
+    gl_PointSize = aSize * uPixel * tw * (7.0 / -mv.z);
+  }`;
+
+const risingVS = `
+  attribute float aAngle; attribute float aRadius; attribute float aY;
+  attribute float aSpeed; attribute float aSize;   attribute float aPhase;
+  uniform float uTime; uniform float uPixel; varying float vAlpha;
+  void main(){
+    float h = mod(aY + uTime * aSpeed, 4.2);
+    float a = aAngle + h * 1.6 + uTime * 0.3;
+    float rad = aRadius * (1.0 - h * 0.09);
+    vec3 p = vec3(cos(a) * rad, h - 2.1, sin(a) * rad);
+    vec4 mv = modelViewMatrix * vec4(p, 1.0);
+    gl_Position = projectionMatrix * mv;
+    vAlpha = smoothstep(0.0, 0.7, h) * (1.0 - smoothstep(3.3, 4.2, h)) * (0.6 + 0.4 * sin(uTime * 4.0 + aPhase * 6.28));
+    gl_PointSize = aSize * uPixel * (7.0 / -mv.z);
+  }`;
+
+function makeParticles({ count, radius, spread, height, speed, size, color, tilt = [0,0,0], vs }){
+  const g = new THREE.BufferGeometry();
+  const A = (n) => new Float32Array(n);
+  const aAngle = A(count), aRadius = A(count), aY = A(count), aSpeed = A(count), aSize = A(count), aPhase = A(count);
+  for(let i = 0; i < count; i++){
+    aAngle[i]  = Math.random() * Math.PI * 2;
+    aRadius[i] = radius + (Math.random() - 0.5) * spread;
+    aY[i]      = vs === risingVS ? Math.random() * 4.2 : (Math.random() - 0.5) * height;
+    aSpeed[i]  = speed * (0.7 + Math.random() * 0.6);
+    aSize[i]   = size * (0.45 + Math.random() * 1.0);
+    aPhase[i]  = Math.random();
+  }
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
+  g.setAttribute('aAngle',  new THREE.BufferAttribute(aAngle, 1));
+  g.setAttribute('aRadius', new THREE.BufferAttribute(aRadius, 1));
+  g.setAttribute('aY',      new THREE.BufferAttribute(aY, 1));
+  g.setAttribute('aSpeed',  new THREE.BufferAttribute(aSpeed, 1));
+  g.setAttribute('aSize',   new THREE.BufferAttribute(aSize, 1));
+  g.setAttribute('aPhase',  new THREE.BufferAttribute(aPhase, 1));
+  const m = new THREE.ShaderMaterial({
+    uniforms: { uTime: sharedTime, uPixel: sharedPixel, uColor: { value: new THREE.Color(color) } },
+    vertexShader: vs, fragmentShader: sparkFS,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+  });
+  const p = new THREE.Points(g, m);
+  p.frustumCulled = false;
+  p.rotation.set(tilt[0], tilt[1], tilt[2]);
+  auraGroup.add(p);
+  return p;
+}
+
+// Gelang zarah emas mengorbit (3 paksi berbeza)
+makeParticles({ count: 220, radius: 2.05, spread: 0.25, height: 0.18, speed:  0.65, size: 16, color: 0xffd36b, tilt: [ 0.35, 0,  0.22], vs: orbitVS });
+makeParticles({ count: 180, radius: 2.35, spread: 0.30, height: 0.20, speed: -0.45, size: 14, color: 0xffb93a, tilt: [-0.50, 0, -0.30], vs: orbitVS });
+makeParticles({ count: 140, radius: 1.75, spread: 0.20, height: 0.14, speed:  0.85, size: 13, color: 0xfff0b8, tilt: [ 1.25, 0,  0.40], vs: orbitVS });
+// Zarah emas naik berpusar
+makeParticles({ count: 170, radius: 1.85, spread: 0.9, height: 0, speed: 0.55, size: 12, color: 0xffcf55, vs: risingVS });
+
+// Cincin tenaga emas (jejak bergerak)
+const ringVS = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const ringFS = `
+  uniform float uTime; uniform float uSpeed; uniform vec3 uColor; varying vec2 vUv;
+  void main(){
+    float x = fract(vUv.x * 2.0 - uTime * uSpeed);
+    float trail = pow(x, 5.0);
+    float a = 0.10 + trail * 1.3;
+    gl_FragColor = vec4(uColor * a, a);
+  }`;
+const energyRings = [];
+function makeEnergyRing(radius, tube, tilt, speed, color){
+  const m = new THREE.ShaderMaterial({
+    uniforms: { uTime: sharedTime, uSpeed: { value: speed }, uColor: { value: new THREE.Color(color) } },
+    vertexShader: ringVS, fragmentShader: ringFS,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
+  });
+  const mesh = new THREE.Mesh(new THREE.TorusGeometry(radius, tube, 8, 220), m);
+  mesh.rotation.set(tilt[0], tilt[1], tilt[2]);
+  auraGroup.add(mesh);
+  energyRings.push(mesh);
+}
+makeEnergyRing(2.05, 0.012, [Math.PI / 2 + 0.35, 0,  0.22],  0.35, 0xffd36b);
+makeEnergyRing(2.35, 0.009, [Math.PI / 2 - 0.50, 0, -0.30], -0.25, 0xffb93a);
+makeEnergyRing(1.75, 0.008, [Math.PI / 2 + 1.25, 0,  0.40],  0.45, 0xfff0b8);
+
+// Cahaya lembut di belakang buah
+const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: makeGlowTexture(), color: 0xffc040, transparent: true, opacity: 0.55,
+  blending: THREE.AdditiveBlending, depthWrite: false
+}));
+halo.scale.set(6.5, 6.5, 1);
+halo.position.set(0, 0, -1.2);
+auraGroup.add(halo);
+
+// Bulatan rune emas di bawah (statik, tidak terapung)
+const groundRing = new THREE.Mesh(
+  new THREE.PlaneGeometry(5.2, 5.2),
+  new THREE.MeshBasicMaterial({ map: makeRingTexture(), transparent: true, opacity: 0.8,
+    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+);
+groundRing.rotation.x = -Math.PI / 2;
+groundRing.position.y = -2.15;
+scene.add(groundRing);
+
+// Debu emas di latar belakang
+const dust = (() => {
+  const n = 260, arr = new Float32Array(n * 3);
+  for(let i = 0; i < n; i++){
+    arr[i*3]   = (Math.random() - 0.5) * 18;
+    arr[i*3+1] = (Math.random() - 0.5) * 18;
+    arr[i*3+2] = -3 - Math.random() * 8;
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+  const m = new THREE.PointsMaterial({ size: 0.09, map: makeGlowTexture('rgba(255,235,170,1)', 'rgba(255,190,60,0.25)'),
+    color: 0xffd27a, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true });
+  const p = new THREE.Points(g, m); scene.add(p); return p;
+})();
+
+/* =========================================================
+   7. POST-PROCESSING (BLOOM)
+   ========================================================= */
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.75, 0.55, 0.78);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+function applySize(){
+  const w = window.innerWidth, h = window.innerHeight;
+  const dpr = Math.min(window.devicePixelRatio || 1, quality === 'HD' ? MAX_DPR_HD : MAX_DPR_LITE);
+  renderer.setPixelRatio(dpr);
+  renderer.setSize(w, h);
+  composer.setPixelRatio(dpr);
+  composer.setSize(w, h);
+  sharedPixel.value = dpr;
+  fitCamera();
+}
+window.addEventListener('resize', applySize);
+window.addEventListener('orientationchange', () => setTimeout(applySize, 250));
+
+/* =========================================================
+   8. KAWALAN SENTUH (seret untuk putar)
+   ========================================================= */
+let dragging = false, lastX = 0, userRot = 0, userVel = 0;
+canvas.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; userVel = 0; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', e => {
+  if(!dragging) return;
+  const dx = e.clientX - lastX; lastX = e.clientX;
+  userRot += dx * 0.012; userVel = dx * 0.012;
+});
+const endDrag = () => { dragging = false; };
+canvas.addEventListener('pointerup', endDrag);
+canvas.addEventListener('pointercancel', endDrag);
+
+/* =========================================================
+   9. BUTANG UI
+   ========================================================= */
+const toastEl = document.getElementById('toast');
+function toast(msg){ toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => toastEl.classList.remove('show'), 2200); }
+
+const btnAura = document.getElementById('btnAura');
+btnAura.addEventListener('click', () => {
+  auraGroup.visible = !auraGroup.visible;
+  groundRing.visible = auraGroup.visible;
+  btnAura.textContent = 'AURA: ' + (auraGroup.visible ? 'ON' : 'OFF');
+});
+const btnQuality = document.getElementById('btnQuality');
+function setQuality(q){
+  quality = q;
+  btnQuality.textContent = 'KUALITI: ' + q;
+  applySize();
+}
+btnQuality.addEventListener('click', () => setQuality(quality === 'HD' ? 'LITE' : 'HD'));
+
+/* =========================================================
+   10. ANIMASI
+   ========================================================= */
+const clock = new THREE.Clock();
+let autoRot = 0;
+let fpsFrames = 0, fpsTime = 0, fpsChecked = false;
+
+function animate(){
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.elapsedTime;
+  sharedTime.value = t;
+
+  // Putaran 360° perlahan (~14 saat satu pusingan) + inersia sentuhan
+  autoRot += dt * 0.45;
+  if(!dragging){ userRot += userVel; userVel *= 0.93; }
+  spinGroup.rotation.y = autoRot + userRot;
+
+  // Terapung naik & turun
+  floatGroup.position.y = Math.sin(t * 1.2) * 0.18;
+  floatGroup.rotation.x = Math.sin(t * 0.7) * 0.06;
+  floatGroup.rotation.z = Math.sin(t * 0.5) * 0.04;
+
+  // Aura bergerak
+  auraGroup.rotation.y = t * 0.12;
+  halo.material.opacity = 0.45 + Math.sin(t * 2.0) * 0.12;
+  const s = 6.5 + Math.sin(t * 2.0) * 0.35; halo.scale.set(s, s, 1);
+  groundRing.rotation.z = t * 0.25;
+  groundRing.material.opacity = 0.65 + Math.sin(t * 1.2) * 0.15;
+  dust.rotation.z = t * 0.01;
+  dust.position.y = Math.sin(t * 0.2) * 0.3;
+
+  // Lampu emas mengorbit
+  orbitLight.position.set(Math.cos(t * 0.9) * 2.6, Math.sin(t * 0.6) * 1.0, Math.sin(t * 0.9) * 2.6);
+
+  if(quality === 'HD') composer.render(); else renderer.render(scene, camera);
+
+  // Auto-turun ke LITE jika telefon perlahan
+  if(!fpsChecked && t > 1.5){
+    fpsFrames++; fpsTime += dt;
+    if(fpsTime > 3){
+      fpsChecked = true;
+      const fps = fpsFrames / fpsTime;
+      if(fps < 28 && quality === 'HD'){ setQuality('LITE'); toast('Mod LITE diaktifkan untuk prestasi lancar'); }
+    }
+  }
+}
+applySize();
+animate();
+
+setTimeout(() => document.getElementById('loader').classList.add('hide'), 300);
+</script>
+</body>
+</html>
