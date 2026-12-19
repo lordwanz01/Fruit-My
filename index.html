@@ -4,34 +4,48 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FRUIT MY - Anime Fantasy RNG</title>
+<title>FRUIT MY</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#080808;color:#fff5df;font-family:Arial,sans-serif;text-align:center}
-header{padding:25px 12px;border-bottom:1px solid #b58b35}
-h1{color:#e8bd59;font-size:36px;letter-spacing:6px;margin:5px}
+body{margin:0;background:#080808;color:#fff5df;font-family:Arial,sans-serif}
+header{text-align:center;padding:22px 12px;border-bottom:1px solid #a98235}
+h1{color:#e8bd59;font-size:35px;letter-spacing:6px;margin:5px}
 header p{color:#aaa;letter-spacing:2px}
-main{max-width:600px;margin:auto;padding:22px 15px}
-.panel{background:linear-gradient(145deg,#1b170e,#0d0d0d);border:1px solid #a98235;border-radius:22px;padding:25px 15px;box-shadow:0 0 25px #c18b2922}
-.small{font-size:12px;color:#aaa;letter-spacing:2px}
-.fruit{font-size:95px;margin:22px 0;filter:drop-shadow(0 0 15px #d9a83d)}
-.result{font-size:25px;color:#f5d27c;margin:12px}
-.mutation{color:#c6a5ff;font-size:17px;min-height:25px}
-.rarity{font-size:13px;letter-spacing:3px;margin:12px}
-button{border:0;border-radius:12px;padding:17px 55px;background:linear-gradient(135deg,#f5d77e,#a97820);font-weight:bold;font-size:20px;color:#171006;margin:20px 0;cursor:pointer}
+main{max-width:650px;margin:auto;padding:18px 14px}
+nav{display:flex;gap:10px;margin-bottom:18px}
+nav button{flex:1;margin:0;padding:13px 5px;font-size:14px}
+button{border:0;border-radius:11px;padding:14px;background:linear-gradient(135deg,#f5d77e,#a97820);color:#171006;font-weight:bold;font-size:16px;cursor:pointer}
 button:disabled{opacity:.5}
-button:active{transform:scale(.97)}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:22px 0}
-.stat{background:#191919;border:1px solid #333;border-radius:14px;padding:17px}
+.panel{background:linear-gradient(145deg,#1b170e,#0d0d0d);border:1px solid #a98235;border-radius:20px;padding:24px 14px;text-align:center}
+.small{font-size:11px;color:#aaa;letter-spacing:2px}
+.fruit{font-size:85px;margin:20px}
+.result{font-size:25px;color:#f5d27c}
+.rarity{font-size:13px;letter-spacing:3px;margin:12px}
+.mutation{color:#c6a5ff;margin:10px}
+.rollbtn{padding:17px 55px;font-size:20px;margin:18px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}
+.stat,.item{background:#191919;border:1px solid #383838;border-radius:13px;padding:15px;text-align:center}
 .stat strong{font-size:25px;color:#eac66e}
 .stat div{font-size:11px;color:#aaa;margin-top:5px}
-.section{margin-top:25px;text-align:left;background:#141414;border:1px solid #333;border-radius:15px;padding:17px}
+.section{background:#141414;border:1px solid #333;border-radius:14px;padding:16px;margin-top:16px}
 .section h3{color:#eac66e;margin-top:0}
 .history{font-size:13px;color:#ddd;line-height:2}
-footer{padding:25px;color:#666;font-size:11px}
-.common{color:#ddd}.uncommon{color:#70d58b}.rare{color:#69baff}.epic{color:#c38aff}.legendary{color:#ffbd45}.mythic{color:#ff72d2}.secret{color:#ff5555}
-@keyframes glow{0%,100%{transform:scale(1)}50%{transform:scale(1.16)}}
-.spin{animation:glow .35s infinite}
+#inventory{display:none}
+.filters{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+.filters button{padding:9px 11px;font-size:12px}
+.filters button.active{background:#fff0b9}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.item{padding:13px 5px;min-width:0}
+.item .emoji{font-size:42px;margin:5px}
+.item .name{font-weight:bold;font-size:14px;margin:7px 0}
+.item .details{font-size:11px;color:#aaa;line-height:1.7}
+.item .count{color:#f2ce70;font-weight:bold}
+.locked{opacity:.35;filter:grayscale(1)}
+.common{color:#ddd}.uncommon{color:#70d58b}.rare{color:#69baff}
+.epic{color:#c38aff}.legendary{color:#ffbd45}
+.mythic{color:#ff72d2}.secret{color:#ff5555}
+.hidden{display:none!important}
+footer{text-align:center;padding:25px;color:#666;font-size:11px}
 </style>
 </head>
 <body>
@@ -41,44 +55,40 @@ footer{padding:25px;color:#666;font-size:11px}
 </header>
 
 <main>
+<nav>
+<button onclick="showPage('roll')">🎲 ROLL</button>
+<button onclick="showPage('inventory')">🎒 INVENTORY</button>
+</nav>
+
+<section id="rollPage">
 <div class="panel">
 <div class="small">YOUR NEXT DISCOVERY</div>
 <div class="fruit" id="fruit">🍌</div>
 <div class="result" id="result">READY TO ROLL?</div>
-<div class="rarity" id="rarity">COMMON</div>
+<div class="rarity common" id="rarity">COMMON</div>
 <div class="mutation" id="mutation">NORMAL</div>
-<button id="rollButton" onclick="rollFruit()">ROLL</button>
+<button class="rollbtn" id="rollButton" onclick="rollFruit()">ROLL</button>
 <div class="small">MAY LUCK BE WITH YOU</div>
 </div>
 
 <div class="stats">
 <div class="stat"><strong id="rolls">0</strong><div>TOTAL ROLLS</div></div>
-<div class="stat"><strong id="discoveries">0</strong><div>FRUITS DISCOVERED</div></div>
-</div>
-
-<div class="section">
-<h3>🏆 RARITY CHANCES</h3>
-<div class="history">
-Common — 50%<br>
-Uncommon — 28%<br>
-Rare — 14%<br>
-Epic — 6%<br>
-Legendary — 1.5%<br>
-Mythic — 0.45%<br>
-Secret — 0.05%
-</div>
+<div class="stat"><strong id="discoveries">0</strong><div>UNIQUE FRUITS</div></div>
 </div>
 
 <div class="section">
 <h3>✨ MUTATION CHANCES</h3>
 <div class="history">
-Normal — 70%<br>
-Gold — 15%<br>
-Rainbow — 7%<br>
-Diamond — 4%<br>
-Toxic — 2%<br>
-Galaxy — 1.5%<br>
-Void — 0.5%
+Normal 70% · Gold 15% · Rainbow 7%<br>
+Diamond 4% · Toxic 2% · Galaxy 1.5% · Void 0.5%
+</div>
+</div>
+
+<div class="section">
+<h3>🏆 RARITY CHANCES</h3>
+<div class="history">
+Common 50% · Uncommon 28% · Rare 14% · Epic 6%<br>
+Legendary 1.5% · Mythic 0.45% · Secret 0.05%
 </div>
 </div>
 
@@ -86,115 +96,193 @@ Void — 0.5%
 <h3>📜 RECENT ROLLS</h3>
 <div class="history" id="history">Belum ada roll.</div>
 </div>
-</main>
+</section>
 
+<section id="inventory">
+<div class="section">
+<h3>🎒 MY FRUIT COLLECTION</h3>
+<div class="stats">
+<div class="stat"><strong id="totalItems">0</strong><div>TOTAL FRUITS</div></div>
+<div class="stat"><strong id="uniqueItems">0/48</strong><div>COLLECTED</div></div>
+</div>
+<div class="filters" id="filters"></div>
+<div class="grid" id="fruitGrid"></div>
+</div>
+</section>
+</main>
 <footer>FRUIT MY © 2026 · MALAYSIAN FRUIT RNG</footer>
 
 <script>
-const fruits = [
+const fruits=[
 ["Pisang","🍌","Common"],["Betik","🍈","Common"],
 ["Tembikai","🍉","Common"],["Nanas","🍍","Common"],
 ["Oren","🍊","Common"],["Epal","🍎","Common"],
 ["Anggur","🍇","Common"],["Mangga","🥭","Common"],
 ["Kelapa","🥥","Common"],["Jambu Batu","🍐","Common"],
-
 ["Rambutan","🌰","Uncommon"],["Langsat","🍋","Uncommon"],
 ["Manggis","🟣","Uncommon"],["Nangka","🍈","Uncommon"],
 ["Ciku","🥔","Uncommon"],["Salak","🐍","Uncommon"],
 ["Laici","🍒","Uncommon"],["Kedondong","🟢","Uncommon"],
 ["Mata Kucing","🟤","Uncommon"],["Limau Bali","🍊","Uncommon"],
 ["Dokong","🟡","Uncommon"],["Duku","🟠","Uncommon"],
-
 ["Pulasan","🔴","Rare"],["Kuini","🥭","Rare"],
 ["Bacang","🟢","Rare"],["Binjai","🍈","Rare"],
 ["Durian Belanda","🍐","Rare"],["Markisa","🟣","Rare"],
 ["Cermai","🟢","Rare"],["Kundang","🟠","Rare"],
 ["Rambai","🟡","Rare"],["Sentul","🟤","Rare"],
-
 ["Tarap","🍈","Epic"],["Bambangan","🥭","Epic"],
 ["Dabai","🫒","Epic"],["Tampoi","🟠","Epic"],
 ["Marang","🍈","Epic"],["Cempedak","🍈","Epic"],
-
 ["Durian","🌟","Legendary"],["Buah Tin","💎","Legendary"],
 ["Buah Zaitun","🫒","Legendary"],["Delima","🔴","Legendary"],
-
 ["Matoa","🟣","Mythic"],["Nam Nam","🌿","Mythic"],
 ["Keranji","🟤","Mythic"],["Buah Mentega","🟡","Mythic"],
-
-["Belimbing Merah","⭐","Secret"],
-["Durian Sukang","👑","Secret"]
+["Belimbing Merah","⭐","Secret"],["Durian Sukang","👑","Secret"]
 ];
 
-const rarityWeights=[
+const rarities=[
 ["Common",50],["Uncommon",28],["Rare",14],
-["Epic",6],["Legendary",1.5],["Mythic",0.45],
-["Secret",0.05]
+["Epic",6],["Legendary",1.5],["Mythic",0.45],["Secret",0.05]
 ];
-
-const mutationWeights=[
+const mutations=[
 ["Normal",70],["Gold",15],["Rainbow",7],
 ["Diamond",4],["Toxic",2],["Galaxy",1.5],["Void",0.5]
 ];
 
-const mutationEmojis={
+const mutationIcons={
 Normal:"",Gold:"✨",Rainbow:"🌈",Diamond:"💎",
 Toxic:"☢️",Galaxy:"🌌",Void:"🕳️"
 };
 
 let rolls=0;
-let discovered=new Set();
-let rolling=false;
 let history=[];
+let inventory={};
+let activeFilter="All";
+let rolling=false;
 
-function weightedPick(items){
- let number=Math.random()*100;
- let total=0;
- for(const item of items){
+try{
+ const saved=JSON.parse(localStorage.getItem("fruitmy_save")||"{}");
+ rolls=saved.rolls||0;
+ history=saved.history||[];
+ inventory=saved.inventory||{};
+}catch(e){}
+
+function saveGame(){
+ localStorage.setItem("fruitmy_save",JSON.stringify({
+ rolls,history:history.slice(0,10),inventory
+ }));
+}
+
+function weightedPick(list){
+ let n=Math.random()*100,total=0;
+ for(const item of list){
   total+=item[1];
-  if(number<total)return item[0];
+  if(n<total)return item[0];
  }
- return items[items.length-1][0];
+ return list[list.length-1][0];
 }
 
 function rollFruit(){
  if(rolling)return;
  rolling=true;
- const button=document.getElementById("rollButton");
- const fruitBox=document.getElementById("fruit");
- button.disabled=true;
- fruitBox.classList.add("spin");
+ const btn=document.getElementById("rollButton");
+ btn.disabled=true;
  document.getElementById("result").textContent="ROLLING...";
- document.getElementById("mutation").textContent="✨ DISCOVERING ✨";
 
  setTimeout(()=>{
-  const rarity=weightedPick(rarityWeights);
-  const mutation=weightedPick(mutationWeights);
-  const available=fruits.filter(f=>f[2]===rarity);
-  const chosen=available[Math.floor(Math.random()*available.length)];
+  const rarity=weightedPick(rarities);
+  const mutation=weightedPick(mutations);
+  const pool=fruits.filter(f=>f[2]===rarity);
+  const chosen=pool[Math.floor(Math.random()*pool.length)];
+  const key=chosen[0]+"|"+mutation;
 
+  inventory[key]=(inventory[key]||0)+1;
   rolls++;
-  discovered.add(chosen[0]);
 
-  fruitBox.classList.remove("spin");
-  fruitBox.textContent=chosen[1];
+  document.getElementById("fruit").textContent=chosen[1];
   document.getElementById("result").textContent=chosen[0];
-  document.getElementById("rarity").textContent=rarity.toUpperCase();
-  document.getElementById("rarity").className="rarity "+rarity.toLowerCase();
+  const rarityEl=document.getElementById("rarity");
+  rarityEl.textContent=rarity.toUpperCase();
+  rarityEl.className="rarity "+rarity.toLowerCase();
   document.getElementById("mutation").textContent=
-   mutationEmojis[mutation]+" "+mutation.toUpperCase();
-
-  document.getElementById("rolls").textContent=rolls;
-  document.getElementById("discoveries").textContent=discovered.size;
+   (mutationIcons[mutation]||"")+" "+mutation.toUpperCase();
 
   history.unshift(chosen[0]+" · "+rarity+" · "+mutation);
   history=history.slice(0,10);
   document.getElementById("history").innerHTML=
-   history.map(item=>"• "+item).join("<br>");
+   history.map(x=>"• "+escapeHTML(x)).join("<br>");
 
-  button.disabled=false;
+  updateStats();
+  saveGame();
+  btn.disabled=false;
   rolling=false;
- },900);
+ },650);
 }
+
+function updateStats(){
+ const unique=new Set(Object.keys(inventory).map(k=>k.split("|")[0]));
+ document.getElementById("rolls").textContent=rolls;
+ document.getElementById("discoveries").textContent=unique.size;
+ document.getElementById("uniqueItems").textContent=unique.size+"/48";
+ document.getElementById("totalItems").textContent=
+  Object.values(inventory).reduce((a,b)=>a+b,0);
+}
+
+function escapeHTML(s){
+ return s.replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ })[c]);
+}
+
+function showPage(page){
+ document.getElementById("rollPage").style.display=
+  page==="roll"?"block":"none";
+ document.getElementById("inventory").style.display=
+  page==="inventory"?"block":"none";
+ if(page==="inventory")renderInventory();
+ window.scrollTo(0,0);
+}
+
+function renderFilters(){
+ const names=["All",...rarities.map(r=>r[0])];
+ document.getElementById("filters").innerHTML=names.map(name=>
+  `<button class="${activeFilter===name?"active":""}"
+  onclick="setFilter('${name}')">${name}</button>`
+ ).join("");
+}
+
+function setFilter(name){
+ activeFilter=name;
+ renderInventory();
+}
+
+function renderInventory(){
+ renderFilters();
+ const grid=document.getElementById("fruitGrid");
+ grid.innerHTML=fruits.filter(f=>
+  activeFilter==="All"||f[2]===activeFilter
+ ).map(f=>{
+  const owned=Object.entries(inventory).filter(([key])=>
+   key.split("|")[0]===f[0]
+  );
+  const count=owned.reduce((sum,[key,value])=>sum+value,0);
+  const details=owned.map(([key,value])=>
+   `${escapeHTML(key.split("|")[1])} × ${value}`
+  ).join("<br>");
+  return `<div class="item ${count===0?"locked":""}">
+   <div class="emoji">${f[1]}</div>
+   <div class="name">${escapeHTML(f[0])}</div>
+   <div class="details ${f[2].toLowerCase()}">${f[2]}</div>
+   <div class="details">${count?details:"NOT DISCOVERED"}</div>
+   <div class="count">${count?"TOTAL × "+count:"???"}</div>
+  </div>`;
+ }).join("");
+}
+
+document.getElementById("history").innerHTML=
+ history.length?history.map(x=>"• "+escapeHTML(x)).join("<br>"):"Belum ada roll.";
+updateStats();
+renderInventory();
 </script>
 </body>
 </html>
