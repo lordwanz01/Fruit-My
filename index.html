@@ -330,6 +330,7 @@ async function updateLoginButton() {
 }
 
 loginBtn.onclick = async () => {
+ alert('LOGIN BUTTON BERFUNGSI');
   const { data } = await supabaseClient.auth.getSession();
 
   if (data.session) {
