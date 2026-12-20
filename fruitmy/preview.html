@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>FRUIT MY — Master Preview (all 48 fruits)</title>
+<style>
+  html,body{margin:0;background:#070a14;color:#fff;font-family:system-ui,Segoe UI,Roboto,sans-serif}
+  #status{position:fixed;top:8px;left:8px;font:12px monospace;opacity:.7}
+  #sheet{display:block;max-width:100%;height:auto;margin:0 auto}
+  #gl{position:fixed;left:-9999px;top:0}
+</style>
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }</script>
+</head>
+<body>
+<div id="status">rendering…</div>
+<canvas id="sheet"></canvas>
+<canvas id="gl"></canvas>
+<script type="module" src="./src/preview/masterPreview.js"></script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<meta name="theme-color" content="#070b18" />
+<title>FRUIT MY — Fruit Codex (3D Asset Gallery)</title>
+<meta name="claude:search" content="An interactive 3D gallery of 48 stylised cartoon fruits for a futuristic fruit-garden game, each floating above a glowing sci-fi platform whose LED colour shows its rarity. Filter by rarity, search, swipe to rotate, pinch to zoom, or switch to a garden view showing every fruit at once. Similar to a collectible codex or trophy viewer in mobile games." />
+<link rel="stylesheet" href="./src/gallery/gallery.css" />
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }</script>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <div class="logo">FRUIT <span>MY</span></div>
+      <div class="sub">Fruit Codex · <b id="count">48</b> collectibles</div>
+    </div>
+    <div class="modes" role="tablist">
+      <button id="modeInspect" class="mode on" role="tab">Inspect</button>
+      <button id="modeGarden" class="mode" role="tab">Garden</button>
+    </div>
+  </header>
+
+  <section class="stage" id="stage">
+    <canvas id="view"></canvas>
+    <div class="hud" id="hud">
+      <div class="badge" id="badge">COMMON</div>
+      <h1 id="fname">Pisang</h1>
+      <div class="meta" id="fmeta">#01 · Normal mutation</div>
+      <p class="lore" id="flore"></p>
+    </div>
+    <div class="garden-hud" id="gardenHud" hidden>
+      <div class="badge">GARDEN VIEW</div>
+      <div class="meta" id="gardenMeta"></div>
+    </div>
+    <button class="nav prev" id="prev" aria-label="Previous fruit">‹</button>
+    <button class="nav next" id="next" aria-label="Next fruit">›</button>
+    <div class="tools">
+      <button id="resetView" title="Reset view">⟲ Reset</button>
+      <button id="toggleSpin" title="Toggle auto rotation">Auto-spin: on</button>
+    </div>
+    <div class="hint" id="hint">Swipe to rotate · Pinch to zoom</div>
+    <div class="spec" id="spec"></div>
+    <div class="loading" id="loading">Growing fruit…</div>
+  </section>
+
+  <section class="browser">
+    <div class="filters" id="filters"></div>
+    <div class="searchrow"><input id="search" type="search" placeholder="Search fruit…" autocomplete="off" /></div>
+    <div class="grid" id="grid"></div>
+    <footer class="foot">FRUIT MY asset gallery · real-time Three.js · Normal mutation only</footer>
+  </section>
+</div>
+<script type="module" src="./src/gallery/app.js"></script>
+</body>
+</html>

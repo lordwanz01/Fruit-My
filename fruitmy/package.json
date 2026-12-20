@@ -1,0 +1,12 @@
+{
+  "name": "fruitmy-fruit-assets",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FRUIT MY — 48 stylised procedural 3D fruit models, futuristic rarity platforms, animation/controls and a mobile 3D gallery (Three.js).",
+  "type": "module",
+  "scripts": {
+    "start": "npx --yes http-server -p 8080 -c-1 .",
+    "preview:png": "node tools/render-preview.mjs"
+  },
+  "license": "UNLICENSED"
+}
