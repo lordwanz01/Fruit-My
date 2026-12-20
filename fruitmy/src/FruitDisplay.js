@@ -3,12 +3,14 @@
 //   root (stationary, place it anywhere in your garden)
 //    ├─ platform            (createPlatform — never animated)
 //    └─ pivot               (FloatSpin animates position.y + rotation.y)
-//        └─ fruit           (createFruit — shared geometry/materials)
+//        ├─ fruit           (createFruit — shared geometry/materials)
+//        └─ mutationFX      (optional; added/removed by the mutation system)
 import * as THREE from 'three';
 import { createFruit } from './fruits/FruitFactory.js';
 import { createPlatform, PLATFORM_TOP } from './platform/Platform.js';
 import { FloatSpin } from './animation/FloatSpin.js';
 import { getMutation } from './mutations/MutationSystem.js';
+import { tickMutationClock } from './mutations/shared.js';
 import { getFruitInfo } from './fruits/catalog.js';
 
 export class FruitDisplay {
@@ -16,6 +18,8 @@ export class FruitDisplay {
     const info = getFruitInfo(fruitId);
     if (!info) throw new Error(`Unknown fruit "${fruitId}"`);
     this.info = info;
+    this.options = { lite };
+    this.mutationFX = null;
     this.root = new THREE.Group();
     this.root.name = `display:${fruitId}`;
     this.fruit = createFruit(fruitId);
@@ -36,12 +40,16 @@ export class FruitDisplay {
     this.mutationKey = null;
     this.setMutation(mutation || info.mutation || 'normal');
   }
+  /** Switch this fruit's mutation. Old effects/materials are fully removed first. */
   setMutation(key) {
+    key = getMutation(key).key;
+    if (key === this.mutationKey) return;
     if (this.mutationKey) getMutation(this.mutationKey).remove(this);
     this.mutationKey = key;
     getMutation(key).apply(this);
   }
   update(dt) {
+    tickMutationClock();
     this.anim.update(dt);
     if (this.shadow) {
       const s = this._shadowBase * (1 - this.anim.floatOffset * 0.08);
