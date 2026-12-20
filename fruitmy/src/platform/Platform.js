@@ -8,7 +8,7 @@ import { RARITIES } from '../core/rarity.js';
 export const PLATFORM_RADIUS = 1.38;
 export const PLATFORM_TOP = 0.06; // y of the pad surface
 
-let shared = null;
+const sharedByLod = new Map();
 const perRarity = new Map();
 
 function lathe(points, seg = 64) {
@@ -17,28 +17,30 @@ function lathe(points, seg = 64) {
   return g;
 }
 
-function buildShared() {
+function buildShared(lite = false) {
+  const SEG = lite ? 36 : 72, TSEG = lite ? 48 : 96;
   // main body: bevelled disc with a lower skirt
-  const body = lathe([[0, -0.34], [1.05, -0.34], [1.22, -0.3], [1.3, -0.2], [1.4, -0.12], [1.42, -0.02], [1.36, 0.03], [1.26, 0.045], [1.14, 0.05], [1.12, 0.035], [1.1, 0.035], [0, 0.035]], 72);
+  const body = lathe([[0, -0.34], [1.05, -0.34], [1.22, -0.3], [1.3, -0.2], [1.4, -0.12], [1.42, -0.02], [1.36, 0.03], [1.26, 0.045], [1.14, 0.05], [1.12, 0.035], [1.1, 0.035], [0, 0.035]], SEG);
   // dark bezel ring between pad and LED
-  const bezel = lathe([[1.06, 0.03], [1.12, 0.065], [1.16, 0.065], [1.2, 0.03]], 72);
+  const bezel = lathe([[1.06, 0.03], [1.12, 0.065], [1.16, 0.065], [1.2, 0.03]], SEG);
   // little vents/ticks around the bevel (merged)
   const tick = new THREE.BoxGeometry(0.035, 0.018, 0.1);
   tick.deleteAttribute('uv');
   const ticks = [];
-  for (let i = 0; i < 36; i++) {
-    const a = (i / 36) * Math.PI * 2;
+  const NT = lite ? 18 : 36;
+  for (let i = 0; i < NT; i++) {
+    const a = (i / NT) * Math.PI * 2;
     const m = new THREE.Matrix4().makeRotationY(-a).setPosition(Math.cos(a) * 1.31, 0.03, Math.sin(a) * 1.31);
     const t = tick.clone(); t.applyMatrix4(m); ticks.push(t);
   }
   const tickGeo = mergeGeometries(ticks);
-  const rimLED = new THREE.TorusGeometry(1.415, 0.022, 8, 96).rotateX(Math.PI / 2).translate(0, -0.07, 0);
-  const innerLED = new THREE.TorusGeometry(1.135, 0.016, 6, 96).rotateX(Math.PI / 2).translate(0, 0.066, 0);
-  const baseLED = new THREE.TorusGeometry(1.12, 0.012, 6, 96).rotateX(Math.PI / 2).translate(0, -0.34, 0);
+  const rimLED = new THREE.TorusGeometry(1.415, 0.022, lite ? 4 : 8, TSEG).rotateX(Math.PI / 2).translate(0, -0.07, 0);
+  const innerLED = new THREE.TorusGeometry(1.135, 0.016, lite ? 4 : 6, TSEG).rotateX(Math.PI / 2).translate(0, 0.066, 0);
+  const baseLED = new THREE.TorusGeometry(1.12, 0.012, lite ? 3 : 6, TSEG).rotateX(Math.PI / 2).translate(0, -0.34, 0);
   for (const g of [rimLED, innerLED, baseLED]) g.deleteAttribute('uv');
   const ledGeo = mergeGeometries([rimLED, innerLED, baseLED]);
-  const pad = new THREE.CircleGeometry(1.07, 64).rotateX(-Math.PI / 2).translate(0, PLATFORM_TOP - 0.02, 0);
-  const halo = new THREE.RingGeometry(1.0, 1.9, 72).rotateX(-Math.PI / 2).translate(0, -0.335, 0);
+  const pad = new THREE.CircleGeometry(1.07, SEG).rotateX(-Math.PI / 2).translate(0, PLATFORM_TOP - 0.02, 0);
+  const halo = new THREE.RingGeometry(1.0, 1.9, SEG).rotateX(-Math.PI / 2).translate(0, -0.335, 0);
   const shadow = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2).translate(0, PLATFORM_TOP - 0.012, 0);
 
   const bodyMat = new THREE.MeshStandardMaterial({ color: '#2a3142', metalness: 0.85, roughness: 0.32 });
@@ -134,11 +136,11 @@ function rarityMaterials(rarity) {
 
 /**
  * Create a platform for a rarity. Returns a THREE.Group (stationary).
- * opts.lite: skip the floor halo (for dense gardens).
+ * opts.lite: lower-detail mesh and no floor halo (for dense gardens).
  */
 export function createPlatform(rarity = 'common', { lite = false } = {}) {
-  if (!shared) shared = buildShared();
-  const S = shared, M = rarityMaterials(rarity);
+  if (!sharedByLod.has(lite)) sharedByLod.set(lite, buildShared(lite));
+  const S = sharedByLod.get(lite), M = rarityMaterials(rarity);
   const secret = rarity === 'secret';
   const g = new THREE.Group();
   g.name = `platform:${rarity}`;
