@@ -126,7 +126,7 @@ export function createCharacter({ gender = 'female', colors = {} } = {}) {
 
   for (const m of meshes) { m.castShadow = m !== face; }
   // soft contact shadow (in addition to real shadows when enabled)
-  const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.75, 32).rotateX(-Math.PI / 2), contactShadowMaterial(0.32));
+  const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.75, 32).rotateX(-Math.PI / 2), contactShadowMaterial(0.42));
   shadow.position.y = 0.01; root.add(shadow);
   const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 2.5, 8), new THREE.MeshBasicMaterial({ visible: false }));
   hit.position.y = 1.25; root.add(hit);
@@ -154,8 +154,10 @@ export function createCharacter({ gender = 'female', colors = {} } = {}) {
   setColors(colors);
 
   // ---------------------------------------------------------------- animation
-  let emote = null, emoteT = 0, blinkT = 2.5, look = { yaw: 0, pitch: 0 }, lookGoal = { yaw: 0, pitch: 0 }, lookT = 0, idleVarT = 9, idleVar = null, idleVarU = 0;
-  const E_DUR = { wave: 1.9, jump: 0.95, spin: 1.15, cheer: 1.7, stretch: 2.4 };
+  let emote = null, emoteT = 0, blinkT = 2.5, look = { yaw: 0, pitch: 0 }, lookGoal = { yaw: 0, pitch: 0 }, lookT = 0, idleVarT = 6, idleVar = null, idleVarU = 0;
+  const E_DUR = { wave: 1.9, jump: 0.95, spin: 1.15, cheer: 1.7, stretch: 2.4, hop: 1.3, tilt: 2.2 };
+  const IDLE_VARIANTS = ['stretch', 'tilt', 'hop'];
+  let idleIdx = 0;
 
   return {
     root, hit, setColors,
@@ -174,7 +176,7 @@ export function createCharacter({ gender = 'female', colors = {} } = {}) {
       lookT -= dt;
       if (lookT <= 0) {
         const r = Math.random();
-        if (r < 0.5) lookGoal = { yaw: 0, pitch: 0.05 };
+        if (r < 0.62) lookGoal = { yaw: 0, pitch: 0.06 }; // mostly makes eye contact with the player
         else if (r < 0.75 && ctx.petDir != null) lookGoal = { yaw: THREE.MathUtils.clamp(ctx.petDir, -0.9, 0.9), pitch: -0.18 };
         else lookGoal = { yaw: (Math.random() - 0.5) * 1.1, pitch: (Math.random() - 0.3) * 0.25 };
         lookT = 2 + Math.random() * 3;
@@ -194,15 +196,29 @@ export function createCharacter({ gender = 'female', colors = {} } = {}) {
       if (blinkT < 0) blinkT = 2 + Math.random() * 3.5;
       // occasional idle variation (stretch)
       idleVarT -= dt;
-      if (!emote && !idleVar && idleVarT < 0) { idleVar = 'stretch'; idleVarU = 0; }
+      // cycles through stretch → head tilt → happy hop, every 7–13 s
+      if (!emote && !idleVar && idleVarT < 0) { idleVar = IDLE_VARIANTS[idleIdx++ % IDLE_VARIANTS.length]; idleVarU = 0; }
       if (idleVar) {
-        idleVarU += dt / E_DUR.stretch;
+        idleVarU += dt / E_DUR[idleVar];
         const e = Math.sin(Math.PI * Math.min(1, idleVarU));
-        arms[0].rotation.z = -0.22 - e * 2.6; arms[1].rotation.z = 0.22 + e * 2.6;
-        arms[0].rotation.x = arms[1].rotation.x = -e * 0.2;
-        torso.scale.y *= 1 + e * 0.04; head.rotation.x = -e * 0.25;
-        if (e > 0.6) fs = 'happy';
-        if (idleVarU >= 1) { idleVar = null; idleVarT = 12 + Math.random() * 10; }
+        if (idleVar === 'stretch') {
+          arms[0].rotation.z = -0.22 - e * 2.6; arms[1].rotation.z = 0.22 + e * 2.6;
+          arms[0].rotation.x = arms[1].rotation.x = -e * 0.2;
+          torso.scale.y *= 1 + e * 0.04; head.rotation.x = -e * 0.25;
+          if (e > 0.6) fs = 'happy';
+        } else if (idleVar === 'tilt') {
+          head.rotation.z += e * 0.32; head.rotation.x += e * 0.06;
+          body.rotation.z -= e * 0.05;
+          arms[0].rotation.z = -0.22 - e * 0.35; arms[0].rotation.x = -e * 0.5;   // hand to hip
+          if (e > 0.4) fs = 'happy';
+        } else if (idleVar === 'hop') {
+          const h = Math.abs(Math.sin(idleVarU * Math.PI * 2)) * e;
+          body.position.y += h * 0.14;
+          body.scale.set(1 - h * 0.03, 1 + h * 0.05, 1 - h * 0.03);
+          arms[0].rotation.z = -0.22 - h * 0.9; arms[1].rotation.z = 0.22 + h * 0.9;
+          fs = 'happy';
+        }
+        if (idleVarU >= 1) { idleVar = null; idleVarT = 7 + Math.random() * 6; }
       }
       // emotes
       if (emote) {

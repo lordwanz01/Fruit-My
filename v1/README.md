@@ -19,7 +19,7 @@ When uploaded, it opens at: **https://lordwanz01.github.io/Fruit-My/v1/**
 | Premium stylised island: soft sage lawn with noise detail and baked ambient occlusion, swaying instanced grass and flowers, paved paths with flowing LED strips, stone and gunmetal plot pedestals, palms, shrubs, ferns, rocks, curved lamp posts, animated sea and sky (fixed lighting, no weather or day/night) | Done |
 | Soft real-time sun shadows (off in Battery saver) + ambient sky light | Done |
 | Central plaza with a paved emblem, LED ring, the player's chibi farmer (about 30% larger) and the equipped pet | Done (**placeholder** models until the final character and pet art) |
-| 9 plot positions, 4 unlocked + 5 locked (steel iris shutters with price tags 10K / 50K / 250K / 1M / 5M) | Done |
+| 9 plot positions, 4 unlocked + 5 locked (steel iris shutters; tap for the price 10K / 50K / 250K / 1M / 5M) | Done |
 | Existing 3D fruits and mutations from `/fruitmy/`, shown bigger on rarity-coloured platforms | Done (reused, not copied) |
 | Compact plot labels that sit on the platform rim, never over the fruit | Done |
 | Premium HUD: sculpted 3D icons (rendered from real 3D models, no emoji), enamel and gold panels, smaller medallion side buttons, coin balance + garden income, compact collapsible chat | Done |
@@ -28,7 +28,7 @@ When uploaded, it opens at: **https://lordwanz01.github.io/Fruit-My/v1/**
 | Roll settings: Auto Minimize, Skip Animation, Rare Cinematic, Roll Sound, Auto Roll | Done |
 | Seed inventory (test): rarity and mutation filters, sorting, lock, quantity selection, plant into an empty plot | Done (selling comes in Phase 2) |
 | Responsive layouts for Android portrait, landscape and desktop; swipe, pinch and mouse camera | Done |
-| Real server RNG, saving, login, plot unlocking, pets, chat, payments | **Not in Phase 1** |
+| Real server RNG, saving, login, real plot unlocking, pets, chat, payments | **Not in Phase 1** |
 
 What works in the preview, only on test data:
 - **ROLL** opens the floating Seed Roll Panel; you stay in the garden. Every rolled seed goes straight into the test Seed Inventory (max 999 per fruit + mutation; if a stack is full, rolling stops and nothing is destroyed).
@@ -38,7 +38,8 @@ What works in the preview, only on test data:
 - **Settings → Test tools → Fast Roll owned (test)** previews the 2-second cooldown. No purchase is made.
 - Fruits grow and earn coins every 10 seconds (simulated in the browser). **Collect All** and the plot card's **Collect** add test coins.
 - Tap an empty plot (or a seed in **Seeds**) to plant a test seed.
-- **Settings** also switches test scenarios (Demo, New player, Showcase with 9 plots) and graphics quality (Auto, High, Battery saver).
+- **Settings** also switches test scenarios (Demo, New player, Showcase with 9 plots), graphics (Battery Saver, Balanced, High), music, sound effects and fullscreen.
+- Tap a locked plot to see its price and unlock it with **test coins** (not saved).
 
 ---
 
@@ -65,8 +66,8 @@ If a link shows "404", use Option B for that folder.
 | https://github.com/lordwanz01/Fruit-My/upload/main/v1/src/config | `src/config/gameConfig.js` |
 | https://github.com/lordwanz01/Fruit-My/upload/main/v1/src/dev | `src/dev/testData.js`, `src/dev/localSim.js`, `src/dev/testRng.js` |
 | https://github.com/lordwanz01/Fruit-My/upload/main/v1/src/scene | all 8 files in `src/scene/` |
-| https://github.com/lordwanz01/Fruit-My/upload/main/v1/src/ui | `src/ui/hud.js`, `src/ui/icons.js`, `src/ui/format.js` |
-| https://github.com/lordwanz01/Fruit-My/upload/main/v1/src/render | `src/render/IconFactory.js` (new folder: if the link shows 404, use Option B) |
+| https://github.com/lordwanz01/Fruit-My/upload/main/v1/src/ui | `src/ui/hud.js`, `src/ui/icons.js`, `src/ui/format.js`, `src/ui/fullscreen.js`, `src/ui/qualityInfo.js` |
+| https://github.com/lordwanz01/Fruit-My/upload/main/v1/src/render | `src/render/IconFactory.js`, `src/render/envMap.js` |
 | https://github.com/lordwanz01/Fruit-My/upload/main/v1/src/roll | `src/roll/RollPanel.js`, `src/roll/RevealStage.js` (new folder) |
 | https://github.com/lordwanz01/Fruit-My/upload/main/v1/src/audio | `src/audio/sfx.js` (new folder) |
 
@@ -97,6 +98,7 @@ Fruit-My/
         ├── dev/localSim.js
         ├── dev/testRng.js
         ├── render/IconFactory.js
+        ├── render/envMap.js
         ├── roll/RevealStage.js
         ├── roll/RollPanel.js
         ├── scene/GardenCamera.js
@@ -108,8 +110,10 @@ Fruit-My/
         ├── scene/pet.js
         ├── scene/plots.js
         ├── ui/format.js
+        ├── ui/fullscreen.js
         ├── ui/hud.js
-        └── ui/icons.js
+        ├── ui/icons.js
+        └── ui/qualityInfo.js
 ```
 
 ### 4. Test
@@ -130,26 +134,28 @@ If it looks old, pull down to refresh, or add `?v=2` to the end of the address.
 | `src/roll/RollPanel.js` | Seed Roll Panel: expanded / minimized / closed states, cooldown, Auto Roll loop, roll settings. |
 | `src/roll/RevealStage.js` | The 3D reveal: real fruit on its rarity platform, rarity animations and cinematics. Drawn into the main canvas (no second 3D context). |
 | `src/render/IconFactory.js` | Builds the sculpted 3D icons, fruit thumbnails and the player portrait once, as images. |
-| `src/audio/sfx.js` | Small synthesised sound effects (no audio files). |
+| `src/audio/sfx.js` | Synthesised sound effects (7 rarity reveals, coins, planting, unlock) and the original procedural background music. No audio files. Music / SFX settings and pausing while the tab is hidden. |
+| `src/render/envMap.js` | The garden's reflection map. Rebuilt after an Android WebGL context loss (the black-platform fix). |
+| `src/ui/qualityInfo.js`, `fullscreen.js` | Graphics presets (Battery Saver / Balanced / High) and fullscreen with a safe fallback. |
 | `src/scene/mats.js`, `face.js` | Shared soft-toy materials with rim light; painted anime faces for the farmer and pet. |
 | `src/scene/environment.js` | Island, plaza, paths, plot pedestals, vegetation, water, sky. Static objects are merged into a few draw calls; grass and flowers are instanced. |
 | `src/scene/layout.js` | Plaza size and the 9 plot positions. |
-| `src/scene/plots.js` | The 9 plots and their four states. Uses `FruitDisplay` and `Platform` from `/fruitmy/`. |
+| `src/scene/plots.js` | The 9 plots: locked, empty, seed (0–30 %), growing fruit (30–99 %), mature (100 %). Non-overlapping labels, collect and unlock ring effects. Uses `FruitDisplay` and `Platform` from `/fruitmy/`. |
 | `src/scene/character.js` | Chibi farmer (**placeholder** until final art) with 7 colour slots (hair, eyes, skin, main, secondary, shoes, backpack), breathing, look-around, blinking, stretch idle and 4 emotes. |
 | `src/scene/pet.js` | Chibi Banana Monkey (**placeholder** for all 14 pets): hops, sits, looks at the farmer, wags its tail and wanders the plaza. |
 | `src/scene/GardenCamera.js` | Touch orbit camera. Fits the garden to any screen shape. |
 | `src/ui/hud.js`, `icons.js`, `format.js` | HUD, sheets (Seeds, Pets, Index, Visit, Leaderboard, Shop, Settings, Roll settings, Profile, Plot), chat, toasts, banner, coin effects. `icons.js` keeps an SVG fallback for the 3D icons. |
-| `src/main.js` | Starts everything and runs the frame loop. |
+| `src/main.js` | Starts everything, runs the frame loop (30 FPS cap in Battery Saver), handles WebGL context loss/restore, tab hide/show and resizing. |
 
 V1 imports the fruit models directly from `../fruitmy/src/`. If you improve a fruit in `/fruitmy/`, V1 shows the change automatically.
 
 ## Performance notes
-- On phones, "Auto" graphics uses lighter vegetation, platforms and mutation effects, 1024 px soft shadows and a resolution cap of 1.5×. "Battery saver" turns shadows off and caps resolution at 1×. "High" uses 2048 px shadows.
+- **Balanced** (default): on phones, lighter vegetation, platforms and mutation effects, 1024 px soft shadows, resolution up to 1.5×, lowered step by step (down to about 1×) if the phone stays under ~45 FPS. **Battery Saver**: 30 FPS cap, no shadows, 1× resolution. **High**: full scenery, 2048 px shadows, up to 2×.
 - Demo garden on a phone: about 200 draw calls and 400K triangles per frame, **including the shadow pass**. Small details on the farmer and pet do not cast shadows to save draw calls.
 - Icons, fruit thumbnails and the portrait are rendered once into images, so the HUD costs nothing per frame.
 - The Roll Panel's 3D reveal is drawn into the same canvas only while the panel is open.
 - All shaders, including every mutation effect and the reveal stage, are compiled during the loading screen.
-- Auto Roll and rendering pause when the browser tab is hidden.
+- Auto Roll, music and rendering pause when the browser tab is hidden; WebGL context loss is recovered automatically.
 - Tested in headless Chrome (Pixel 7 portrait and landscape, 1440×900 desktop). Please check the frame rate on your own phone and try **Battery saver** if it feels slow.
 
 ---
@@ -162,11 +168,12 @@ V1 imports the fruit models directly from `../fruitmy/src/`. If you improve a fr
 4. **Fruit Luck and Mutation Luck formula.** I read "relatively" as: multiply each boosted rate by (1 + bonus), then take the added total away from Common (or Normal). For example, Fruit Luck +30% makes Epic 3.25% and Common about 54.67%. Please confirm.
 5. **Growth bonus when a pet is unequipped mid-growth.** Should the remaining time be recalculated, or keep the time from when the seed was planted?
 6. **Removing or moving a mature fruit.** What happens to a removed fruit (destroyed, or back to the inventory as a seed)? Can it move to any empty unlocked plot?
-7. **Plot unlock order.** I assumed plots unlock in order (5, then 6, ...).
+7. **Plot unlock order.** I assumed plots unlock in order (5, then 6, ...). The TEST unlock button follows that rule.
 8. **Income cap.** I applied the 8-hour cap to all uncollected coins, online and offline. Please confirm.
 9. **Not yet defined:** VIP cosmetic rewards per level, collection milestone cosmetics, username rules, and the final character and pet models (Phase 1 uses placeholders).
 10. **Supabase settings needed for Phase 2:** enable **Anonymous sign-ins** (guest login) and **Manual identity linking** (guest → Google) in the Supabase dashboard.
 11. **Roll Panel details I chose (please confirm):** the bottom **ROLL** button opens the panel (and rolls when the panel is already open); **Auto Minimize** means "minimize the panel when Auto Roll starts"; Legendary, Mythic and Secret cinematics also play during Auto Roll if **Rare Cinematic** is on (they are very rare), while Common–Epic reveals stay under 1 second. Turning Auto Roll on while the panel is closed shows the minimized bar. Auto Roll is always OFF after a reload.
+12. **Auto Roll after returning to the browser.** When you come back, Auto Roll resumes (if it was ON) after one normal cooldown. Nothing is rolled for the time away.
 
 ## Next: Phase 2 (after you test Phase 1)
 Supabase schema with RLS, guest and Google login with safe account linking, server-side roll, plant, collect and unlock functions, the real seed inventory, and the starter tutorial.

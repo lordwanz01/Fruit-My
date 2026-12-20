@@ -13,7 +13,8 @@ export class GardenCamera {
     this.target = new THREE.Vector3(0, 0.6, 0);
     this.az = 0; this.pitch = 0.72; this.dist = 18;        // current
     this.tAz = 0; this.tEl = 0.72; this.tDist = 18;     // goals
-    this.minEl = 0.32; this.maxEl = 1.25;
+    // pitch limits: never flatter than ~18° and never steeper than ~60° (no extreme top-down view)
+    this.minEl = 0.32; this.maxEl = 1.05;
     this.minDist = 7; this.maxDist = 30; this.homeDist = 18;
     this.vAz = 0;
     this.pointers = new Map();
@@ -27,13 +28,14 @@ export class GardenCamera {
   /** Fit the whole garden for the current aspect ratio. */
   /** Fit the whole garden for the current aspect ratio, leaving room for the HUD. */
   fit(aspect) {
+    if (!Number.isFinite(aspect) || aspect <= 0) return; // ignore bogus sizes (hidden tab)
     const portrait = aspect < 0.8;
     const cam = this.camera;
     cam.fov = portrait ? 50 : 36;
     cam.aspect = aspect;
     this.aspect = aspect;
     cam.updateProjectionMatrix();
-    this.homePitch = portrait ? 0.9 : 0.8;
+    this.homePitch = portrait ? 0.86 : 0.76;
     // usable screen box in NDC (side buttons / top bar / bottom actions overlap the edges)
     const shortLandscape = !portrait && innerHeight < 540;
     const box = portrait ? { x: 0.98, top: 0.6, bottom: -0.5 } : shortLandscape ? { x: 0.74, top: 0.6, bottom: -0.56 } : { x: 0.84, top: 0.8, bottom: -0.6 };
@@ -67,6 +69,7 @@ export class GardenCamera {
       this.dist = Math.min(this.maxDist, Math.max(this.minDist, this.homeDist * (this.dist / prevHome)));
     }
     this.minEl = portrait ? 0.45 : 0.32;
+    this.tEl = clamp(this.tEl, this.minEl, this.maxEl); this.pitch = clamp(this.pitch, this.minEl, this.maxEl);
     this.update(0);
   }
   place(az, pitch, d) {
@@ -79,7 +82,17 @@ export class GardenCamera {
     const H = 1000, W = H * (this.aspect || c.aspect);
     if (s || sx) c.setViewOffset(W, H, sx * W / 2, s * H / 2, W, H); else if (c.view) c.clearViewOffset();
   }
-  reset() { this.tAz = 0; this.tEl = this.homePitch; this.tDist = this.homeDist; this.vAz = 0; }
+  /** Back to the default view (takes the shortest way round, never spins several turns). */
+  reset() { this.tAz = Math.round(this.az / (Math.PI * 2)) * Math.PI * 2; this.tEl = this.homePitch; this.tDist = this.homeDist; this.vAz = 0; }
+  /** Camera state relative to the current fit (survives re-fits after the tab was hidden). */
+  snapshot() { return { az: this.tAz, pitch: this.tEl, rel: this.tDist / this.homeDist }; }
+  restore(s) {
+    this.pointers.clear(); this.pinch = 0; this.vAz = 0;
+    this.az = this.tAz = s.az;
+    this.pitch = this.tEl = clamp(s.pitch, this.minEl, this.maxEl);
+    this.dist = this.tDist = clamp(s.rel * this.homeDist, this.minDist, this.maxDist);
+    this.update(0);
+  }
   down(e) {
     try { this.dom.setPointerCapture(e.pointerId); } catch { /* synthetic or already-released pointer */ }
     this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });

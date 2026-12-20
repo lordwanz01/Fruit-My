@@ -265,6 +265,8 @@ const BUILDERS = {
 };
 export const ICON_NAMES = Object.keys(BUILDERS);
 
+const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+
 // ------------------------------------------------------------------ factory
 export class IconFactory {
   constructor() {
@@ -279,6 +281,15 @@ export class IconFactory {
     const scene = this.scene = new THREE.Scene();
     const pm = new THREE.PMREMGenerator(r);
     scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose();
+    // this offscreen context can also be dropped in the background on Android: never cache
+    // a blank thumbnail while it is lost, and rebuild its reflection map when it returns
+    this.lost = false;
+    this.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; });
+    this.canvas.addEventListener('webglcontextrestored', () => {
+      const p2 = new THREE.PMREMGenerator(r);
+      scene.environment = p2.fromScene(new RoomEnvironment(), 0.04).texture; p2.dispose();
+      this.lost = false;
+    });
     scene.environmentIntensity = 1.15;
     const key = new THREE.DirectionalLight('#fff4e2', 2.4); key.position.set(-2, 3.5, 4);
     const rim = new THREE.DirectionalLight('#9ff3ff', 1.6); rim.position.set(3, 1.5, -3);
@@ -315,6 +326,7 @@ export class IconFactory {
   fruit(id, mutation = 'normal') {
     const k = `fruit|${id}|${mutation}`;
     if (!this.cache.has(k)) {
+      if (this.lost || this.renderer.getContext().isContextLost()) return BLANK;
       tickMutationClock();
       const d = new FruitDisplay(id, { platform: false, lite: true, mutation });
       d.pivot.rotation.y = -0.5; d.pivot.position.y = 0;
@@ -332,6 +344,7 @@ export class IconFactory {
 
   /** Head-and-shoulders portrait of the character. */
   portrait(root, key = 'portrait') {
+    if (this.lost || this.renderer.getContext().isContextLost()) return this.cache.get(key) || null;
     const parent = root.parent, pos = root.position.clone(), rot = root.rotation.y, sc = root.scale.x;
     root.position.set(0, 0, 0); root.rotation.y = 0; root.scale.setScalar(1);
     root.updateMatrixWorld(true);

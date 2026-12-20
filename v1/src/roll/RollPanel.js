@@ -15,7 +15,7 @@ import { ROLL, FRUIT_RARITY_ODDS, MUTATIONS } from '../config/gameConfig.js';
 import { testRoll } from '../dev/testRng.js';
 import { getFruitInfo } from '../../../fruitmy/src/fruits/catalog.js';
 import { RARITIES } from '../../../fruitmy/src/core/rarity.js';
-import { RevealStage, CINEMATIC } from './RevealStage.js';
+import { RevealStage, CINEMATIC, CHARGE } from './RevealStage.js';
 import { sfx } from '../audio/sfx.js';
 import { fmtPct } from '../ui/format.js';
 
@@ -43,7 +43,7 @@ export class RollPanel {
     this.el = $('rollPanel'); this.mini = $('rollMini'); this.stageEl = $('rpStage');
     this.settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(PREF_KEY) || '{}') };
     this.settings.autoRoll = false; // Auto Roll never resumes by itself after a reload
-    sfx.enabled = this.settings.sound;
+    sfx.rollOn = this.settings.sound;
     this.state = 'closed';
     this.readyAt = 0; this.cdMs = ROLL.cooldownMs;
     this.last = null;
@@ -61,7 +61,7 @@ export class RollPanel {
   setSetting(k, v) {
     if (k === 'autoRoll') return this.setAuto(v);
     this.settings[k] = v; this.savePrefs();
-    if (k === 'sound') sfx.enabled = v;
+    if (k === 'sound') sfx.rollOn = v;
   }
 
   // ------------------------------------------------------------ DOM
@@ -112,6 +112,7 @@ export class RollPanel {
   open() { this.setState('expanded'); }
 
   setAuto(on) {
+    this.resumeAuto = false;
     this.settings.autoRoll = on;
     this.savePrefs();
     if (on) {
@@ -155,7 +156,7 @@ export class RollPanel {
     const mode = this.settings.skipAnim ? 'instant' : cine && this.settings.rareCinematic ? 'cinematic' : 'short';
     if (this.state === 'expanded') {
       this.stage.show(res, mode);
-      sfx.reveal(res.rarity);
+      sfx.reveal(res.rarity, mode === 'cinematic' ? CHARGE[res.rarity] : 0);
     } else {
       // minimized / closed: never auto-expand; flash the mini bar and announce rare finds
       if (RARITIES[res.rarity].order >= 3) {
@@ -226,6 +227,24 @@ export class RollPanel {
     $('rpCdBar').style.transform = `scaleX(${p.toFixed(3)})`;
     $('rmBar').style.transform = `scaleX(${p.toFixed(3)})`;
     this.game.hud.setRollCooldown(p, left);
+  }
+
+  // ------------------------------------------------------------ browser hidden / visible
+  // Auto Roll only runs during active play: it pauses while the tab is hidden and resumes
+  // (if it was ON) with a fresh cooldown. Nothing is rolled or granted for the hidden time.
+  onHidden() {
+    this.resumeAuto = this.auto || this.resumeAuto;
+    if (this.settings.autoRoll) { this.settings.autoRoll = false; this.game.hud.syncRoll(); }
+    if (this.stage.playing) this.stage.skip();
+  }
+  onVisible() {
+    if (!this.resumeAuto) return;
+    this.resumeAuto = false;
+    this.settings.autoRoll = true;
+    this.readyAt = Math.max(this.readyAt, performance.now() + this.cooldownMs);
+    this.game.hud.syncRoll();
+    this._lastTxt = null;
+    this.game.hud.toast('Welcome back · Auto Roll resumed (no rolls while away)', 2200);
   }
 
   // ------------------------------------------------------------ frame

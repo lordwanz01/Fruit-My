@@ -28,7 +28,7 @@ export const THEMES = {
   secret:    { a: '#262626', b: '#000000', fx: '#ffffff', key: '#ffffff' },
 };
 export const CINEMATIC = new Set(['legendary', 'mythic', 'secret']);
-const CHARGE = { legendary: 1.5, mythic: 1.7, secret: 2.0 };
+export const CHARGE = { legendary: 1.5, mythic: 1.7, secret: 2.0 };
 const col = (c) => new THREE.Color(c);
 const easeBack = (x) => { const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
 
