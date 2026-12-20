@@ -6,6 +6,9 @@ import { RARITIES, RARITY_ORDER } from '../core/rarity.js';
 import { FruitDisplay } from '../FruitDisplay.js';
 import { TouchInspect } from '../controls/TouchInspect.js';
 import { createRenderer, addStudioLights } from '../core/stage.js';
+import { MUTATIONS, getMutationInfo, formatOdds, rollMutation } from '../mutations/config.js';
+import { warmupMutations } from '../mutations/MutationSystem.js';
+import { rng } from '../core/math.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
@@ -41,6 +44,7 @@ const floor = (() => {
 
 // ---------------------------------------------------------------- state
 const state = {
+  mutation: 'normal', gardenRandom: false, gardenSeed: 1,
   mode: 'inspect', filter: 'all', query: '', current: CATALOG[0].id,
   autoSpin: true, dist: 6.4, distTarget: 6.4, gardenYaw: 0, gardenYawVel: 0, holding: false, gardenIdle: 0,
 };
@@ -62,6 +66,62 @@ for (const d of chipDefs) {
   filtersEl.appendChild(b);
 }
 $('search').addEventListener('input', (e) => { state.query = e.target.value.trim().toLowerCase(); refreshList(); });
+
+// ---------------------------------------------------------------- mutation selector
+const mutEl = $('mutchips');
+const grad = (m) => (m.gradient.length > 2 ? `conic-gradient(${m.gradient.join(',')},${m.gradient[0]})` : `radial-gradient(circle at 35% 30%, ${m.gradient[0]}, ${m.gradient[1]})`);
+for (const m of MUTATIONS) {
+  const b = document.createElement('button');
+  b.className = 'mchip' + (m.key === 'normal' ? ' on' : '');
+  b.dataset.key = m.key;
+  b.style.setProperty('--mc', m.color);
+  b.style.setProperty('--mg', grad(m));
+  b.innerHTML = `<i></i><span>${m.label}<small>${formatOdds(m.probability)}</small></span>`;
+  b.onclick = () => setMutation(m.key);
+  mutEl.appendChild(b);
+}
+{
+  const b = document.createElement('button');
+  b.className = 'mchip random';
+  b.dataset.key = 'random';
+  b.style.setProperty('--mc', '#9fd0ff');
+  b.style.setProperty('--mg', 'conic-gradient(#cfd6e6 0 70%, #ffc83a 0 85%, #ff6ad5 0 92%, #9ff0ff 0 96%, #7dff3a 0 98%, #a97bff 0 99.5%, #b13bff 0)');
+  b.innerHTML = '<i></i><span>Random<small>roll by odds</small></span>';
+  b.onclick = () => { state.gardenRandom = true; state.gardenSeed++; applyMutationToGarden(); refreshMutationUI(); };
+  mutEl.appendChild(b);
+}
+
+function setMutation(key) {
+  state.mutation = key;
+  state.gardenRandom = false;
+  if (state.mode === 'inspect') display?.setMutation(key);   // swaps only this fruit's materials/effects
+  else applyMutationToGarden();
+  refreshMutationUI();
+}
+function applyMutationToGarden() {
+  if (!garden) return;
+  const r = rng(state.gardenSeed * 9973);
+  const tally = {};
+  for (const d of garden.displays) {
+    const k = state.gardenRandom ? rollMutation(r) : state.mutation;
+    d.setMutation(k);
+    tally[k] = (tally[k] || 0) + 1;
+  }
+  const parts = MUTATIONS.filter((m) => tally[m.key]).map((m) => `${tally[m.key]} ${m.label}`);
+  $('gardenMeta').textContent = `${garden.displays.length} fruits · ${parts.join(' · ')} · tap one to inspect`;
+}
+function refreshMutationUI() {
+  for (const b of mutEl.children) b.classList.toggle('on', state.gardenRandom && state.mode === 'garden' ? b.dataset.key === 'random' : b.dataset.key === state.mutation);
+  const m = getMutationInfo(state.mutation);
+  const mb = $('mbadge');
+  mb.hidden = m.key === 'normal';
+  mb.textContent = m.label.toUpperCase();
+  mb.style.setProperty('--mg', m.gradient.length > 2 ? `linear-gradient(90deg,${m.gradient.join(',')})` : `linear-gradient(90deg,${m.gradient[0]},${m.gradient[1]})`);
+  mb.style.setProperty('--mc', m.color);
+  mb.classList.toggle('dark', m.key === 'void');
+  const f = CATALOG.find((x) => x.id === state.current);
+  if (f) $('fmeta').textContent = `#${String(f.index).padStart(2, '0')} of 48 · ${m.label} mutation · ${formatOdds(m.probability)} odds`;
+}
 
 const grid = $('grid');
 const cards = new Map();
@@ -98,7 +158,7 @@ function select(id) {
   document.body.classList.toggle('secret', f.rarity === 'secret');
   $('badge').textContent = R.label.toUpperCase();
   $('fname').textContent = f.name;
-  $('fmeta').textContent = `#${String(f.index).padStart(2, '0')} of 48 · ${f.mutation === 'normal' ? 'Normal' : f.mutation} mutation`;
+  refreshMutationUI();
   $('flore').textContent = f.lore;
   if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
   if (state.mode !== 'inspect') return;
@@ -108,7 +168,7 @@ function select(id) {
     if (state.current !== id) return;
     const prevYaw = display ? display.pivot.rotation.y : -0.6;
     display?.dispose();
-    display = new FruitDisplay(id, { spinSpeed: 0.45 });
+    display = new FruitDisplay(id, { spinSpeed: 0.45, mutation: state.mutation });
     display.pivot.rotation.y = prevYaw;
     display.anim.spinSpeed = state.autoSpin ? 0.45 : 0;
     scene.add(display.root);
@@ -156,7 +216,7 @@ function buildGarden() {
   scene.add(group);
   garden = { group, displays, ext, cols, rows, sp };
   state.distTarget = state.dist = gardenDist(garden);
-  $('gardenMeta').textContent = `${list.length} fruits growing · tap one to inspect`;
+  applyMutationToGarden();
 }
 
 function gardenDist(g) {
@@ -187,6 +247,7 @@ function setMode(mode) {
     select(state.current);
     $('hint').textContent = 'Swipe to rotate · Pinch to zoom';
   }
+  refreshMutationUI();
   resize();
 }
 $('modeInspect').onclick = () => setMode('inspect');
@@ -221,7 +282,14 @@ new TouchInspect(canvas, {
     const r = canvas.getBoundingClientRect();
     ray.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), camera);
     const hit = ray.intersectObjects(garden.displays.map((d) => d.fruit), true)[0];
-    if (hit) { const id = hit.object.userData.fruitId; state.current = id; setMode('inspect'); }
+    if (hit) {
+      const id = hit.object.userData.fruitId;
+      const d = garden.displays.find((x) => x.fruit.userData.id === id);
+      state.current = id;
+      if (d) state.mutation = d.mutationKey;   // inspect it with the mutation it had in the garden
+      state.gardenRandom = false;
+      setMode('inspect');
+    }
   },
 });
 
@@ -256,11 +324,15 @@ function renderThumb() {
   renderer.setViewport(0, 0, canvas.clientWidth, canvas.clientHeight);
 }
 
-const clock = new THREE.Clock();
+let warmed = false;
+let lastT = performance.now();
 function frame() {
-  const dt = Math.min(clock.getDelta(), 0.05);
+  const nowT = performance.now();
+  const dt = Math.min((nowT - lastT) / 1000, 0.05);
+  lastT = nowT;
   // thumbnails are rendered from the real 3D models, one per frame (lazy, non-blocking)
   if (thumbQueue.length && canvas.width > 0) renderThumb();
+  else if (!warmed && canvas.width > 0) { warmed = true; setTimeout(() => warmupMutations(renderer, scene, camera), 300); }
 
   state.dist += (state.distTarget - state.dist) * Math.min(1, dt * 8);
   if (state.mode === 'inspect') {
@@ -293,3 +365,4 @@ select(CATALOG.some((f) => f.id === start) ? start : CATALOG[0].id);
 requestAnimationFrame(frame);
 setTimeout(() => ($('hint').style.opacity = 0.0), 6000);
 window.__FRUITMY_READY__ = true;
+window.__FRUITMY_DEBUG__ = { renderer, get garden() { return garden; }, get display() { return display; }, setMutation };
