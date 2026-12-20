@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0c2a36">
+<title>FRUIT MY — Garden (V1 Preview)</title>
+<link rel="stylesheet" href="./style.css">
+<!-- Three.js is shared with the existing 3D fruit gallery in /fruitmy/ -->
+<script type="importmap">
+{ "imports": {
+  "three": "../fruitmy/vendor/three/three.module.js",
+  "three/addons/": "../fruitmy/vendor/three/addons/"
+} }
+</script>
+</head>
+<body data-roll="closed">
+<canvas id="garden" aria-label="Your 3D garden"></canvas>
+<div class="vignette"></div>
+<div id="labels" class="labels"></div>
+
+<div class="hud" id="hud">
+  <!-- TOP BAR: profile · coins + garden income · settings -->
+  <header class="top">
+    <button class="profile" id="btnProfile" aria-label="Profile">
+      <span class="avatar"><img id="avatarImg" alt=""><i class="lvl">1</i></span>
+      <span class="pinfo"><b id="pName">Player</b><small id="pTag">Guest</small></span>
+    </button>
+    <div class="topright">
+      <div class="pill coins" id="coins" aria-label="Coins">
+        <i class="ic" data-ic="coin"></i><b id="coinVal">0</b>
+      </div>
+      <div class="pill income" id="income" aria-label="Garden income">
+        <i class="ic" data-ic="income"></i><b id="coinRate">0</b><small>/10s</small>
+      </div>
+      <button class="medal sm" id="btnSettings" aria-label="Settings"><i class="ic" data-ic="settings"></i></button>
+    </div>
+  </header>
+  <div class="testflag" id="testflag"><b>TEST DATA</b> visual preview · nothing is saved</div>
+
+  <!-- SIDE BUTTONS -->
+  <nav class="side left" aria-label="Inventory">
+    <button class="medal" data-panel="seeds"  style="--m1:#57e39a;--m2:#0f7a55"><i class="ic" data-ic="seeds"></i><span>Seeds</span></button>
+    <button class="medal" data-panel="pets"   style="--m1:#ff9cc6;--m2:#b0306f"><i class="ic" data-ic="pets"></i><span>Pets</span></button>
+    <button class="medal" data-panel="index"  style="--m1:#ffc36e;--m2:#b5600f"><i class="ic" data-ic="index"></i><span>Index</span></button>
+  </nav>
+  <nav class="side right" aria-label="Social">
+    <button class="medal" data-panel="visit"       style="--m1:#6fe7ec;--m2:#0b7d95"><i class="ic" data-ic="visit"></i><span>Visit</span></button>
+    <button class="medal" data-panel="leaderboard" style="--m1:#ffdc6e;--m2:#b07a00"><i class="ic" data-ic="trophy"></i><span>Ranks</span></button>
+    <button class="medal" data-panel="shop"        style="--m1:#b79bff;--m2:#5b2fcf"><i class="ic" data-ic="shop"></i><span>Shop</span></button>
+  </nav>
+
+  <!-- BOTTOM: chat · mini roll bar · Collect All / Roll / Auto Roll -->
+  <footer class="bottom">
+    <div class="row2">
+      <div class="chat" id="chat">
+        <button class="chatbar" id="chatToggle" aria-expanded="false" aria-label="Global Chat">
+          <i class="ic" data-ic="chat"></i>
+          <span class="last" id="chatLast"></span>
+          <span class="chev"></span>
+        </button>
+        <div class="chatbody">
+          <div class="msgs" id="chatMsgs"></div>
+          <form class="chatin" id="chatForm">
+            <input id="chatInput" maxlength="120" placeholder="Global Chat needs a Google account (Phase 2)" disabled>
+            <button type="submit" class="send" disabled aria-label="Send"><svg class="ico"><use href="#i-send"/></svg></button>
+          </form>
+        </div>
+      </div>
+
+      <div class="rollmini" id="rollMini" data-state="closed">
+        <button class="rm-info" id="rmInfo" aria-label="Open roll panel">
+          <span class="rm-thumb"><img id="rmImg" alt=""></span>
+          <span class="rm-text"><b id="rmName">No seed yet</b><small id="rmSub"></small></span>
+        </button>
+        <span class="rm-auto" id="rmAuto">AUTO OFF</span>
+        <button class="rm-btn rm-roll" id="rmRoll" aria-label="Roll"><i class="ic" data-ic="roll"></i></button>
+        <button class="rm-btn" id="rmExpand" aria-label="Expand roll panel"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+        <button class="rm-btn x" id="rmClose" aria-label="Close roll bar"><svg class="ico"><use href="#i-close"/></svg></button>
+        <i class="rm-bar"><i id="rmBar"></i></i>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="act collect" id="btnCollect">
+        <i class="ic" data-ic="collect"></i>
+        <span class="t"><b>Collect All</b><small id="collectSub">+0</small></span>
+      </button>
+      <button class="rollbtn" id="btnRoll" aria-label="Open Seed Roll">
+        <svg class="cd" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/><circle class="v" id="rollRing" cx="50" cy="50" r="46"/></svg>
+        <span class="core"><i class="ic" data-ic="roll"></i><b>ROLL</b><small id="rollSub">FREE</small></span>
+      </button>
+      <button class="act auto" id="btnAuto" aria-pressed="false">
+        <i class="ic" data-ic="auto"></i>
+        <span class="t"><b>Auto Roll</b><small id="autoSub">OFF</small></span>
+      </button>
+    </div>
+  </footer>
+</div>
+
+<!-- SEED ROLL PANEL (floating, the garden stays visible) -->
+<section class="rollpanel" id="rollPanel" data-state="closed" aria-label="Seed Roll" aria-hidden="true">
+  <div class="rp-card">
+    <header class="rp-head">
+      <i class="ic" data-ic="roll"></i>
+      <b>Seed Roll</b><span class="tchip">TEST RNG</span>
+      <span class="sp"></span>
+      <button class="hbtn" id="rpSettings" aria-label="Roll settings"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+      <button class="hbtn" id="rpMin" aria-label="Minimize"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button class="hbtn" id="rpClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </header>
+    <div class="rp-stage" id="rpStage">
+      <div class="rp-frame"></div>
+      <div class="rp-banner" id="rpBanner"></div>
+      <div class="rp-hint" id="rpHint">Tap to skip</div>
+      <div class="rp-empty on" id="rpEmpty">Tap <b>ROLL</b> for a free seed</div>
+    </div>
+    <div class="rp-info">
+      <div class="rp-title"><h3 id="rpName">Ready to roll</h3><div class="chips" id="rpChips"></div></div>
+      <div class="rp-stats">
+        <div class="big"><small>Chance</small><b id="rpChance">—</b></div>
+        <div><small>Rarity</small><b id="rpRarityPct">—</b></div>
+        <div><small>Mutation</small><b id="rpMutPct">—</b></div>
+      </div>
+      <p class="rp-added" id="rpAdded"></p>
+    </div>
+    <div class="rp-cd"><i class="track"><i id="rpCdBar"></i></i><span id="rpCdText">Ready to roll</span></div>
+    <div class="rp-actions">
+      <button class="rp-roll" id="rpRoll"><i class="ic" data-ic="roll"></i><span><b>ROLL</b><small id="rpRollSub">Free</small></span></button>
+      <button class="rp-auto" id="rpAuto" aria-pressed="false"><i class="ic" data-ic="auto"></i><span><b>Auto</b><small id="rpAutoSub">OFF</small></span></button>
+    </div>
+  </div>
+</section>
+
+<!-- SHEETS / PANELS -->
+<div class="scrim" id="scrim"></div>
+<section class="sheet" id="sheet" aria-hidden="true">
+  <div class="grab"></div>
+  <button class="hbtn close" id="sheetClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="sheet-body" id="sheetBody"></div>
+</section>
+
+<div class="banner" id="banner"></div>
+<div id="fx" class="fx"></div>
+<div class="toast" id="toast"></div>
+<div class="fps" id="fps"></div>
+
+<div class="loading" id="loading">
+  <div class="logo"><span>FRUIT</span><span>MY</span></div>
+  <div class="bar"><i id="loadBar"></i></div>
+  <p id="loadText">Growing your garden…</p>
+</div>
+
+<noscript>FRUIT MY needs JavaScript and WebGL.</noscript>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
