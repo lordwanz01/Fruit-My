@@ -25,7 +25,7 @@
   <section class="stage" id="stage">
     <canvas id="view"></canvas>
     <div class="hud" id="hud">
-      <div class="badge" id="badge">COMMON</div>
+      <div class="badges"><span class="badge" id="badge">COMMON</span><span class="mbadge" id="mbadge" hidden>GOLD</span></div>
       <h1 id="fname">Pisang</h1>
       <div class="meta" id="fmeta">#01 · Normal mutation</div>
       <p class="lore" id="flore"></p>
@@ -45,11 +45,16 @@
     <div class="loading" id="loading">Growing fruit…</div>
   </section>
 
+  <section class="mutbar" aria-label="Mutation">
+    <div class="mutlabel">Mutation <small id="mutHint">preview any mutation on any fruit</small></div>
+    <div class="mutchips" id="mutchips"></div>
+  </section>
+
   <section class="browser">
     <div class="filters" id="filters"></div>
     <div class="searchrow"><input id="search" type="search" placeholder="Search fruit…" autocomplete="off" /></div>
     <div class="grid" id="grid"></div>
-    <footer class="foot">FRUIT MY asset gallery · real-time Three.js · Normal mutation only</footer>
+    <footer class="foot">FRUIT MY asset gallery · real-time Three.js · 7 mutations (odds are configuration only)</footer>
   </section>
 </div>
 <script type="module" src="./src/gallery/app.js"></script>
