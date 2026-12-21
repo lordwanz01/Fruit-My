@@ -200,6 +200,9 @@ export const sfx = {
     if(event==='cast'){
       wash(490,3800,0,.24,.16);hit(420,.03,.13,.23,2.1);
       wash(3200,540,.59,.28,.26);hit(680,.62,.32,.15,.42);
+    }else if(event==='nibble'){
+      // Two soft pecks at the float.
+      hit(520,0,.07,.05,.6);hit(470,.11,.06,.05,.6);wash(2600,900,0,.08,.05);
     }else if(event==='bite'){
       wash(1700,400,0,.19,.32);hit(220,0,.48,.12,2.6);pluck(83,.073,.29,.42);
     }else if(event==='reel'){

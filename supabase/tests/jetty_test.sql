@@ -14,6 +14,7 @@ begin
  assert r->'bag'='{}'::jsonb;
  foreach k in array array[0,22,24,29,1] loop
    r:=public.jetty('cast',jsonb_build_object('request',gen_random_uuid()));
+   assert (r->>'wait')::int between 4000 and 8999, 'bite wait 4-9 s: '||r::text;
    a:=jsonb_build_object('request',gen_random_uuid(),'token',r->>'token','trace',case when k=0 then repeat('01',13) when k=1 then repeat('0',50) when k=24 then '11001111001100001100001100001100111100111100111100' when k in (22,29) then '11001111001100000011000011001111110011110011000000' else repeat('01',25) end);
    assert public.jetty('finish',a) ? 'error';
    update private.jetty_player set hook_at=clock_timestamp()-(case when k=0 then 2.7 else 6 end)*interval '1 second',prize=k,
@@ -84,6 +85,7 @@ begin
  assert public.jetty('badges',jsonb_build_object('publicId',(select public_id from public.player_profiles where user_id=u)::text))->'badges'='[0]'::jsonb;
  assert public.jetty('badges','{"publicId":"999999999"}')->'badges'='[]'::jsonb;
  raise notice 'ok - jetty daily: missions once per day, combo milestones with cap, abandoned cast resets combo, badges';
+ raise notice 'ok - jetty: bite comes after 4 to 9 seconds';
  raise notice 'ok - jetty: server prize, replayed trace, catch, sale to coins, rank, news, global chat';
 end $$;
 rollback;

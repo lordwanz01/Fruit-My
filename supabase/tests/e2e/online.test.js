@@ -128,6 +128,20 @@ async function openProfile(p){await p.click('#btnProfile');await p.waitForSelect
   log('Jeti missions:',(await B.$$eval('.jMission b',e=>e.map(x=>x.textContent))).join(' | '));
   await B.click('#jReturn');await B.waitForSelector('dialog.jetty[open] #jCast');
   log('Jeti loader gone:',await B.$('dialog.jLoad')===null);
+  // Cast: pecks (short buzzes) during a 4-9 s wait, then one long buzz until SENTAP stops it.
+  await B.evaluate(()=>{window.__vib=[];navigator.vibrate=p=>{window.__vib.push(p);return true}});
+  {const bx=await (await B.$('#jCast')).boundingBox();await B.mouse.move(bx.x+bx.width/2,bx.y+bx.height/2);
+   await B.mouse.down();await B.waitForTimeout(450);await B.mouse.up();}
+  const castAt=Date.now();
+  await B.waitForSelector('.jBang',{timeout:12000});
+  const biteMs=Date.now()-castAt,pecks=await B.evaluate(()=>window.__vib.filter(v=>Array.isArray(v)&&v[0]===22).length);
+  log('Jeti bite after',(biteMs/1000).toFixed(1)+'s | pecks',pecks,'| long buzz',await B.evaluate(()=>window.__vib.some(v=>v>=1000)),'| text',await B.textContent('.jetty footer output'));
+  await B.$eval('#jStrike',e=>e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})));
+  await B.waitForTimeout(300);await B.screenshot({path:out+'/online-4-fight.png'});
+  log('Jeti strike stops buzz:',await B.evaluate(()=>window.__vib.includes(0)),'| fight',!!await B.$('.jMeter'));
+  await B.waitForSelector('.jReveal, dialog.jetty[open] #jCast',{timeout:15000});
+  log('Jeti after pull:',await B.$('.jReveal')?'catch shown':'fish escaped');
+  if(await B.$('.jReveal')){await B.waitForTimeout(3600);await B.click('.jReveal');await B.waitForSelector('dialog.jetty[open] #jCast')}
   await B.click('#jBack');await B.waitForFunction(()=>!document.querySelector('dialog.jetty[open]'),null,{timeout:3000});
   log('Jeti back to garden | coins',coins0,'->',await B.textContent('#coinVal'),'| tile still there',!!await B.$('#hud .jEnter'));
   await B.click('#chatToggle').catch(()=>{});await B.waitForTimeout(1500);
