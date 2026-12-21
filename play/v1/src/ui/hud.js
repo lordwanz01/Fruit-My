@@ -292,7 +292,7 @@ export class Hud {
     const dotR = v.rarity === 'all' ? 'transparent' : RARITIES[v.rarity].ui, dotM = v.mutation === 'all' ? 'transparent' : mutColor(v.mutation);
     const html = `
       <header class="inv-head">
-        <h2>${icon('seeds')} Seed Inventory <span class="soon">Local</span></h2>
+        <h2>${icon('seeds')} Seed Inventory <span class="soon">${g.online ? 'Online' : 'Local'}</span></h2>
         <p class="inv-sub">${total.toLocaleString('en-US')} seeds · ${all.length} stacks · max ${SEED_INVENTORY.maxStack} per fruit + mutation</p>
       </header>
       <div class="inv-filters">

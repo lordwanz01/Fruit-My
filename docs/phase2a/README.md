@@ -217,7 +217,7 @@ garden yang sama → Log out.
 - `config.js` diisi dengan URL + publishable key dev.
 - (Keputusan level, nama, ganjaran tutorial dan simpanan lama sudah dibuat — lihat bahagian 2 dan 7.)
 
-## 11. Phase 2B (belum dimulakan)
+## 11. Phase 2B (rancangan asal — kini siap, lihat bahagian 12)
 
 Port `roll`, `plant`, `removePlant`, `collect`, `sell`, `lock`, `unlock`, `hatch`, `equip` ke
 `game_action` (RNG `gen_random_bytes`, ledger syiling, kiraan pendapatan pecahan dalam milli-syiling,
@@ -248,3 +248,20 @@ Migrasi `20261223000000_harden_legacy_objects.sql` (sudah dijalankan pada projek
   bawah (Seeds, Pets, Index, Visit, Ranks, Shop) dan penerangan buah ada dalam artwork/teks visual
   dan perlu dikemas kini oleh bahagian visual.
 - Ujian pelayar kini menyekat sebarang permintaan ke Supabase sebenar.
+
+## 12. Phase 2B — gameplay di server (dipasang 2026-12-21)
+
+Migrasi: `supabase/migrations/20261224000000_phase2b_gameplay.sql` (sudah dipasang pada projek Fruit My).
+
+Semua tindakan gameplay dalam mod `?online=1` kini diputuskan oleh server melalui `public.game_action`:
+roll, tanam, cabut, kunci benih, jual, buka petak, kutip, tetas telur dan pasang pet.
+
+- RNG buah, mutasi, pet dan shiny dijalankan di server (`private.rand()`), dengan peluang daripada jadual `cfg_*`.
+- Cooldown roll, syiling, benih, pet, petak, masa tumbuh dan pendapatan dikira di server. Klien hanya menghantar tindakan, bukan nilai.
+- Setiap tindakan: satu transaksi, kunci baris pemain, ID permintaan (elak dua kali), had kadar, semakan `revision`.
+- Setiap perubahan syiling direkod dalam `coin_transactions` (harvest, sell_seeds, unlock_plot, hatch_egg).
+- Rekod baharu: `player_discoveries` (koleksi), `rare_finds` (Legendary ke atas), `player_state.income_total`.
+
+Ujian: `supabase/tests/phase2b_test.sql` (dijalankan oleh `tests/run_local.sh`), `tests/concurrency_test.sh` (jual serentak dari dua peranti), dan aliran penuh dalam `tests/e2e/online.test.js`.
+
+Masih menunggu kelulusan pemilik: jualan pet (dimatikan), harga telur muktamad (sekarang 10), polisi limpahan stok 999 (roll tidak memberi benih).

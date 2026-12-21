@@ -25,4 +25,10 @@ RID=$(cat /proc/sys/kernel/random/uuid)
 for i in 1 2 3; do psql -q -t -A -d "$DB" -c "$claims select public.game_action('color',1,'{\"part\":\"eyes\",\"value\":\"#333333\"}','$RID')->>'revision';" >/dev/null & done; wait
 r=$(psql -t -A -d "$DB" -c "select revision from public.player_state where user_id='$U'")
 [ "$r" = "2" ] && echo "ok - the same request id sent 3 times at once is applied once" || { echo "FAIL duplicate: revision $r"; exit 1; }
+# 4) Two devices sell the same 10 seeds at the same moment: paid once, never negative.
+psql -q -d "$DB" -c "update public.player_seeds set count = 10 where user_id='$U' and fruit_id='pisang' and mutation='normal'"
+REV=$(psql -t -A -d "$DB" -c "select revision from public.player_state where user_id='$U'")
+for i in 1 2; do psql -q -t -A -d "$DB" -c "$claims select coalesce(public.game_action('sell',$REV,'{\"key\":\"pisang|normal\",\"qty\":10}',gen_random_uuid())->>'code','sold');" >/dev/null & done; wait
+r=$(psql -t -A -d "$DB" -c "select coins||'/'||(select count from public.player_seeds where user_id='$U' and fruit_id='pisang' and mutation='normal')||'/'||(select count(*) from public.coin_transactions where user_id='$U') from public.player_state where user_id='$U'")
+[ "$r" = "1/0/1" ] && echo "ok - the same seeds sold from two devices at once: paid once (1 coin, 0 seeds, 1 ledger row)" || { echo "FAIL double sell: $r"; exit 1; }
 echo "CONCURRENCY PASSED"

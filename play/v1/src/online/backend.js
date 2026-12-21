@@ -105,7 +105,7 @@ export async function api(a) {
     if (!d?.state) throw new Error(d?.error || 'Could not load your garden.');
     return d;
   }
-  const {type, revision, compact, ...args} = a;
+  const {type, revision, ...args} = a;  // args.compact: a roll reply carries only the changed seed
   return call('game_action', {p_type: type, p_revision: revision, p_args: args, p_request: uuid()});
 }
 
