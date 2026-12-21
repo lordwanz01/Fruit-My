@@ -169,6 +169,8 @@ const FRUIT_LUCK_TARGETS = ['epic', 'legendary', 'mythic', 'secret'];
 /** Mutation Luck boosts these mutations relatively, taking the difference from Normal. */
 const MUTATION_LUCK_TARGETS = ['diamond', 'toxic', 'galaxy', 'void'];
 
+/** Minimum time between two egg hatches (same as the server's hatch_cooldown_ms). */
+export const HATCH_COOLDOWN_MS = 3000;
 /** Shiny hatch odds in PERCENT. Cosmetic only. */
 
 // ---------------------------------------------------------------- player level
@@ -382,11 +384,12 @@ function act(s,a,now){
  case 'hatch':{
   check(typeof a.egg==='string'&&Object.hasOwn(EGGS,a.egg));
   check(s.coins>=EGGS[a.egg].price,'Not enough coins');
+  check(now>=(s.nextHatch||0),'Hatch cooling down');
   check(s.pals.length<999,'Nursery full');
   let x=rand()*100;
   const rarity=RARITY_ORDER.find(k=>(x-=PET_RARITY_ODDS[k])<0)||'common';
   const pet=PETS.find(d=>d.egg===a.egg&&d.rarity===rarity);check(pet);
-  s.coins-=EGGS[a.egg].price;s.pals.push({id:pet.id,shiny:rand()*100<SHINY.shiny});
+  s.coins-=EGGS[a.egg].price;s.nextHatch=now+HATCH_COOLDOWN_MS;s.pals.push({id:pet.id,shiny:rand()*100<SHINY.shiny});
   if(s.equipped===null)equipPet(s,0,now);return {hatched:pet.name};
  }
  case 'equip':check(Number.isInteger(a.index)&&s.pals[a.index]);equipPet(s,a.index,now);break;

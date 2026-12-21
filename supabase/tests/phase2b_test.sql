@@ -226,10 +226,20 @@ select public.game_load() is not null;
 select pg_temp.grant_coins(10);
 select pg_temp.ok((select pg_temp.act('hatch', '{"egg":"celestial"}')->>'hatched') is not null and (pg_temp.st()).coins = 0
    and (pg_temp.st()).equipped_pet is not null, 'hatch: 10 coins, first pet equipped automatically');
-select pg_temp.grant_coins(9000);
+select pg_temp.grant_coins(10);
+select pg_temp.ok((select pg_temp.act('hatch', '{"egg":"nature"}')->>'error') = 'Hatch cooling down' and (pg_temp.st()).coins = 10
+   and (select count(*) from public.player_pets where user_id = auth.uid()) = 1, 'hatch: second egg within 3 s refused, coins kept');
+update public.player_state set next_hatch_at = now() - interval '1 second' where user_id = auth.uid();
+select pg_temp.ok((select pg_temp.act('hatch', '{"egg":"nature"}')->>'hatched') is not null and (pg_temp.st()).coins = 0
+   and (pg_temp.st()).next_hatch_at > now() + interval '2.9 seconds', 'hatch: allowed again after the cooldown, next one 3 s later');
+-- the bulk statistics below hatch back to back: cooldown off for them only
+update public.cfg_game set value = '0' where key = 'hatch_cooldown_ms';
+update public.player_state set next_hatch_at = now() - interval '1 second' where user_id = auth.uid();
+select pg_temp.grant_coins(8990);
 set client_min_messages = warning;
-select 'select pg_temp.act(''hatch'', ''{"egg":"nature"}'')' from generate_series(1, 900) \gexec
+select 'select pg_temp.act(''hatch'', ''{"egg":"nature"}'')' from generate_series(1, 899) \gexec
 set client_min_messages = notice;
+update public.cfg_game set value = '3000' where key = 'hatch_cooldown_ms';
 select pg_temp.ok((select count(*) from public.player_pets where user_id = auth.uid()) = 901 and (pg_temp.st()).coins = 0, '900 hatches: one pet and 10 coins each');
 select pg_temp.ok((select abs(count(*) filter (where c.rarity = 'common') / 9.0 - 50) < 5.5
    and abs(count(*) filter (where c.rarity = 'uncommon') / 9.0 - 28) < 5
