@@ -47,7 +47,7 @@ pendapatan, harga plot, harga jual benih, odds pet, 14 pet & kebolehan, shiny 0.
    ➜ **Diputuskan:** tukar nama pertama percuma, kemudian **sekali setiap 7 hari**; penapis kata kesat
    Melayu + Inggeris di server (`private.blocked_words`, termasuk 0/1/3/4/5 sebagai huruf). Kata pendek
    seperti "sial" hanya ditolak sebagai perkataan penuh, jadi "Sosial", "Grape" tetap dibenarkan.
-5. **ID pemain awam** tiada. ➜ `profiles.public_id` (nombor, mula 100001) untuk carian masa depan.
+5. **ID pemain awam** tiada. ➜ `player_profiles.public_id` (nombor, mula 100001) untuk carian masa depan.
 6. **Masa** dalam playtest datang dari jam peranti (boleh ditipu). ➜ Dalam talian semua masa dari server.
 7. **`guest.js` menyalin semula** `gameConfig.js`, katalog dan `localSim.js` dalam satu fail. Risiko
    nilai tidak selaras. Server kini menjadi sumber utama (`cfg_*`).
@@ -65,7 +65,7 @@ pendapatan, harga plot, harga jual benih, odds pet, 14 pet & kebolehan, shiny 0.
 ## 3. Seni bina
 
 ```
-Pelayar (GitHub Pages /play/)            Supabase (projek DEV)
+Pelayar (GitHub Pages /play/)            Supabase (projek "Fruit My")
 ──────────────────────────────           ─────────────────────────────────────────
 main.js ── ?online=1 ──► online/backend.js ─► Auth: anonymous / Google / linkIdentity
 cloud.js ◄─ protokol sama ─┘     │
@@ -93,7 +93,7 @@ mengesahkan, menulis dalam satu transaksi dan memulangkan keadaan penuh.
 - `supabase/tests/phase2a_test.sql`, `run_local.sh` — 67 ujian pangkalan data.
 - `supabase/tests/concurrency_test.sh` — ujian permintaan serentak.
 - `supabase/tests/e2e/` — ujian pelayar (Playwright) + `mock.js` (pengganti Auth/PostgREST, **ujian sahaja**).
-- `play/v1/src/online/config.js` — URL + *publishable key* projek dev (kosong secara lalai).
+- `play/v1/src/online/config.js` — URL + *publishable key* projek "Fruit My" (hanya aktif dengan `?online=1`).
 - `play/v1/src/online/backend.js` — log masuk, pautan Google, log keluar, panggilan RPC dengan cuba semula selamat.
 - `play/v1/src/ui/tutorial.js` — tutorial 6 langkah.
 - `play/v1/vendor/supabase-js-2.120.1.umd.js` (+ LICENSE MIT) — dimuat **hanya** dalam mod dalam talian.
@@ -119,7 +119,7 @@ Tidak disentuh: `index.html` akar, `/v1/`, `/fruitmy/`, `/prototype/`, seni, ani
 `cfg_game`, `cfg_tutorial_steps` (10 syiling pada langkah terakhir sahaja).
 
 **Pemain (baca baris sendiri sahaja):**
-`profiles` (ID awam, nama unik, watak, `is_test`, `last_online_at`), `player_state` (revision,
+`player_profiles` (ID awam, nama unik, watak, `is_test`, `last_online_at`), `player_state` (revision,
 syiling, rolls, level, cooldown roll, pet dipakai), `player_seeds` (0–999 setiap buah+mutasi, lock),
 `player_plots` (9 baris, medan pendapatan pecahan untuk 2B), `player_pets`, `coin_transactions`
 (setiap perubahan syiling + baki selepas), `player_tutorial`, `entitlements` (Fast Roll, kosong).
@@ -156,26 +156,30 @@ talian bermula dengan akaun permulaan yang sama. Jika mahu menghargai playtester
 
 ---
 
-## 8. Persediaan (projek Supabase DEV berasingan)
+## 8. Persediaan (dipasang dalam projek sedia ada "Fruit My")
 
-1. **Cipta projek baharu** di supabase.com (contoh nama `fruit-my-dev`). **Jangan** guna projek
-   production `akztvnuxlwgbcbqqdmyz`.
-2. **Jalankan migrasi mengikut urutan**: SQL Editor → tampal `supabase/migrations/20261221000000_phase2a_accounts.sql` → Run, kemudian `20261222000000_phase2a_decisions.sql` → Run.
-   (Atau CLI: `supabase link --project-ref <ref-dev>` kemudian `supabase db push`.)
-3. **Authentication → Sign In / Providers**:
-   - Hidupkan **Allow anonymous sign-ins**.
-   - Hidupkan **Allow manual linking** (perlu untuk "Link Google account").
-   - Disyorkan: hidupkan **CAPTCHA** (Cloudflare Turnstile) untuk mengelak penyalahgunaan anonymous sign-in.
-4. **Google**: Google Cloud Console → OAuth client (Web). *Authorized redirect URI*:
-   `https://<ref-dev>.supabase.co/auth/v1/callback`. Masukkan Client ID & Secret dalam
-   Supabase → Providers → Google. (Secret hanya di Supabase, tidak sekali-kali dalam repo.)
-5. **Authentication → URL Configuration**: Site URL `https://lordwanz01.github.io/Fruit-My/play/`;
-   Redirect URLs: `https://lordwanz01.github.io/Fruit-My/play/?online=1` dan
-   `http://localhost:8080/play/?online=1` (untuk ujian tempatan).
-6. **Isi `play/v1/src/online/config.js`** dengan Project URL dan **publishable key** (`sb_publishable_…`)
-   projek dev. Jangan sekali-kali letak `service_role` / secret key.
-7. **Buka**: `http://localhost:8080/play/?online=1` (jalankan `npx serve -l 8080 .` dari akar repo,
-   atau `python3 -m http.server 8080`). Selepas digabung kelak: `https://lordwanz01.github.io/Fruit-My/play/?online=1`.
+Atas permintaan pemilik (21/12/2026), Phase 2A dipasang terus dalam projek `akztvnuxlwgbcbqqdmyz`
+melalui Supabase MCP. **Sudah dibuat:**
+- Kedua-dua migrasi dijalankan (`phase2a_accounts`, `phase2a_decisions`) dan disahkan pada projek itu.
+- Jadual lama (`profiles`, `fruits`, `inventory`, `roll_history`, `game_settings`, `rarities`,
+  `mutations`) dan 4 akaun Google sedia ada **tidak disentuh**. Jadual profil Phase 2 dinamakan
+  `player_profiles` supaya tidak bertembung dengan `profiles` lama.
+- Nota: trigger lama `on_auth_user_created → handle_new_user()` masih mencipta satu baris dalam
+  `profiles` lama untuk setiap pengguna baharu (termasuk Guest). Ini tidak menjejaskan Phase 2.
+- `play/v1/src/online/config.js` diisi dengan URL dan publishable key (selamat untuk pelayar).
+
+**Masih perlu dibuat oleh pemilik di Dashboard** (tidak boleh melalui MCP):
+1. **Authentication → Sign In / Providers**: hidupkan **Allow anonymous sign-ins** dan
+   **Allow manual linking**. Disyorkan: CAPTCHA (Cloudflare Turnstile).
+2. **Authentication → URL Configuration → Redirect URLs**: *tambah* (jangan buang yang lama)
+   `https://lordwanz01.github.io/Fruit-My/play/?online=1` dan `http://localhost:8080/play/?online=1`.
+3. Google sudah dikonfigurasi dalam projek ini.
+
+Untuk projek baharu (pilihan): jalankan kedua-dua fail migrasi mengikut urutan di SQL Editor,
+hidupkan tetapan di atas, sediakan Google, dan tukar `config.js`.
+
+Buka: `http://localhost:8080/play/?online=1` (`python3 -m http.server 8080` dari akar repo).
+Selepas digabung kelak: `https://lordwanz01.github.io/Fruit-My/play/?online=1`.
 
 Senarai semak ujian untuk anda: Play as Guest → tukar nama → tukar jantina → muat semula (kekal) →
 Profile → Link Google account → masih garden yang sama → buka di telefon lain → Sign in with Google →

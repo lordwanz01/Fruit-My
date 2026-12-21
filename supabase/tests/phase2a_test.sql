@@ -90,7 +90,7 @@ do $$ begin
 exception when insufficient_privilege then raise notice 'ok - cannot write coin history';
 end $$;
 do $$ begin
-  delete from public.profiles;
+  delete from public.player_profiles;
   raise exception 'FAIL: player deleted profile';
 exception when insufficient_privilege then raise notice 'ok - cannot DELETE profile';
 end $$;
@@ -109,7 +109,7 @@ end $$;
 select pg_temp.login('00000000-0000-0000-0000-00000000000b');
 select public.game_load();
 select pg_temp.ok((select count(*) from player_state) = 1 and (select count(*) from player_seeds) = 1
-   and (select count(*) from profiles) = 1, 'RLS: a player sees only their own rows');
+   and (select count(*) from player_profiles) = 1, 'RLS: a player sees only their own rows');
 select pg_temp.ok((select user_id from player_state) = '00000000-0000-0000-0000-00000000000b', 'RLS: the visible row is their own');
 
 -- ------------------------------------------------------------ actions, duplicates, conflicts
@@ -190,11 +190,11 @@ begin
   perform pg_temp.ok(res->>'error' = 'You can change your name again in 7 day(s).', 'rename: next change only after 7 days');
 end $$;
 reset role;
-update public.profiles set username_changed_at = now() - interval '8 days' where user_id = '00000000-0000-0000-0000-00000000000c';
+update public.player_profiles set username_changed_at = now() - interval '8 days' where user_id = '00000000-0000-0000-0000-00000000000c';
 set role authenticated;
 select pg_temp.ok((select public.game_action('name', (select revision from player_state), '{"name":"Alpha2"}', gen_random_uuid())->'state'->'player'->>'username') = 'Alpha2', 'rename: allowed again after 7 days');
 reset role;
-update public.profiles set username_changed_at = null where user_id = '00000000-0000-0000-0000-00000000000c';
+update public.player_profiles set username_changed_at = null where user_id = '00000000-0000-0000-0000-00000000000c';
 set role authenticated;
 select pg_temp.ok((select public.game_action('name', (select revision from player_state), '{"name":"Babi Hutan"}', gen_random_uuid())->>'error') = 'That name is not allowed. Choose another.', 'blocked word rejected (Malay)');
 select pg_temp.ok((select public.game_action('name', (select revision from player_state), '{"name":"F_u_c_k3r"}', gen_random_uuid())->>'error') = 'That name is not allowed. Choose another.', 'blocked word rejected through _ and digits');

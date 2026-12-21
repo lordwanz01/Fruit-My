@@ -69,7 +69,7 @@ returns jsonb language plpgsql volatile security definer set search_path = '' as
 declare
   uid uuid := private.require_user();
   st public.player_state;
-  prof public.profiles;
+  prof public.player_profiles;
   prev jsonb;
   extra jsonb := '{}'::jsonb;
   res jsonb;
@@ -111,7 +111,7 @@ begin
       if private.name_is_blocked(v) then
         raise exception using errcode = 'P0001', message = 'That name is not allowed. Choose another.';
       end if;
-      select * into prof from public.profiles where user_id = uid;
+      select * into prof from public.player_profiles where user_id = uid;
       if prof.username = v then
         raise exception using errcode = 'P0001', message = 'That is already your name.';
       end if;
@@ -122,7 +122,7 @@ begin
           ceil(extract(epoch from wait_until - now()) / 86400)::int);
       end if;
       begin
-        update public.profiles set username = v, username_changed_at = now() where user_id = uid;
+        update public.player_profiles set username = v, username_changed_at = now() where user_id = uid;
       exception when unique_violation then
         raise exception using errcode = 'P0001', message = 'That name is already taken.';
       end;
@@ -131,7 +131,7 @@ begin
       if not (p_args->>'part' = any (parts)) or v is null or v !~ '^#[0-9a-fA-F]{6}$' then
         raise exception using errcode = 'P0001', message = 'Action unavailable. Refresh your garden.';
       end if;
-      update public.profiles
+      update public.player_profiles
          set character = character || jsonb_build_object('colors',
                coalesce(character -> 'colors', '{}'::jsonb) || jsonb_build_object(p_args->>'part', lower(v)))
        where user_id = uid;
@@ -140,7 +140,7 @@ begin
       if v is null or v not in ('male', 'female') then
         raise exception using errcode = 'P0001', message = 'Action unavailable. Refresh your garden.';
       end if;
-      update public.profiles set character = jsonb_set(character, '{gender}', to_jsonb(v)) where user_id = uid;
+      update public.player_profiles set character = jsonb_set(character, '{gender}', to_jsonb(v)) where user_id = uid;
     when 'roll', 'plant', 'removePlant', 'lock', 'sell', 'unlock', 'collect', 'hatch', 'equip' then
       raise exception using errcode = 'P0001', message = 'Online gameplay is not enabled yet (Phase 2B).';
     else
@@ -153,7 +153,7 @@ begin
   end;
 
   update public.player_state set revision = revision + 1, updated_at = now() where user_id = uid;
-  update public.profiles set last_online_at = now() where user_id = uid;
+  update public.player_profiles set last_online_at = now() where user_id = uid;
   res := private.envelope(uid, extra);
   insert into private.action_requests (user_id, request_id, action, response) values (uid, p_request, p_type, res);
   delete from private.action_requests where user_id = uid and created_at < now() - interval '1 day';

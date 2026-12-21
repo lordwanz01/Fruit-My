@@ -193,7 +193,7 @@ insert into public.cfg_tutorial_steps values
 -- ---------------------------------------------------------------- players
 create sequence public.player_public_id_seq start with 100001;
 
-create table public.profiles (
+create table public.player_profiles (
   user_id             uuid primary key references auth.users(id) on delete cascade,
   public_id           bigint not null unique default nextval('public.player_public_id_seq'),
   username            text not null check (username ~ '^[A-Za-z0-9_-]([A-Za-z0-9 _-]{1,14})[A-Za-z0-9_-]$'),
@@ -204,10 +204,10 @@ create table public.profiles (
   created_at          timestamptz not null default now(),
   last_online_at      timestamptz not null default now()
 );
-alter sequence public.player_public_id_seq owned by public.profiles.public_id;
+alter sequence public.player_public_id_seq owned by public.player_profiles.public_id;
 
 create table public.player_state (
-  user_id         uuid primary key references public.profiles(user_id) on delete cascade,
+  user_id         uuid primary key references public.player_profiles(user_id) on delete cascade,
   revision        bigint not null default 0,      -- optimistic concurrency / save conflicts
   coins           bigint not null default 0 check (coins >= 0),
   rolls           bigint not null default 0 check (rolls >= 0),
@@ -334,7 +334,7 @@ do $$
 declare t text;
 begin
   foreach t in array array['cfg_rarities','cfg_mutations','cfg_fruits','cfg_eggs','cfg_pets','cfg_plots',
-    'cfg_game','cfg_tutorial_steps','profiles','player_state','player_seeds','player_plots','player_pets',
+    'cfg_game','cfg_tutorial_steps','player_profiles','player_state','player_seeds','player_plots','player_pets',
     'coin_transactions','player_tutorial','entitlements','legacy_snapshots']
   loop
     execute format('alter table public.%I enable row level security', t);
@@ -365,7 +365,7 @@ end $$;
 do $$
 declare t text;
 begin
-  foreach t in array array['profiles','player_state','player_seeds','player_plots','player_pets',
+  foreach t in array array['player_profiles','player_state','player_seeds','player_plots','player_pets',
     'coin_transactions','player_tutorial','entitlements','legacy_snapshots']
   loop
     execute format('grant select on table public.%I to authenticated', t);
@@ -440,7 +440,7 @@ begin
   if exists (select 1 from public.player_state where user_id = p_uid) then return; end if;
   pid := nextval('public.player_public_id_seq');
   -- default name Farmer<public id>: unique, and nobody else may pick a Farmer<digits> name
-  insert into public.profiles (user_id, public_id, username)
+  insert into public.player_profiles (user_id, public_id, username)
   values (p_uid, pid, 'Farmer' || pid)
   on conflict (user_id) do nothing;
   insert into public.player_state (user_id, coins, rolls, level)
@@ -493,7 +493,7 @@ language sql stable set search_path = '' as $$
       join public.cfg_tutorial_steps c on c.step = t.step where t.user_id = p_uid), '[]'::jsonb),
     'fastRoll', exists (select 1 from public.entitlements e where e.user_id = p_uid and e.product = 'fast_roll')
   )
-  from public.profiles p join public.player_state st on st.user_id = p.user_id
+  from public.player_profiles p join public.player_state st on st.user_id = p.user_id
   where p.user_id = p_uid
 $$;
 
@@ -514,7 +514,7 @@ begin
     return jsonb_build_object('error', 'Too many requests. Please wait a moment.', 'code', 'rate_limited');
   end if;
   perform private.ensure_player(uid);
-  update public.profiles set last_online_at = now() where user_id = uid;
+  update public.player_profiles set last_online_at = now() where user_id = uid;
   return private.envelope(uid);
 end $$;
 
@@ -574,7 +574,7 @@ begin
         raise exception using errcode = 'P0001', message = 'Name changed too often. Try again later.';
       end if;
       begin
-        update public.profiles set username = v, username_changed_at = now() where user_id = uid;
+        update public.player_profiles set username = v, username_changed_at = now() where user_id = uid;
       exception when unique_violation then
         raise exception using errcode = 'P0001', message = 'That name is already taken.';
       end;
@@ -583,7 +583,7 @@ begin
       if not (p_args->>'part' = any (parts)) or v is null or v !~ '^#[0-9a-fA-F]{6}$' then
         raise exception using errcode = 'P0001', message = 'Action unavailable. Refresh your garden.';
       end if;
-      update public.profiles
+      update public.player_profiles
          set character = character || jsonb_build_object('colors',
                coalesce(character -> 'colors', '{}'::jsonb) || jsonb_build_object(p_args->>'part', lower(v)))
        where user_id = uid;
@@ -592,7 +592,7 @@ begin
       if v is null or v not in ('male', 'female') then
         raise exception using errcode = 'P0001', message = 'Action unavailable. Refresh your garden.';
       end if;
-      update public.profiles set character = jsonb_set(character, '{gender}', to_jsonb(v)) where user_id = uid;
+      update public.player_profiles set character = jsonb_set(character, '{gender}', to_jsonb(v)) where user_id = uid;
     when 'roll', 'plant', 'removePlant', 'lock', 'sell', 'unlock', 'collect', 'hatch', 'equip' then
       -- Server-authoritative gameplay is Phase 2B. Refuse instead of trusting the client.
       raise exception using errcode = 'P0001', message = 'Online gameplay is not enabled yet (Phase 2B).';
@@ -607,7 +607,7 @@ begin
   end;
 
   update public.player_state set revision = revision + 1, updated_at = now() where user_id = uid;
-  update public.profiles set last_online_at = now() where user_id = uid;
+  update public.player_profiles set last_online_at = now() where user_id = uid;
   res := private.envelope(uid, extra);
   insert into private.action_requests (user_id, request_id, action, response) values (uid, p_request, p_type, res);
   -- housekeeping: forget this player's request ids older than one day
@@ -666,7 +666,7 @@ create or replace function public.heartbeat() returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
 declare uid uuid := private.require_user();
 begin
-  update public.profiles set last_online_at = now()
+  update public.player_profiles set last_online_at = now()
    where user_id = uid and last_online_at < now() - interval '30 seconds';
   return jsonb_build_object('now', private.ms(now()));
 end $$;
