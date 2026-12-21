@@ -209,5 +209,9 @@
 
 <noscript>FRUIT MY needs JavaScript and a modern browser.</noscript>
 <script type="module" src="./v1/src/main.js"></script>
+<script>
+  // Always load the newest release (see sw.js). Optional: the game runs without it.
+  if ('serviceWorker' in navigator) addEventListener('load', function () { navigator.serviceWorker.register('./sw.js', {scope: './'}).catch(function () {}); });
+</script>
 </body>
 </html>

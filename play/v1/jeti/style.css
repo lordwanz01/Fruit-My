@@ -129,3 +129,35 @@
 .jWorld.jL6{animation:jShake .26s linear infinite;--sh:1.4px}
 @keyframes jShake{0%,100%{translate:0 0}25%{translate:var(--sh) calc(var(--sh)*-1)}50%{translate:calc(var(--sh)*-1) var(--sh)}75%{translate:var(--sh) var(--sh)}}
 @media(prefers-reduced-motion:reduce){.jWorld.jL4,.jWorld.jL5,.jWorld.jL6,.jetty #jStrike,.jBang{animation:none}}
+/* Daily missions, combo and collection badges */
+.jetty main{gap:1.1cqh}
+.jDot{position:absolute;top:-1.2cqw;right:-1.2cqw;min-width:5cqw;height:5cqw;border-radius:3cqw;background:#ff3b3b;border:2px solid #fff3c4;color:#fff;font:800 3cqw/4.4cqw inherit;font-style:normal;box-shadow:0 0 2cqw #ff3b3b;animation:jBangPulse .6s ease-in-out infinite alternate}
+#jMissions{position:relative}
+.jCombo{position:absolute;left:4%;top:12%;padding:1cqw 3cqw;border-radius:4cqw;border:2px solid #ffd67e;background:linear-gradient(#a2370c,#5a1600);color:#fff3c4;font-weight:800;font-size:4.2cqw;text-shadow:0 2px 2px #000;box-shadow:0 0 3cqw #ff8b2b99;animation:jBang .4s cubic-bezier(.2,1.8,.4,1) both}
+.jMission{display:flex;align-items:center;gap:3cqw;margin:2cqw 0;padding:3cqw;border:1px solid #ffd67e66;border-radius:14px;background:radial-gradient(ellipse at 30% 40%,#184258,#031b20);text-align:left}
+.jMission>div{flex:1}
+.jMission b{display:block;font-size:4.1cqw}
+.jMission small{color:#bfe9ef;font-size:3.3cqw}
+.jMission i{display:block;height:2.2cqw;margin-top:1.5cqw;border-radius:2cqw;background:#01161e;overflow:hidden}
+.jMission i em{display:block;height:100%;background:linear-gradient(90deg,#16b8b0,#ffe08a)}
+.jMission>span{font-weight:800;color:#ffe9a8;font-size:3.8cqw;min-width:15cqw;text-align:center}
+.jMission.ready{border-color:#ffd67e;box-shadow:0 0 3cqw #ffd67e55}
+.jMission.taken{opacity:.6}
+.jetty .jMission button{min-height:0;padding:2cqw 3.5cqw;font-size:3.8cqw;background:linear-gradient(#ffe27a,#e07000);color:#4a1a00;text-shadow:none}
+.jMedal{display:inline-grid;place-items:center;width:13cqw;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 40%,#1d5167,#03161d);border:2px solid #ffd67e;box-shadow:0 0 0 2px var(--tone) inset,0 0 2.5cqw var(--tone);overflow:hidden}
+.jMedal img{width:78%;height:78%;object-fit:contain;filter:drop-shadow(0 1px 1px #000)}
+.jMedal.off{filter:grayscale(1) brightness(.45);box-shadow:none}
+.jBadges{margin:1cqh 0 2cqh}
+.jBadges h3{margin:0 0 1.5cqw;font-size:4.3cqw;color:#ffdf81}
+.jBadges>div{display:grid;grid-template-columns:repeat(4,1fr);gap:2cqw}
+.jBadge{display:grid;justify-items:center;gap:.6cqw;font-size:3cqw;line-height:1.15}
+.jBadge b{font-size:3cqw}
+.jBadge small{font-size:2.5cqw;color:#9fc7cf}
+.jBadge.off b{color:#9fc7cf}
+/* The same medals on a visited garden (main HUD sheet). */
+.soc-badges:empty{display:none}
+.soc-badges{margin:8px 0}
+.soc-badges>b{display:block;font-size:13px;margin-bottom:4px;color:#ffdf81}
+.soc-badges>div{display:flex;flex-wrap:wrap;gap:8px}
+.soc-badge{display:grid;justify-items:center;gap:2px;width:64px;text-align:center;font-size:10px;line-height:1.1}
+.soc-badge .jMedal{width:44px}

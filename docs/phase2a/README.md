@@ -311,3 +311,12 @@ Ujian: `tests/phase3_test.sql` (dalam `run_local.sh`), ujian serentak 5–6, dan
 - Watak ikut jantina akaun. Kebun terus tumbuh di server semasa memancing.
 - Migrasi `20261229000000_jeti_rimba.sql`: semua RNG, berat, harga dan tangkapan di server; jualan masuk ke baki coin utama melalui lejar (`jetty_sale`); tangkapan Legendary ke atas masuk `rare_finds` (kind `jetty`) dan dipaparkan dalam chat global; ranking ikan paling berat dalam Jeti.
 - Had diketahui: jejak tarikan (TARIK) dihantar oleh klien dan disemak semula di server; ia menghalang tekaan, tetapi bot yang meniru tekanan jari tidak dapat dibezakan sepenuhnya.
+
+## 17. Kemas kini terus + misi harian Jeti (2026-12-21, diminta pemilik)
+
+- `play/sw.js`: service worker yang menyemak setiap fail game dengan server (ETag, 304 bila tidak berubah), jadi kemas kini kelihatan sebaik game dibuka semula, bukan selepas 10 minit. Ia tidak menyimpan apa-apa dan tidak menyentuh Supabase atau Google. Untuk mematikannya: ganti sw.js dengan versi yang memanggil `self.registration.unregister()`.
+- Migrasi `20261230000000_jeti_daily.sql`:
+  - Misi harian (reset 12 malam waktu Malaysia): tangkap 10 ikan (+20), tangkap 1 Rare atau lebih jarang (+30), combo 5 (+40). Tetapan `cfg_game.jetty_missions`.
+  - Combo: tangkapan berturut-turut; terlepas, tidak sentap atau balingan ditinggalkan memutuskan combo. Bonus 5→+3, 10→+8, 20→+20, 30→+30 (`jetty_combo_bonus`), had 150 coin sehari (`jetty_combo_daily_cap`).
+  - Lencana koleksi (kosmetik) dikira daripada koleksi: satu bagi setiap set rarity lengkap dan satu untuk 6 hadiah eksklusif. Dipaparkan dalam Koleksi Jeti dan semasa melawat kebun.
+  - Semua coin melalui lejar (`jetty_mission`, `jetty_combo`); tuntutan serentak dibayar sekali.

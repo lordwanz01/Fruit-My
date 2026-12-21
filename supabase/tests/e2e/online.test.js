@@ -122,10 +122,14 @@ async function openProfile(p){await p.click('#btnProfile');await p.waitForSelect
   await B.waitForSelector('dialog.jetty[open] #jCast',{timeout:15000});
   log('Jeti loaded to',await B.$eval('.jlPct',e=>e.textContent).catch(()=>'(closed)'),'| hero',await B.$eval('.jHero',e=>e.getAttribute('src')));
   await B.waitForTimeout(700);await B.screenshot({path:out+'/online-4-jetty.png'});
+  await B.click('#jMissions');await B.waitForSelector('.jMission');
+  log('Jeti missions:',(await B.$$eval('.jMission b',e=>e.map(x=>x.textContent))).join(' | '));
+  await B.click('#jReturn');await B.waitForSelector('dialog.jetty[open] #jCast');
   log('Jeti loader gone:',await B.$('dialog.jLoad')===null);
   await B.click('#jBack');await B.waitForFunction(()=>!document.querySelector('dialog.jetty[open]'),null,{timeout:3000});
   log('Jeti back to garden | coins',coins0,'->',await B.textContent('#coinVal'),'| tile still there',!!await B.$('#hud .jEnter'));
   await B.click('#chatToggle').catch(()=>{});await B.waitForTimeout(1500);
+  log('Jeti badges call:',JSON.stringify(await B.evaluate(()=>import('./v1/src/online/backend.js').then(m=>m.jetty('badges',{publicId:'100001'})))));
   log('B jetty announcement:',(await B.$$eval('#chatMsgs .announce',e=>e.map(x=>x.innerText.trim()))).filter(x=>/Leviathan/.test(x)));
   await B.click('#chatToggle').catch(()=>{});}
  // logout -> back to the account choice
