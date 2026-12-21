@@ -80,20 +80,26 @@ function sky(canvas,tier,{tone,light,charge,duration},still){
  return ()=>cancelAnimationFrame(frame);
 }
 
+// Pets use the same stages, colours and timing as fruit of their rarity.
+function petScene(r){
+ if(!Object.hasOwn(styles,r.rarity))return null;
+ const [duration,charge,stage,tone,light]=styles[r.rarity];
+ return {name:r.name,img:'./v1/assets/pets/'+r.pet+'.webp',sub:(r.shiny?'✦ Shiny · ':'')+r.egg,duration,charge,stage,tone,light};
+}
 export function playReveal(r,label,colour,done){
- const scene=sceneFor(r);
+ const scene=r.pet?petScene(r):sceneFor(r);
  if(!scene||document.hidden)return null;
- const {charge,index,name,stage,tone,light}=scene;
+ const {charge,index,name,stage,tone,light}=scene,img=scene.img||'./v1/assets/art/f'+index+'.webp';
  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const box=document.createElement('dialog');
- box.className='fruitCinema';box.dataset.tier=r.rarity;
+ box.className='fruitCinema'+(r.pet?' petCinema':'');box.dataset.tier=r.rarity;
  box.style.cssText='--tone:'+tone+';--light:'+light+';--mut:'+colour+';--delay:'+charge+'ms';
- box.setAttribute('aria-label',label+' · '+name+' · '+r.rarity+' · '+r.mutation);
+ box.setAttribute('aria-label',label+' · '+name+' · '+r.rarity+' · '+(r.pet?scene.sub:r.mutation));
  box.innerHTML=`<div class="fcStage"><div class="fcScene" style="background-image:url(./v1/assets/aura/${stage}-stage.webp)"></div><canvas aria-hidden="true"></canvas>
  <div class="fcTitle"><small>✦ &nbsp; ${label} &nbsp; ✦</small><strong>${r.rarity}</strong></div>
- <div class="fcFruit">${auraLayer(r.mutation)}<img fetchpriority="high" src="./v1/assets/art/f${index}.webp" alt=""></div>
+ <div class="fcFruit">${r.pet?'':auraLayer(r.mutation)}<img fetchpriority="high" src="${img}" alt=""></div>
  <div class="fcName"><b>${name}</b><span></span></div></div><button type="button">Tap to skip</button>`;
- box.querySelector('.fcName span').textContent=r.mutation;
+ box.querySelector('.fcName span').textContent=r.pet?scene.sub:r.mutation;
  document.body.append(box);box.showModal();
  let stop,silence;
  function close(){
