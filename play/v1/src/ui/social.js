@@ -12,6 +12,7 @@ import {icon} from './icons.js';
 import {petArt} from './pets.js';
 import {sfx} from '../audio/sfx.js';
 import {t} from '../i18n.js';
+import {names as JETTY_NAMES} from '../../jeti/catalog.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
@@ -27,11 +28,15 @@ const portrait = c => `<img class="soc-face" src="${art}hero${c.gender === 'fema
 // "<name> got Epic Gold Durian!" / "<name> hatched Epic pet Durian Dragon!".
 // Rarity and mutation are shown, shiny never is. Already translated here,
 // so the text is marked raw for the page translator.
-const annWhat = m => m.kind === 'pet'
+const annWhat = m => m.kind === 'jetty'
+  ? `<em>${esc(RARITIES[m.rarity].label)}</em> ${esc(JETTY_NAMES[m.item] || '')}`
+  : m.kind === 'pet'
   ? `${t('pet')} <em>${esc(RARITIES[m.rarity].label)}</em> ${esc(PETS.find(p => p.id === m.pet)?.name || m.pet)}`
   : `<em>${esc(RARITIES[m.rarity].label)}</em> ${m.mutation && m.mutation !== 'normal' ? `<i style="color:${mutColor(m.mutation)}">${esc(cap(m.mutation))}</i> ` : ''}${esc(fruitName(m.fruit))}`;
-const annText = m => `<span class="raw">${esc(t(m.kind === 'pet' ? 'hatched' : 'got'))} ${annWhat(m)}!</span>`;
-const annThumb = m => m.kind === 'pet'
+const annText = m => `<span class="raw">${esc(t(m.kind === 'pet' ? 'hatched' : m.kind === 'jetty' ? 'caught' : 'got'))} ${annWhat(m)}!</span>`;
+const annThumb = m => m.kind === 'jetty'
+  ? `<img class="ann-pic" src="./v1/jeti/art/${Number(m.item) | 0}.webp" alt="">`
+  : m.kind === 'pet'
   ? `<span class="ann-pic">${petArt({...PETS.find(p => p.id === m.pet), shiny: false})}</span>`
   : `<img class="ann-pic" src="${fruitSrc(m.fruit)}" alt="">`;
 
