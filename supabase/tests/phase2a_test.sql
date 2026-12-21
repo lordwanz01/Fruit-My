@@ -181,16 +181,42 @@ reset role;
 delete from private.rate_limits where user_id = '00000000-0000-0000-0000-00000000000c';
 set role authenticated;
 do $$
-declare i int; res jsonb; rev bigint; names text[] := array['Alpha1','Alpha2','Alpha3','Alpha4','Alpha5','Alpha6'];
+declare rev bigint; res jsonb;
 begin
   select revision into rev from public.player_state;
-  for i in 1..6 loop
-    res := public.game_action('name', rev, jsonb_build_object('name', names[i]), gen_random_uuid());
-    if res ? 'revision' then rev := (res->>'revision')::bigint; end if;
-  end loop;
-  perform pg_temp.ok(res->>'error' = 'Name changed too often. Try again later.', 'rename limit: 6th rename in an hour refused');
+  res := public.game_action('name', rev, '{"name":"Alpha1"}', gen_random_uuid());
+  perform pg_temp.ok(res->'state'->'player'->>'username' = 'Alpha1', 'rename: first change is free');
+  res := public.game_action('name', rev + 1, '{"name":"Alpha2"}', gen_random_uuid());
+  perform pg_temp.ok(res->>'error' = 'You can change your name again in 7 day(s).', 'rename: next change only after 7 days');
 end $$;
+reset role;
+update public.profiles set username_changed_at = now() - interval '8 days' where user_id = '00000000-0000-0000-0000-00000000000c';
+set role authenticated;
+select pg_temp.ok((select public.game_action('name', (select revision from player_state), '{"name":"Alpha2"}', gen_random_uuid())->'state'->'player'->>'username') = 'Alpha2', 'rename: allowed again after 7 days');
+reset role;
+update public.profiles set username_changed_at = null where user_id = '00000000-0000-0000-0000-00000000000c';
+set role authenticated;
+select pg_temp.ok((select public.game_action('name', (select revision from player_state), '{"name":"Babi Hutan"}', gen_random_uuid())->>'error') = 'That name is not allowed. Choose another.', 'blocked word rejected (Malay)');
+select pg_temp.ok((select public.game_action('name', (select revision from player_state), '{"name":"F_u_c_k3r"}', gen_random_uuid())->>'error') = 'That name is not allowed. Choose another.', 'blocked word rejected through _ and digits');
+reset role;
+select pg_temp.ok(not private.name_is_blocked('Grape Farmer') and not private.name_is_blocked('Sosial Kebun')
+   and not private.name_is_blocked('Dickson') and not private.name_is_blocked('Essex_99'), 'innocent names containing short blocked words allowed');
+select pg_temp.ok(private.name_is_blocked('sial_lah') and private.name_is_blocked('B0D0H') and private.name_is_blocked('xXpukimakXx'), 'blocked words found as words, in digits, or inside names');
+set role authenticated;
+select pg_temp.ok((select public.game_action('name', (select revision from player_state), '{"name":"Kak Durian"}', gen_random_uuid())->'state'->'player'->>'username') = 'Kak Durian', 'normal Malay name allowed');
 
+-- ------------------------------------------------------------ level curve: L -> L+1 needs 50 x L rolls
+reset role;
+select pg_temp.ok(private.level_for_rolls(0) = 1 and private.level_for_rolls(49) = 1 and private.level_for_rolls(50) = 2
+   and private.level_for_rolls(149) = 2 and private.level_for_rolls(150) = 3 and private.level_for_rolls(2250) = 10
+   and private.level_for_rolls(2249) = 9 and private.level_for_rolls(21750) = 30, 'level curve 0/49/50/149/150/2249/2250/21750 rolls');
+select pg_temp.ok((select bool_and(private.level_for_rolls(25::bigint * l * (l - 1)) = l and private.level_for_rolls(25::bigint * l * (l - 1) - 1) = l - 1)
+   from generate_series(2, 5000) l), 'level curve exact at every boundary up to level 5000');
+
+-- ------------------------------------------------------------ approved tutorial reward + no legacy import
+select pg_temp.ok((select string_agg(step || '=' || reward_coins, ',' order by sort) from public.cfg_tutorial_steps)
+   = 'plant=0,grow=0,collect=0,roll=0,inventory=0,eggs=10', 'tutorial: 10 coins on the last step only');
+select pg_temp.ok(to_regclass('public.legacy_snapshots') is null and to_regprocedure('public.submit_legacy_snapshot(jsonb)') is null, 'old browser saves cannot be submitted');
 reset role;
 select pg_temp.ok((select count(*) from public.player_state where coins < 0) = 0, 'no negative balances');
 \echo ALL PASSED

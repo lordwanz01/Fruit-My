@@ -43,11 +43,15 @@ export function tutorial(g) {
   function finish(k) {
     if (current() !== k) return;
     done.add(k); paint();
-    if (!g.online) { writePrefs(KEY, {...readPrefs(KEY), done: [...done]}); return; }
+    if (!g.online) {
+      writePrefs(KEY, {...readPrefs(KEY), done: [...done]});
+      if (k === STEPS.at(-1)[0]) g.act('tutorialReward').then(d => d?.gain && g.hud.toast('Tutorial reward +' + d.gain + ' coins · hatch your first pet!'));
+      return;
+    }
     // The server re-checks the step; if it disagrees, the step is shown again.
     busy = busy.then(() => g.account.tutorial(k)).then(d => {
       if (d?.code === 'not_done' || d?.code === 'order') { done.delete(k); paint(); }
-      else if (d?.reward > 0) { g.hud.toast('Tutorial reward +' + d.reward + ' coins'); return g.act('load'); }
+      else if (d?.reward > 0) { g.hud.toast('Tutorial reward +' + d.reward + ' coins · hatch your first pet!'); return g.act('load'); }
     }, () => {});
   }
 

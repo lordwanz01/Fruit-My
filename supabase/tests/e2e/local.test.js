@@ -19,6 +19,18 @@ const out=process.argv[2]||'.';
  await p.waitForTimeout(10500);
  await p.click('#btnCollect');await p.waitForTimeout(800);
  console.log('after collect:',(await t()).replace(/\n/g,' '),'coins',await p.textContent('#coinVal'));
+ // finish the tutorial: roll -> seeds -> pets; the 10-coin reward is paid once
+ await p.click('#btnRoll');await p.waitForTimeout(400);await p.click('#rpRoll');await p.waitForTimeout(1500);await p.click('#rpClose');await p.waitForTimeout(400);
+ console.log('after roll:',(await t()).replace(/\n/g,' '));
+ await p.click('[data-panel="seeds"]');await p.waitForTimeout(500);await p.click('#sheetClose');await p.waitForTimeout(400);
+ console.log('after seeds:',(await t()).replace(/\n/g,' '));
+ await p.click('[data-panel="pets"]');await p.waitForTimeout(900);
+ console.log('after pets:',(await t()).replace(/\n/g,' '),'| toast:',await p.textContent('#toast'),'| coins',await p.textContent('#coinVal'));
+ await p.click('#sheetClose');await p.waitForTimeout(400);
+ console.log('second reward attempt:',JSON.stringify(await p.evaluate(async()=>{const m=await import('/play/v1/src/guest.js');const s=JSON.parse(localStorage.getItem('fruitmy.play.guest.v1'));return m.guestAction({type:'tutorialReward',revision:s.revision})})).slice(0,80));
+ await p.click('#btnProfile');await p.waitForTimeout(500);
+ console.log('profile level line:',await p.$eval('#sheetBody .lead',e=>e.textContent));
+ await p.click('#sheetClose');await p.waitForTimeout(400);
  // character: gender + colour persist locally
  await p.click('#farmer');await p.waitForSelector('[data-gender="female"]');await p.click('[data-gender="female"]');await p.waitForTimeout(400);
  const save=await p.evaluate(()=>JSON.parse(localStorage.getItem('fruitmy.play.guest.v1')));

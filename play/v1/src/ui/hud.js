@@ -8,7 +8,7 @@ import { icon, fruitImg } from './icons.js';
 import { fmtCoins, fmtTime, fmtPct, fmtRate } from './format.js';
 import {
   petOdds, growSeconds, petRate, ROLL, MUTATIONS, MUTATION_ORDER, RARITY_ORDER, GROWTH, SEED_SELL, SEED_INVENTORY, EGGS, PET_RARITY_ODDS,
-  PETS, PET_SELL, PRODUCTS, GARDEN, SHINY,
+  PETS, PET_SELL, PRODUCTS, GARDEN, SHINY, rollsForLevel,
 } from '../config/gameConfig.js';
 import { CATALOG, getFruitInfo } from '../../../fruitmy/src/fruits/catalog.js';
 import { RARITIES } from '../../../fruitmy/src/core/rarity.js';
@@ -425,8 +425,8 @@ export class Hud {
         <div class="stat"><small>Plots</small><b>${g.state.plots.filter((x) => x.unlocked).length} / ${GARDEN.maxPlots}</b></div>
         <div class="stat"><small>Rolls</small><b>${g.state.rolls}</b></div>
       </div>
-      <p class="lead">${50-g.state.rolls%50} rolls to level ${p.level+1}</p>
-      <progress max="50" value="${g.state.rolls%50}" style="width:100%;accent-color:#47dfaa"></progress>
+      <p class="lead">${fmtCoins(rollsForLevel(p.level+1)-g.state.rolls)} rolls to level ${p.level+1}</p>
+      <progress max="${rollsForLevel(p.level+1)-rollsForLevel(p.level)}" value="${g.state.rolls-rollsForLevel(p.level)}" style="width:100%;accent-color:#47dfaa"></progress>
       <h4>Farmer name</h4>
       <input id="farmerName" aria-label="Farmer name" maxlength="16" style="box-sizing:border-box;width:100%;padding:12px;font:inherit;border-radius:12px;background:#102a42;color:white;border:1px solid #479798">
       <div class="btnrow"><button class="pbtn" id="rename">Save name</button><button class="pbtn alt" id="emoteBtn">Emote</button></div>

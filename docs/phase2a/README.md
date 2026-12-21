@@ -11,12 +11,12 @@ Jangan gabung ke `main` dan jangan mula Phase 2B sebelum diluluskan.
 |---|---|
 | Skema pangkalan data (pemain, benih, plot, pet, sejarah syiling, tutorial, entitlement) | ✅ siap, diuji |
 | Row Level Security + tiada tulis terus dari pelayar | ✅ siap, diuji |
-| Fungsi server bertauliah (`game_load`, `game_action`, `complete_tutorial_step`, `heartbeat`, `submit_legacy_snapshot`) | ✅ siap, diuji |
+| Fungsi server bertauliah (`game_load`, `game_action`, `complete_tutorial_step`, `heartbeat`) | ✅ siap, diuji |
 | Main sebagai Guest (Supabase anonymous sign-in) | ✅ siap, diuji (mock) |
 | Log masuk Google, pautan Guest → Google, log keluar | ✅ siap, diuji (mock) |
 | Simpanan awan automatik + progres merentas peranti | ✅ siap untuk profil/nama/watak/garden permulaan |
 | Perlindungan permintaan berganda, konflik simpanan, permintaan serentak, had kadar | ✅ siap, diuji |
-| Tutorial asas 6 langkah (ganjaran sekali sahaja, disahkan server) | ✅ siap, diuji |
+| Tutorial asas 6 langkah (+10 syiling sekali sahaja pada langkah akhir, disahkan server) | ✅ siap, diuji |
 | RNG / ekonomi / tanam / kutip / pet di server | ⏳ **Phase 2B** — server menolak tindakan ini buat masa ini |
 
 `/play/` **kekal sebagai playtest Guest tempatan yang sama** (localStorage). Mod dalam talian
@@ -32,7 +32,8 @@ pendapatan, harga plot, harga jual benih, odds pet, 14 pet & kebolehan, shiny 0.
 (diuji: 10/12/10/6/4/4/2). Perbezaan / perkara yang perlu keputusan anda:
 
 1. **Formula level** `level = 1 + floor(rolls / 50)` wujud dalam kod tetapi tiada dalam spesifikasi.
-   Disimpan sebagai `cfg_game.rolls_per_level` — perlu kelulusan.
+   ➜ **Diputuskan:** level L → L+1 perlu **50 × L roll** (level 10 ≈ 2,250 roll, level 30 ≈ 21,750).
+   Server: `private.level_for_rolls`; klien: `levelForRolls` dalam `gameConfig.js`.
 2. **Stack penuh (999)**: roll tetap kena cooldown, benih **tidak** diberi, roll tidak dikira, Auto Roll
    berhenti. Nama tetapan `autoSellOverflowOnly: true` mengelirukan — tiada jualan automatik berlaku.
    Dikekalkan seperti diminta sehingga polisi overflow diluluskan.
@@ -42,7 +43,10 @@ pendapatan, harga plot, harga jual benih, odds pet, 14 pet & kebolehan, shiny 0.
 4. **Nama pemain** lalai `Fruit Farmer` (tidak unik) dan membenarkan huruf Unicode.
    ➜ Dalam talian: nama unik (tidak peka huruf besar/kecil), lalai `Farmer<ID>`, **ASCII sahaja**
    (huruf, nombor, ruang, `_`, `-`, 3–16), nama terpelihara (admin, moderator, fruitmy, system,
-   official, owner, `Farmer<nombor>`) ditolak. Had 5 tukar nama sejam. Perlu kelulusan.
+   official, owner, `Farmer<nombor>`) ditolak.
+   ➜ **Diputuskan:** tukar nama pertama percuma, kemudian **sekali setiap 7 hari**; penapis kata kesat
+   Melayu + Inggeris di server (`private.blocked_words`, termasuk 0/1/3/4/5 sebagai huruf). Kata pendek
+   seperti "sial" hanya ditolak sebagai perkataan penuh, jadi "Sosial", "Grape" tetap dibenarkan.
 5. **ID pemain awam** tiada. ➜ `profiles.public_id` (nombor, mula 100001) untuk carian masa depan.
 6. **Masa** dalam playtest datang dari jam peranti (boleh ditipu). ➜ Dalam talian semua masa dari server.
 7. **`guest.js` menyalin semula** `gameConfig.js`, katalog dan `localSim.js` dalam satu fail. Risiko
@@ -83,9 +87,10 @@ mengesahkan, menulis dalam satu transaksi dan memulangkan keadaan penuh.
 
 **Ditambah**
 - `supabase/migrations/20261221000000_phase2a_accounts.sql` — skema, RLS, fungsi.
+- `supabase/migrations/20261222000000_phase2a_decisions.sql` — keputusan pemilik: lengkung level, peraturan nama + penapis, ganjaran tutorial, buang import simpanan lama.
 - `supabase/config.jsonc` — konfigurasi Supabase CLI untuk projek dev (anonymous + manual linking ON, Google OFF sehingga diisi).
 - `supabase/tests/supabase_stub.sql` — stub `auth` untuk ujian di PostgreSQL biasa (**ujian sahaja**).
-- `supabase/tests/phase2a_test.sql`, `run_local.sh` — 56 ujian pangkalan data.
+- `supabase/tests/phase2a_test.sql`, `run_local.sh` — 67 ujian pangkalan data.
 - `supabase/tests/concurrency_test.sh` — ujian permintaan serentak.
 - `supabase/tests/e2e/` — ujian pelayar (Playwright) + `mock.js` (pengganti Auth/PostgREST, **ujian sahaja**).
 - `play/v1/src/online/config.js` — URL + *publishable key* projek dev (kosong secara lalai).
@@ -98,7 +103,8 @@ mengesahkan, menulis dalam satu transaksi dan memulangkan keadaan penuh.
 - `play/v1/src/cloud.js` — boleh tukar backend; mesej ralat ikut mod; watak (jantina/warna) dari simpanan.
 - `play/v1/src/main.js` — mod dalam talian pilihan, skrin "Play as Guest / Sign in with Google", tutorial.
 - `play/v1/src/ui/hud.js` — label akaun, bahagian Akaun dalam profil, simpan warna & jantina.
-- `play/v1/src/guest.js` — tindakan `gender` tempatan (1 baris).
+- `play/v1/src/guest.js` — tindakan `gender` dan `tutorialReward` tempatan, lengkung level baharu.
+- `play/v1/src/config/gameConfig.js` — `levelForRolls` / `rollsForLevel`.
 - `play/v1/src/illustrated.js` — teks chat sistem ikut mod (1 baris).
 - `play/v1/style.css` — gaya kecil untuk tutorial, butang akaun, cip jantina (ditambah di hujung).
 
@@ -110,17 +116,16 @@ Tidak disentuh: `index.html` akar, `/v1/`, `/fruitmy/`, `/prototype/`, seni, ani
 
 **Konfigurasi (baca sahaja, awam):** `cfg_rarities`, `cfg_mutations`, `cfg_fruits` (48),
 `cfg_eggs` (harga 10 = *playtest*, `price_is_final=false`), `cfg_pets` (14), `cfg_plots`,
-`cfg_game`, `cfg_tutorial_steps` (ganjaran 0 sehingga diluluskan).
+`cfg_game`, `cfg_tutorial_steps` (10 syiling pada langkah terakhir sahaja).
 
 **Pemain (baca baris sendiri sahaja):**
 `profiles` (ID awam, nama unik, watak, `is_test`, `last_online_at`), `player_state` (revision,
 syiling, rolls, level, cooldown roll, pet dipakai), `player_seeds` (0–999 setiap buah+mutasi, lock),
 `player_plots` (9 baris, medan pendapatan pecahan untuk 2B), `player_pets`, `coin_transactions`
-(setiap perubahan syiling + baki selepas), `player_tutorial`, `entitlements` (Fast Roll, kosong),
-`legacy_snapshots`.
+(setiap perubahan syiling + baki selepas), `player_tutorial`, `entitlements` (Fast Roll, kosong).
 
 **Peribadi (tidak didedahkan API):** `private.admins`, `private.action_requests`
-(id permintaan → jawapan, 1 hari), `private.rate_limits`.
+(id permintaan → jawapan, 1 hari), `private.rate_limits`, `private.blocked_words`.
 
 ---
 
@@ -134,23 +139,20 @@ syiling, rolls, level, cooldown roll, pet dipakai), `player_seeds` (0–999 seti
 - **Permintaan berganda:** setiap tindakan membawa UUID; ulang dengan UUID sama → jawapan pertama, tiada kesan.
 - **Serentak:** baris `player_state` dikunci `FOR UPDATE`; permintaan kedua menunggu.
 - **Konflik simpanan:** `revision` mesti sepadan; jika tidak → `conflict` + keadaan terkini.
-- **Had kadar:** 40 tindakan / 10 s, 30 muat / min, 5 tukar nama / jam, 30 tutorial / min.
+- **Had kadar:** 40 tindakan / 10 s, 30 muat / min, 30 tutorial / min; tukar nama sekali / 7 hari (yang pertama percuma).
 - **Masa server** (`now()`) untuk semua cap masa; klien hanya menerima `now` untuk paparan.
 - **Syiling** hanya berubah melalui `private.add_coins`, yang menulis `coin_transactions` dalam transaksi yang sama dan menolak baki negatif.
 - Admin: `private.admins` + `private.is_admin()` (semakan server, belum digunakan). Tiada kunci rahsia di klien.
 
 ---
 
-## 7. Strategi migrasi simpanan pelayar lama (localStorage)
+## 7. Strategi migrasi simpanan pelayar lama (localStorage) — **diputuskan**
 
-Simpanan lama **tidak** diimport ke ekonomi dalam talian (ia boleh diubah sesiapa melalui DevTools).
-
-1. **Lalai (dilaksanakan):** pemain dalam talian bermula dengan akaun permulaan. Playtest tempatan
-   `/play/` dan simpanannya kekal tidak berubah dan berasingan.
-2. **Pilihan untuk kelulusan anda:** pemain boleh menghantar salinan simpanan lama melalui
-   `submit_legacy_snapshot` (sekali sahaja, ≤ 64 KB). Ia disimpan sebagai `pending_review` dan
-   **tidak mengubah apa-apa**. Anda kemudian boleh memilih: (a) abaikan, (b) bonus selamat datang
-   tetap bertopi untuk semua playtester, atau (c) semakan manual oleh admin. Butang UI belum ditambah.
+Simpanan lama **tidak diimport langsung** ke ekonomi dalam talian, kerana sesiapa boleh mengubahnya
+melalui DevTools. Fungsi `submit_legacy_snapshot` dan jadual `legacy_snapshots` telah dibuang.
+Playtest tempatan `/play/` dan simpanannya kekal tidak berubah dan berasingan. Semua pemain dalam
+talian bermula dengan akaun permulaan yang sama. Jika mahu menghargai playtester: lencana kosmetik
+"Playtester" diberi manual oleh admin pada Phase 4 (bukan syiling atau item).
 
 ---
 
@@ -158,7 +160,7 @@ Simpanan lama **tidak** diimport ke ekonomi dalam talian (ia boleh diubah sesiap
 
 1. **Cipta projek baharu** di supabase.com (contoh nama `fruit-my-dev`). **Jangan** guna projek
    production `akztvnuxlwgbcbqqdmyz`.
-2. **Jalankan migrasi**: SQL Editor → tampal `supabase/migrations/20261221000000_phase2a_accounts.sql` → Run.
+2. **Jalankan migrasi mengikut urutan**: SQL Editor → tampal `supabase/migrations/20261221000000_phase2a_accounts.sql` → Run, kemudian `20261222000000_phase2a_decisions.sql` → Run.
    (Atau CLI: `supabase link --project-ref <ref-dev>` kemudian `supabase db push`.)
 3. **Authentication → Sign In / Providers**:
    - Hidupkan **Allow anonymous sign-ins**.
@@ -183,15 +185,17 @@ garden yang sama → Log out.
 
 ## 9. Keputusan ujian (dijalankan dalam sesi ini)
 
-- **Pangkalan data** (PostgreSQL 16 + stub auth): **56/56 lulus** — `supabase/tests/run_local.sh`.
+- **Pangkalan data** (PostgreSQL 16 + stub auth): **67/67 lulus** — `supabase/tests/run_local.sh`.
   Termasuk: odds = 100%, 48 buah, akaun permulaan tepat, tiada tulis terus (UPDATE syiling, INSERT
   benih/pet/ledger, DELETE profil, fungsi `private` → semua ditolak), RLS antara pemain, nama unik,
   ID permintaan berganda, konflik revision, tindakan gameplay ditolak, tutorial sekali sahaja +
-  ledger, pautan Google kekalkan garden, had kadar.
+  ledger, pautan Google kekalkan garden, had kadar, tukar nama 7 hari, penapis kata (termasuk tiada
+  salah tolak "Grape"/"Sosial"/"Dickson"), lengkung level tepat di setiap sempadan hingga level 5000,
+  ganjaran tutorial 10 hanya pada langkah terakhir, tiada laluan import simpanan lama.
 - **Serentak**: **3/3 lulus** — 4 muat pertama serentak = 1 akaun; 2 peranti pada revision sama =
   satu berjaya, satu konflik; UUID sama dihantar 3× serentak = sekali sahaja.
 - **Pelayar (Playwright, Android viewport)**: mod tempatan tanpa ralat & tanpa permintaan luar;
-  tutorial tanam → tumbuh → kutip → roll; simpanan lama (12 roll, 345 syiling) dimuat tanpa tutorial;
+  tutorial penuh 6 langkah dengan ganjaran +10 sekali sahaja (cubaan kedua ditolak); simpanan lama (12 roll, 345 syiling) dimuat tanpa tutorial;
   mod dalam talian: Guest, nama & jantina kekal selepas muat semula, tindakan palsu dari konsol
   ditolak, pautan Google (garden sama), peranti kedua (garden sama), konflik pautan Google
   (mesej jelas), log keluar.
@@ -207,7 +211,7 @@ garden yang sama → Log out.
 - Anonymous sign-ins ON, Manual linking ON, (disyorkan) CAPTCHA.
 - Google OAuth client + redirect URL.
 - `config.js` diisi dengan URL + publishable key dev.
-- Keputusan anda tentang: formula level, peraturan nama (ASCII), ganjaran tutorial, polisi simpanan lama.
+- (Keputusan level, nama, ganjaran tutorial dan simpanan lama sudah dibuat — lihat bahagian 2 dan 7.)
 
 ## 11. Phase 2B (belum dimulakan)
 

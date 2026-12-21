@@ -121,6 +121,17 @@ export const STARTER = {
   rolls: 0,
 };
 
+// ---------------------------------------------------------------- player level
+/** Level L -> L+1 needs LEVEL_STEP_ROLLS x L rolls (total for level L = 25 x L x (L-1)). */
+export const LEVEL_STEP_ROLLS = 50;
+export const rollsForLevel = (l) => LEVEL_STEP_ROLLS / 2 * l * (l - 1);
+export function levelForRolls(rolls) {
+  let l = Math.max(1, Math.floor((1 + Math.sqrt(1 + 8 * Math.max(0, rolls) / LEVEL_STEP_ROLLS)) / 2));
+  while (rollsForLevel(l + 1) <= rolls) l++;
+  while (l > 1 && rollsForLevel(l) > rolls) l--;
+  return l;
+}
+
 // ---------------------------------------------------------------- monetisation
 export const PRODUCTS = {
   fastRoll: { name: 'Fast Roll',      price: 'RM4.90', type: 'one-time' },
