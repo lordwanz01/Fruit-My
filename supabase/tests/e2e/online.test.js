@@ -84,6 +84,10 @@ async function openProfile(p){await p.click('#btnProfile');await p.waitForSelect
  await C.click('#chatToggle');await C.waitForTimeout(1500);
  log('C announcements:',await C.$$eval('#chatMsgs .announce',e=>e.map(x=>x.innerText.trim())));await C.screenshot({path:out+'/online-3-chat.png'});
  log('C dock labels:',(await C.$$eval('.dock .medal>span',e=>e.map(x=>x.innerText))).join(','));
+ await B.click('#btnAuto');await B.waitForTimeout(300);await B.click('#chatInput');await B.setViewportSize({width:412,height:430});await B.waitForTimeout(3500);
+ await B.screenshot({path:out+'/online-3-typing.png'});
+ log('B typing layout: chat width',await B.$eval('#chat',e=>Math.round(e.getBoundingClientRect().width)),'| dock hidden',await B.$eval('.dock',e=>getComputedStyle(e).display==='none'));
+ await B.click('#btnAuto').catch(()=>{});await B.setViewportSize({width:412,height:870});await B.evaluate(()=>document.activeElement.blur());await B.waitForTimeout(300);
  log('C (guest) chat:',(await C.textContent('#chatMsgs')).trim(),'| input disabled',await C.$eval('#chatInput',e=>e.disabled),'|',await C.getAttribute('#chatInput','placeholder'));
  await C.click('#chatToggle');
  await C.click('[data-panel="visit"]');await C.waitForSelector('#socTabs');await C.waitForTimeout(1000);

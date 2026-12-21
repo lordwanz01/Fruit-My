@@ -204,6 +204,8 @@ export function startChat(g) {
     input.value = ''; sfx.ui('saved'); refresh();
   };
   $('chatToggle').addEventListener('click', () => { refresh(); schedule(); });
+  input.addEventListener('focus', () => document.body.classList.add('chat-typing'));
+  input.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== input) document.body.classList.remove('chat-typing'); }, 150));
   box.addEventListener('click', e => {
     const m = e.target.closest('.msg[data-pid]');
     if (m) messageMenu(g, +m.dataset.pid, m.dataset.id ? +m.dataset.id : null, m.querySelector('b')?.textContent || '', info);

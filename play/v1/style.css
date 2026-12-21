@@ -483,7 +483,7 @@ button.chip { cursor: pointer; }
 .ld-tip.in { animation: ldfade .5s ease forwards; opacity: 0; }
 
 /* ------------------------------------------------------------ landscape phones */
-@media (orientation: landscape) and (max-height: 540px) {
+@media (orientation: landscape) and (max-height: 540px) and (min-aspect-ratio: 4/3) {
   :root { --medal: 40px; --roll: 74px; }
   .side { top: calc(58px + var(--sat)); transform: none; gap: 20px; }
   .testflag { top: calc(17px + var(--sat)); }
@@ -609,7 +609,7 @@ button.chip { cursor: pointer; }
 @media(max-width:540px){#income{position:absolute;right:48px;top:43px;height:24px;padding:0 6px 0 20px}#income .ic{width:26px;height:26px}#income b{font-size:13px}#hud .testflag{left:9px;transform:none;top:calc(55px + var(--sat))}#btnCam{top:calc(65px + var(--sat))}}
 @media(min-width:541px) and (max-width:910px){#hud .testflag{top:65px}}
 @media(max-height:670px){#hud .bottom{width:min(100%,360px)}#hud .act{height:40px}#hud .rollbtn{height:46px}#hud .rollbtn b{font-size:21px}#hud .act b{font-size:12px}#hud .act .ic{width:22px}}
-@media(max-height:540px) and (orientation:landscape){#hud .bottom{width:100%;flex-direction:row;align-items:flex-end}#hud .dock{width:36%}#hud .row2{position:absolute;width:38%;left:7px;bottom:72px}#hud .actions{width:48%;margin-left:auto;order:3}#hud .testflag{display:none}#hud .bottom:before{display:none}}
+@media(max-height:540px) and (orientation:landscape) and (min-aspect-ratio:4/3){#hud .bottom{width:100%;flex-direction:row;align-items:flex-end}#hud .dock{width:36%}#hud .row2{position:absolute;width:38%;left:7px;bottom:72px}#hud .actions{width:48%;margin-left:auto;order:3}#hud .testflag{display:none}#hud .bottom:before{display:none}}
 .swatches input{width:40px;height:32px;padding:0 2px;background:#0e3949;border:1px solid #6ff7de;border-radius:6px}
 .flat{background:#123c33}
 .flat:before{content:'';position:fixed;inset:-20px;background:linear-gradient(#002e2560,#00261fa1),url(assets/art/garden.webp) center/cover;filter:blur(12px)}
@@ -631,7 +631,7 @@ button.chip { cursor: pointer; }
 #prize{position:absolute;inset:14% 15% 20%;width:70%;height:66%;object-fit:contain;filter:drop-shadow(0 10px 18px #0006)}
 .flat .avatar img{object-fit:cover;object-position:top}
 @media(min-aspect-ratio:3/4){.terrace{height:96dvh;width:72dvh}.flat #hud .bottom{width:min(54vh,470px)}.flat #hud .act{height:43px}.flat #hud .rollbtn{height:52px}.flat #hud .rollbtn b{font-size:24px}.flat #hud .act b{font-size:13px}.flat #hud .act .ic{width:24px}}
-@media(max-height:540px) and (orientation:landscape){.flat #hud .bottom{width:100%}.terrace{height:98dvh;width:86dvh}}
+@media(max-height:540px) and (orientation:landscape) and (min-aspect-ratio:4/3){.flat #hud .bottom{width:100%}.terrace{height:98dvh;width:86dvh}}
 #hud .dock{grid-template-columns:repeat(6,minmax(0,1fr));width:100%}
 #hud .dock .medal{min-width:0;min-height:0;display:block}
 #hud .dock .medal .ic{display:none}
@@ -639,7 +639,7 @@ button.chip { cursor: pointer; }
 .flat .terrace{height:min(100dvh,188vw)}
 @media(min-aspect-ratio:3/4){.flat .terrace{height:92dvh}.flat #hud .bottom{width:min(58vh,510px)}}
 @media(min-aspect-ratio:3/4) and (max-height:790px){.flat .terrace{height:89dvh}}
-@media(max-height:540px) and (orientation:landscape){.flat #hud .bottom{width:100%}}
+@media(max-height:540px) and (orientation:landscape) and (min-aspect-ratio:4/3){.flat #hud .bottom{width:100%}}
 @media(max-width:540px){.flat .terrace{height:min(188vw,calc((100dvh - 134px - var(--sab))*1.11))}.flat #hud .testflag{font-size:9px}}
 .flat #pal{width:17%;height:11%;aspect-ratio:auto;z-index:2;border:0;background:none;box-shadow:none;overflow:visible;animation:none;pointer-events:auto;touch-action:manipulation}
 .flat #pal[hidden]{display:none}
@@ -990,3 +990,11 @@ button.chip[aria-pressed="true"]{background:var(--teal);color:#052b2b;border-col
 .msg.announce .ann-pic{flex:none;width:30px;height:30px;object-fit:contain;display:grid;place-items:center}
 .msg.announce .ann-pic>*{max-width:100%;max-height:100%}
 #chatLast em,#chatLast i{font-style:normal;font-weight:800}
+/* chat open: full width (the mini roll bar steps aside); typing: the on-screen
+   keyboard leaves little room, so only the chat stays above it */
+#hud .chat.open~.rollmini{display:none}
+#hud .chat.open{flex:1 1 100%;max-width:none}
+body.chat-typing #hud .actions,body.chat-typing #hud .dock{display:none}
+body.chat-typing #hud .msgs{height:min(38vh,210px)}
+.msg.announce>span{flex:1;min-width:0;overflow-wrap:anywhere}
+body.chat-typing #hud .bottom{width:100%}body.chat-typing #hud .row2,body.chat-typing #hud .chat{width:100%}
