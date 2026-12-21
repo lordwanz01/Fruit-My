@@ -265,3 +265,12 @@ roll, tanam, cabut, kunci benih, jual, buka petak, kutip, tetas telur dan pasang
 Ujian: `supabase/tests/phase2b_test.sql` (dijalankan oleh `tests/run_local.sh`), `tests/concurrency_test.sh` (jual serentak dari dua peranti), dan aliran penuh dalam `tests/e2e/online.test.js`.
 
 Masih menunggu kelulusan pemilik: jualan pet (dimatikan), harga telur muktamad (sekarang 10), polisi limpahan stok 999 (roll tidak memberi benih).
+
+## 13. Pindah ke Singapura dan roll lebih lancar (2026-12-21, diluluskan pemilik)
+
+- Projek baharu **Fruit My SG** (`mlpqzcunxegueugcydkx`, `ap-southeast-1`) kerana projek pertama di Ireland (`eu-west-1`) menyebabkan setiap tindakan lambat ±0.3–0.6 s dari Malaysia. Pangkalan data sendiri hanya ±13 ms.
+- Migrasi dipasang pada projek baharu: `phase2a_accounts`, `phase2a_decisions`, `phase2b_gameplay`, `roll_grace`. (`harden_legacy_objects` tidak perlu: tiada jadual lama di sana.) Fungsi dibandingkan dengan projek lama dan pangkalan data ujian: sama.
+- Projek Ireland tidak dipadam; `index.html` akar masih menggunakannya.
+- `20261225000000_roll_grace.sql`: server terima roll sehingga 400 ms awal, tetapi roll seterusnya dikira dari masa yang dirancang (`greatest(now, next_roll_at) + cooldown`). Purata tetap 1 roll / 3 s (2 s Fast Roll).
+- Klien (`cloud.js`): ukur masa pergi-balik rangkaian; hantar roll lebih awal (maks 400 ms) dalam mod dalam talian sahaja; tanam dan kutip dipaparkan serta-merta (pengiraan sama seperti server, `localSim.js`), kemudian disahkan oleh server. Jika server menolak, kebun dimuat semula.
+- Tetapan Auth projek baharu mesti dibuat oleh pemilik: Anonymous sign-ins, Manual linking, Google provider, Site URL dan Redirect URLs.

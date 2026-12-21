@@ -1,6 +1,7 @@
 import {PETS} from './config/gameConfig.js';
 import {sfx} from './audio/sfx.js';
 import {TEST_SCENARIOS} from './dev/testData.js';
+import {setPlotAbility,collectPlot,plotStatus} from './dev/localSim.js';
 export class GardenError extends Error {
  constructor(message,retry=false){super(message);this.retry=retry}
 }
@@ -13,7 +14,13 @@ async function loadGarden(){
  try{return await api({type:'load'})}
  catch(e){throw new GardenError(online?(e?.message||'Could not reach the FRUIT MY server.'):'Allow site storage to play. Your garden is saved only in this browser.')}
 }
+const ROLL_GRACE_MS=400; // same as cfg_game.roll_grace_ms on the server
 export async function connect(g,progress){
+ // Online: a roll may be sent up to one network round trip early (max 400 ms),
+ // so Auto Roll keeps its exact rhythm. The server still counts every cooldown
+ // from the planned time. Local playtest: no lead.
+ g.rtt=0;
+ g.rollLead=()=>online?Math.min(ROLL_GRACE_MS,g.rtt):0;
  function apply(data){
   const s=data.state;
   g.revision=data.revision;g.clock=data.now-Date.now();
@@ -27,7 +34,7 @@ export async function connect(g,progress){
   if(g.hud){
    g.hud.setPlayer(s.player);
    if(changed&&s.pet)g.showPal(s.pet);
-   g.roll.readyAt=performance.now()+Math.max(0,s.nextRoll-data.now);
+   g.roll.readyAt=performance.now()+Math.max(0,s.nextRoll-data.now)-g.rollLead();
   }
  }
  const initial=await loadGarden(progress);
@@ -53,7 +60,9 @@ export async function connect(g,progress){
    if(needsSync){await sync();return null}
    label.textContent='Saving…';
    try{
+    const t0=performance.now();
     const d=await api({type,revision:g.revision,...args,compact:type==='roll'});
+    const dt=performance.now()-t0;g.rtt=g.rtt?g.rtt*.7+dt*.3:dt;
     if(d.delta){
      if(d.revision!==g.revision+1)throw Error('Resync garden');
      const {seed,player,rolls,nextRoll}=d.delta;
@@ -61,7 +70,7 @@ export async function connect(g,progress){
      Object.assign(g.state,{player,rolls,nextRoll});
      g.revision=d.revision;
      g.clock=d.now-Date.now();
-     g.roll.readyAt=performance.now()+Math.max(0,nextRoll-d.now);
+     g.roll.readyAt=performance.now()+Math.max(0,nextRoll-d.now)-g.rollLead();
      g.hud.setPlayer(player);
     }
     if(d.state)apply(d);
@@ -77,19 +86,54 @@ export async function connect(g,progress){
   };
   return tail=tail.then(task,task);
  };
+ const planted=plot=>{g.character.emote('cheer');sfx.plant();g.hud.toast('Planted in plot '+plot)};
  g.plantSeed=async(plot,key)=>{
+  const seed=g.state.seeds.get(key),p=g.state.plots[plot-1];
+  if(online&&seed&&seed.count>0&&!seed.locked&&p?.unlocked&&!p.fruit){
+   // Show it at once; the server confirms in the background. If it refuses,
+   // act() shows the reason and reloads the real garden.
+   const now=Date.now()+g.clock,np={...p,fruit:seed.fruit,mutation:seed.mutation,plantedAt:now,collectedAt:null};
+   setPlotAbility(np,now,g.state.pet?.ability);
+   const plots=g.state.plots.slice();plots[plot-1]=np;
+   g.state.seeds.set(key,{...seed,count:seed.count-1});
+   g.state={...g.state,plots};
+   planted(plot);
+   g.act('plant',{plot,key});
+   return true;
+  }
   if(!await g.act('plant',{plot,key}))return false;
-  g.character.emote('cheer');sfx.plant();g.hud.toast('Planted in plot '+plot);return true;
+  planted(plot);return true;
  };
  g.unlockPlot=async plot=>{
   if(!await g.act('unlock',{plot}))return false;
   g.plots.celebrate(plot);g.character.emote('cheer');sfx.plotUnlock();return true;
  };
- g.collectPlot=async plot=>{
-  const d=await g.act('collect',{plot});if(!d)return;
+ const flyGains=(gains,plot)=>{
   const budget={left:22};
-  d.gains.forEach(({plot,amount},i)=>g.hud.flyCoins(g.plots.screenPos(plot,g.camera,g.size.width,g.size.height),amount,{delay:i*100,budget,quiet:!plot}));
+  gains.forEach(({plot,amount},i)=>g.hud.flyCoins(g.plots.screenPos(plot,g.camera,g.size.width,g.size.height),amount,{delay:i*100,budget,quiet:!plot}));
   g.character.emote('cheer');plot?sfx.collect():sfx.collectAll();
+ };
+ g.collectPlot=async plot=>{
+  if(online){
+   // Same maths as the server (localSim.js): pay out at once, then the
+   // server's answer sets the exact balance.
+   const now=Date.now()+g.clock,gains=[];
+   const plots=g.state.plots.map(p=>{
+    if(!p.unlocked||!p.fruit||(plot&&p.plot!==plot)||plotStatus(p,now).state!=='mature')return p;
+    const c={...p},amount=collectPlot(c,now);
+    if(amount>0)gains.push({plot:p.plot,amount});
+    return amount>0?c:p;
+   });
+   if(gains.length){
+    g.state={...g.state,plots,coins:g.state.coins+gains.reduce((a,x)=>a+x.amount,0)};
+    flyGains(gains,plot);
+    g.act('collect',{plot});
+    return;
+   }
+   // Nothing predicted (e.g. this device's clock is slightly off): ask the server.
+  }
+  const d=await g.act('collect',{plot});if(!d)return;
+  flyGains(d.gains,plot);
  };
  g.collectAll=()=>g.collectPlot(0);
 }
