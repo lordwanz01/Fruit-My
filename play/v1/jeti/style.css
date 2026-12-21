@@ -230,3 +230,73 @@
 .jetty footer .jMeter .jRow output.jRisk[data-r="2"]{color:#ff6b5e;animation:jHot .18s infinite alternate}
 .jetty .jPick button{text-shadow:0 1px 0 #fff8}
 .jTrain{top:12.5%}
+/* Line strain on the TARIK button: red fills up from the bottom; the button warns in words too. */
+.jetty #jPull{position:relative;overflow:hidden;flex-direction:column;gap:0;min-height:10.5cqh;transition:filter .15s}
+.jetty #jPull .jPullTxt{position:relative;z-index:1;display:inline-flex;align-items:center;gap:1cqw}
+.jetty #jPull .jLineTxt{position:relative;z-index:1;font-size:3.1cqw;font-weight:800;margin:.2cqh 0 0;padding:.1cqh 2.4cqw;border-radius:99px;background:#0005;color:#d8ffe6;text-shadow:none}
+.jStrain{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(#ffb04aee,#ff3d2eee);box-shadow:0 -2px 8px #ff6a2a;transition:height .1s linear;pointer-events:none}
+.jetty #jPull.jTaut .jLineTxt{color:#ffe08a}
+.jetty #jPull.jDanger{animation:jShake .12s infinite alternate;filter:saturate(1.3)}
+.jetty #jPull.jDanger .jLineTxt{color:#fff;background:#b3160fcc}
+@keyframes jShake{from{translate:-1.2cqw 0}to{translate:1.2cqw 0}}
+/* Resting between casts */
+.jetty #jCast.jCool{filter:grayscale(.65) brightness(.85);font-size:6cqw}
+/* ---- Aquarium tank (garden tile, its sheet, garden visits, Jeti picker) ---- */
+.fmTank{position:relative;overflow:hidden;border-radius:14px;border:3px solid #f8cc68;box-shadow:0 0 0 2px #6b4a16,0 4px 10px #00151dcc,inset 0 0 18px #0a2f3a;background:#063244;isolation:isolate}
+.fmTank.big{width:100%;max-width:420px;aspect-ratio:16/10;margin:10px auto}
+.fmTank.mini{position:absolute;inset:6% 4% 24%;border-width:2px;border-radius:10px}
+.fmWater{position:absolute;inset:0;background:radial-gradient(120% 70% at 30% 0,#7fe9ff66,transparent 60%),linear-gradient(#2aa6c8,#0f6b8a 55%,#08455c)}
+.fmWater:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(100deg,#ffffff10 0 6%,transparent 6% 14%);animation:fmShimmer 6s linear infinite}
+@keyframes fmShimmer{to{background-position:200px 0}}
+.fmSand{position:absolute;left:0;right:0;bottom:0;height:16%;background:radial-gradient(60% 120% at 30% 100%,#f3d39a,#d9a960 70%),#d9a960;box-shadow:0 -2px 6px #0004;z-index:1}
+.fmWeed{position:absolute;bottom:8%;width:12%;height:55%;z-index:1;background:radial-gradient(40% 60% at 50% 100%,#1fbf6a,transparent 70%),linear-gradient(90deg,transparent 40%,#25c070 40% 60%,transparent 60%);border-radius:50% 50% 0 0;transform-origin:bottom;animation:fmSway 3.5s ease-in-out infinite alternate;opacity:.85}
+.fmWeed.l{left:4%}.fmWeed.r{right:6%;height:42%;animation-delay:-1.5s}
+@keyframes fmSway{from{rotate:-6deg}to{rotate:7deg}}
+.fmGlass{position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(115deg,#ffffff38 0 9%,transparent 9% 15%,#ffffff1c 15% 18%,transparent 18%);border-radius:inherit}
+.fmBubbles i{position:absolute;bottom:12%;left:var(--x);width:6px;height:6px;border-radius:50%;border:1.5px solid #e6fbffcc;z-index:2;animation:fmBubble var(--b) ease-in infinite;animation-delay:var(--bd)}
+.fmTank.mini .fmBubbles i{width:4px;height:4px}
+@keyframes fmBubble{0%{translate:0 0;opacity:0}15%{opacity:1}100%{translate:6px -330%;opacity:0}}
+.fmTank.big .fmBubbles i{animation-name:fmBubbleBig}
+@keyframes fmBubbleBig{0%{translate:0 0;opacity:0}15%{opacity:1}100%{translate:8px -900%;opacity:0}}
+/* Each fish swims across and back, turning at each end. */
+.fmFish{position:absolute;top:var(--y);left:0;width:34%;z-index:2;animation:fmSwim var(--d) linear infinite;animation-delay:var(--delay)}
+.fmTank.mini .fmFish{width:46%}
+.fmFish img{width:100%;display:block;filter:drop-shadow(0 0 6px var(--tone)) drop-shadow(0 3px 3px #0006);animation:fmBob 1.6s ease-in-out infinite alternate}
+@keyframes fmSwim{0%{translate:-10% 0;scale:-1 1}48%{translate:200% 0;scale:-1 1}50%{translate:200% 0;scale:1 1}98%{translate:-10% 0;scale:1 1}100%{translate:-10% 0;scale:-1 1}}
+@keyframes fmBob{to{translate:0 8%}}
+.fmTankList{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:4px 0 8px}
+.fmTankList span{display:flex;flex-direction:column;padding:5px 10px;border-radius:10px;background:#0c3a48;border:1.5px solid var(--tone);box-shadow:0 0 6px var(--tone)}
+.fmTankList b{font-size:13px;color:#fff}.fmTankList small{font-size:11px;color:#ffe3a1}
+/* Garden tile, left side (the Mancing tile is on the right). */
+#hud .jAqua{position:absolute;left:7px;bottom:calc(100% + 10px);width:calc((100% - 29px)/6);min-width:56px;max-width:86px;aspect-ratio:1200/1310;padding:0;border:2px solid #f8cc68;border-radius:14px;
+  background:linear-gradient(#175368,#052534);box-shadow:0 0 0 1px #6b4a16,0 4px 8px #001e27aa,0 0 10px #5ff3e455;pointer-events:auto;cursor:pointer;touch-action:manipulation;overflow:visible}
+#hud .jAqua[hidden]{display:none}
+#hud .jAqua>span{position:absolute;left:0;right:0;bottom:4%;font:800 11px system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px #000}
+#hud .jAqua .jAlert{position:absolute;right:-5px;top:-6px;width:20px;height:20px;border-radius:50%;background:#e5382c;color:#fff;font:900 14px/20px system-ui,sans-serif;border:2px solid #fff}
+#hud .bottom:has(.chat.open) .jAqua,body.chat-typing #hud .jAqua{display:none}
+@media(max-height:540px) and (orientation:landscape) and (min-aspect-ratio:4/3){#hud .jAqua{bottom:auto;top:-92px;width:58px}}
+/* Jeti picker */
+.jAquaPreview{margin:0 auto 1cqh;width:92%}
+.jAquaGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:2cqw;margin:1cqh 0 2cqh}
+.jetty .jAquaGrid button{display:flex;flex-direction:column;align-items:center;padding:1cqw;border-radius:3cqw;min-height:0}
+.jetty .jAquaGrid button .ja{width:80%}
+.jetty .jAquaGrid button b{font-size:3cqw;line-height:1.1}
+.jetty .jAquaGrid button small{font-size:2.6cqw;color:#ffe3a1}
+.jetty .jAquaGrid button.on{border-color:var(--tone);box-shadow:0 0 0 2px var(--tone),0 0 14px var(--tone);background:linear-gradient(#1d6a80,#073345)}
+.jetty .jAquaGrid button.on:after{content:'\2713';position:absolute;margin:-1cqw 0 0 18cqw;width:5cqw;height:5cqw;border-radius:50%;background:#2fe08f;color:#063;font:900 3.4cqw/5cqw system-ui}
+/* New record / first catch banner and the share button on the catch screen */
+.jRecord{position:absolute;z-index:5;left:50%;top:16%;translate:-50%;display:flex;flex-direction:column;align-items:center;padding:1cqh 6cqw;border-radius:4cqw;
+  background:linear-gradient(#fff1b8,#f3b73a 60%,#c98316);border:3px solid #fff7d6;box-shadow:0 0 22px #ffd54a,0 6px 14px #0009;color:#3a2200;animation:jRecord .6s cubic-bezier(.2,1.6,.4,1) both,jRecordGlow 1.2s .6s ease-in-out infinite alternate;pointer-events:none}
+.jRecord small{font:900 3.6cqw system-ui,sans-serif;letter-spacing:.12em}
+.jRecord b{font:900 7cqw system-ui,sans-serif}
+.jRecord em{font:700 3cqw system-ui,sans-serif;font-style:normal;opacity:.85}
+.jRecord.jFirst{background:linear-gradient(#d8fff0,#46e09a 60%,#0d9a5c);border-color:#f0fff8;box-shadow:0 0 22px #4dffb0,0 6px 14px #0009;color:#03321d}
+.jRecord.jFirst b{font-size:5.4cqw}
+@keyframes jRecord{from{scale:.2;opacity:0}to{scale:1;opacity:1}}
+@keyframes jRecordGlow{to{filter:brightness(1.15)}}
+.jetty .jShare{position:absolute;z-index:6;right:4cqw;bottom:4cqh;display:inline-flex;align-items:center;gap:1.5cqw;padding:1.2cqh 4cqw;font-size:4.2cqw;font-weight:800}
+.jetty .jShare .jIcon{width:6cqw}
+.jetty .jShare[hidden]{display:none}
+.soc-aqua:empty{display:none}
+.soc-aqua{margin:8px 0}
+.soc-aqua>b{display:block;font-size:13px;margin-bottom:2px;color:#ffdf81}
