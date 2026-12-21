@@ -9,6 +9,7 @@ import {Hud} from './ui/hud.js';
 import {RollPanel} from './roll/RollPanel.js';
 import {DEFAULT_SCENARIO,TEST_CHAT} from './dev/testData.js';
 import {t as tr} from './i18n.js';
+import {haptics} from './haptics.js';
 const art='./v1/assets/art/', fruit=id=>art+'f'+CATALOG.findIndex(f=>f.id===id)+'.webp';
 const $=id=>document.getElementById(id);
 const colours={normal:'#31fff6',gold:'#ffcb00',galaxy:'#9296ff',rainbow:'#ff70ee',toxic:'#81ff27',diamond:'#aaddff',void:'#ad59ff'};
@@ -71,13 +72,13 @@ export function illustrated(g){
   g.roll.tick(now,.1);
   if(lastState===g.state&&now-lastPaint<450)return;
   lastState=g.state;lastPaint=now;
-  let rate=0,total=0,ripened=false;
+  let rate=0,total=0,ripened=false;const ripeNow=[];
   g.state.plots.forEach((p,i)=>{
     const b=buttons[i],s=g.statusOf(p),m=s.state==='mature',t=s.state==='growing';
     if(m){rate+=s.rate;total+=s.pending}
     const key=[p.fruit,p.mutation,s.state,g.scenarioKey].join();
     if(key!==b.dataset.key){
-     if(m&&b.dataset.mode==='growing')ripened=true;
+     if(m&&b.dataset.mode==='growing'){ripened=true;ripeNow.push(b)}
      b.dataset.key=key;b.dataset.mode=s.state;
      const tier=RARITIES[s.rarity],festival=g.scenarioKey==='festival';
      const colour=festival?aura[p.fruit]:tier?.led;
@@ -92,13 +93,14 @@ export function illustrated(g){
     const label=m?'+'+s.pending:t?Math.ceil(s.remainingSec)+'s':tr(p.unlocked?'+ Plant':'Plot '+p.plot+' 🔒');
     if(b.lastChild.textContent!==label)b.lastChild.textContent=label;
   });
-  if(ripened)sfx.mature();
+  if(ripened){sfx.mature();haptics.buzz([15,50,25]);ripeNow.forEach(b=>{pop(b);b.classList.remove('justRipe');void b.offsetWidth;b.classList.add('justRipe')})}
   g.hud.setCoins(g.state.coins,rate);g.hud.setPending(total);g.hud.refreshPlot()
  }
  document.addEventListener('visibilitychange',()=>{
   if(document.hidden){g.roll.onHidden();audio.suspend()}else{audio.resume();g.roll.onVisible()}
  });
  tick();setInterval(tick,100);$('loading').classList.add('done');
+ import('./ui/away.js').then(m=>m.startAway(g)).catch(console.error);
  if(location.hash==="#reveal")g.hud.openRollSettings();
  if(location.hash==="#pets")g.hud.kennel();
  if(location.hash==="#mutation")g.hud.openSheet(g.hud.album(),el=>g.hud.bindAlbum(el,CATALOG.findIndex(f=>f.id==="mangga")),"index");

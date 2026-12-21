@@ -108,8 +108,10 @@ export const MUTATION_LUCK_TARGETS = ['diamond', 'toxic', 'galaxy', 'void'];
 
 /** Shiny hatch odds in PERCENT. Cosmetic only. */
 export const SHINY = { normal: 100 - PET_RARITY_ODDS.secret, shiny: PET_RARITY_ODDS.secret };
+/** Coins for selling one pet (same as the server's cfg 'pet_sell_coins'). Kept below the
+ *  egg price on average, so hatching and selling never makes coins. Shiny: same price. */
 export const PET_SELL = {
-  common: 50, uncommon: 100, rare: 250, epic: 500, legendary: 1_000, mythic: 2_500, secret: 5_000,
+  common: 2, uncommon: 3, rare: 5, epic: 10, legendary: 30, mythic: 100, secret: 500,
 };
 
 // ---------------------------------------------------------------- starter account

@@ -48,6 +48,33 @@ async function openProfile(p){await p.click('#btnProfile');await p.waitForSelect
  log('A hatch:',await A.$eval('#sheetBody h2',e=>e.textContent),'|',await A.$eval('#sheetBody .petFocus b',e=>e.textContent).catch(()=>'-'),'| coins',await A.textContent('#coinVal'));
  await A.screenshot({path:out+'/online-2b-hatch.png'});
  await A.click('#sheetClose');await A.waitForTimeout(400);
+ // "while you were away" report after an hour away, then Collect All through the server
+ await age(600);
+ // the game saves 'last seen' on pagehide; this later listener backdates it by an hour
+ await A.evaluate(()=>{const old=()=>localStorage.setItem('fruitmy.seen.v1',String(Date.now()-3600e3));addEventListener('pagehide',old);document.addEventListener('visibilitychange',old)});
+ await A.reload();await ready(A);
+ await A.waitForSelector('#sheetBody .away',{timeout:12000});
+ log('A away report:',(await A.$eval('#sheetBody .away',e=>e.innerText)).replace(/\n+/g,' | '));
+ await A.waitForTimeout(800);await A.screenshot({path:out+'/online-2b-away.png'});
+ await A.click('#awayCollect');await A.waitForTimeout(1800);
+ log('A after away Collect All:',await A.textContent('#coinVal'),'coins');
+ // plot card: pet bonus and time until the 8 h cap
+ await A.click('.plotBtn >> nth=0');await A.waitForSelector('#plotCard .stats');
+ log('A plot card:',(await A.$eval('#plotCard .stats',e=>e.innerText)).replace(/\n+/g,' | '));
+ await A.click('#sheetClose');await A.waitForTimeout(400);
+ // second pet, then sell it (two taps); the equipped first pet cannot be sold
+ await A.click('[data-panel="pets"]');await A.waitForSelector('[data-hatch]');await A.click('[data-hatch]');await A.waitForTimeout(1500);
+ for(let i=0;i<3&&await A.$('dialog.fruitCinema[open]');i++){await A.waitForTimeout(3500);await A.mouse.click(200,400);await A.waitForTimeout(500)}
+ await A.click('#sheetBody [data-back]');await A.waitForTimeout(300);await A.click('#sheetBody [data-egg="mine"]');await A.waitForTimeout(300);
+ await A.click('#sheetBody .petOwned >> nth=1');await A.waitForSelector('#sheetBody [data-sell]');
+ const coinsBeforeSale=await A.textContent('#coinVal');
+ await A.click('#sheetBody [data-sell]');log('A sell first tap:',await A.textContent('#sheetBody [data-sell]'));
+ await A.screenshot({path:out+'/online-2b-sell-armed.png'});
+ await A.click('#sheetBody [data-sell]');log('A pet sold toast:',await toast(A),'| coins',coinsBeforeSale,'->',await A.textContent('#coinVal'));
+ log('A pets left:',await A.$$eval('#sheetBody .petOwned',e=>e.map(x=>x.innerText.replace(/\n+/g,' ')).join(' / ')).catch(()=>'-'));
+ await A.click('#sheetBody .petOwned >> nth=0').catch(()=>{});await A.waitForTimeout(400);
+ log('A equipped pet sell button disabled:',await A.$eval('#sheetBody [data-sell]',e=>e.disabled).catch(()=>'no button'));
+ await A.click('#sheetClose');await A.waitForTimeout(400);
  // rename + gender saved online
  await A.click('#scrim').catch(()=>{});await A.waitForTimeout(600);
  await openProfile(A);await A.screenshot({path:out+'/online-2-profile-guest.png'});

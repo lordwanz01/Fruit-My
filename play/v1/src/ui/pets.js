@@ -1,8 +1,9 @@
-import {PETS,EGGS,PET_RARITY_ODDS,SHINY} from '../config/gameConfig.js';
+import {PETS,EGGS,PET_RARITY_ODDS,SHINY,PET_SELL} from '../config/gameConfig.js';
 import {fmtPct} from './format.js';
 import {sfx} from '../audio/sfx.js';
 import {CINEMATIC} from '../roll/SpecialReveal.js';
 import {t} from '../i18n.js';
+import {haptics} from '../haptics.js';
 import {HATCH_COOLDOWN_MS} from '../guest.js';
 const base='./v1/assets/pets/';
 const amount=n=>n.toLocaleString('en-US');
@@ -82,6 +83,8 @@ function detail(h,p,tab,scroll,index=-1,born=false){
  <div class="btnrow"><button class="pbtn alt" data-back>Back</button>
  ${preview?'<button class="pbtn" aria-pressed="false" data-glow>Try Shiny</button>':`<button class="pbtn" data-equip>${active?'Call pet':'Equip'}</button>`}</div>
  ${CINEMATIC.has(p.rarity)&&g.roll?.present?'<div class="btnrow"><button class="pbtn alt" data-watch>▶ <span>Watch animation</span></button></div>':''}
+ ${preview||born?'':`<div class="btnrow"><button class="pbtn alt petSell" data-sell ${active?'disabled':''}>Sell · ${amount(PET_SELL[p.rarity])} coins</button></div>
+ <p class="note">${active?'Equip another pet before selling this one.':'Sold pets are gone for good. Shiny pets sell for the same price.'}</p>`}
  ${born?`<div class="btnrow"><button class="pbtn gold" data-again>Hatch again · ${EGGS[p.egg].name} · ${amount(EGGS[p.egg].price)} coins</button></div><p class="lead hatchCoins">${amount(g.state.coins)} coins</p>`:''}`,el=>{
  el.scrollTop=0;
  el.querySelector('[data-back]').onclick=()=>nursery(h,tab,scroll);
@@ -89,6 +92,22 @@ function detail(h,p,tab,scroll,index=-1,born=false){
  if(watch)watch.onclick=()=>g.roll.present({pet:p.id,name:p.name,rarity:p.rarity,shiny:!!p.shiny,egg:EGGS[p.egg].name},t('Preview'));
  const again=el.querySelector('[data-again]');
  if(again){again.onclick=()=>hatchEgg(h,p.egg,again,scroll);holdHatch(again)}
+ const sell=el.querySelector('[data-sell]');
+ if(sell&&!active){
+  // Two taps: the first arms the button for 3 s, the second sells.
+  let armed=0;
+  sell.onclick=async()=>{
+   if(Date.now()>armed){armed=Date.now()+3000;sell.classList.add('armed');sell.textContent=t('Tap again to sell · '+amount(PET_SELL[p.rarity])+' coins');sfx.ui('tap');
+    setTimeout(()=>{if(sell.isConnected&&Date.now()>armed){sell.classList.remove('armed');sell.textContent=t('Sell · '+amount(PET_SELL[p.rarity])+' coins')}},3100);return}
+   armed=0;sell.disabled=true;
+   try{
+    const r=await g.act('sell',{pet:index,petId:p.id});
+    if(!r)return;
+    sfx.collect?.();haptics.buzz([20,40,30]);h.toast(t('Sold '+p.name+' · +'+amount(r.gain)+' coins'));
+    nursery(h,'mine');
+   }finally{if(sell.isConnected)sell.disabled=false}
+  };
+ }
  if(preview){
   const b=el.querySelector('[data-glow]'),art=el.querySelector('.petArt');
   b.onclick=()=>{const on=art.dataset.shiny!=='true';art.dataset.shiny=String(on);b.setAttribute('aria-pressed',String(on));b.textContent=on?'Show original':'Try Shiny'};
