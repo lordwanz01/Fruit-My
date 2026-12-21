@@ -222,3 +222,14 @@ garden yang sama → Log out.
 Port `roll`, `plant`, `removePlant`, `collect`, `sell`, `lock`, `unlock`, `hatch`, `equip` ke
 `game_action` (RNG `gen_random_bytes`, ledger syiling, kiraan pendapatan pecahan dalam milli-syiling,
 had 8 jam, cooldown server), kemudian hidupkan tutorial dalam talian sepenuhnya.
+
+---
+
+## 10. Pengerasan objek lama (21/12/2026, diluluskan pemilik)
+
+Migrasi `20261223000000_harden_legacy_objects.sql` (sudah dijalankan pada projek "Fruit My"):
+- TRUNCATE / REFERENCES / TRIGGER dibuang daripada `anon` dan `authenticated` pada jadual lama
+  (`profiles`, `fruits`, `rarities`, `mutations`, `inventory`, `roll_history`, `game_settings`).
+- EXECUTE dibuang daripada `handle_new_user()` dan `rls_auto_enable()` (trigger masih berjalan
+  seperti biasa; disahkan).
+- Tiada data diubah.
