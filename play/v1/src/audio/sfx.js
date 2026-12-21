@@ -188,6 +188,68 @@ function hatch(shiny,instant){
 }
 
 export const sfx = {
+  // Start the audio graph during a real gesture, including on mobile Safari.
+  fishing(event, value=0) {
+    if(hidden || !prefs.sfx) return;
+    const c=ensure();
+    if(!c) return;
+    const at=c.currentTime;
+    const pluck=(m,t,vol=.2,dur=.5)=>bell(N(m),{t,dur,vol,at});
+    const hit=(freq,t,vol,dur,slide)=>tone(freq,{type:'triangle',t,vol,dur,slide,at});
+    const wash=(from,to,t,dur,vol)=>noise({from,to,t,dur,vol,at,attackFrac:.09});
+    if(event==='cast'){
+      wash(490,3800,0,.24,.16);hit(420,.03,.13,.23,2.1);
+      wash(3200,540,.59,.28,.26);hit(680,.62,.32,.15,.42);
+    }else if(event==='bite'){
+      wash(1700,400,0,.19,.32);hit(220,0,.48,.12,2.6);pluck(83,.073,.29,.42);
+    }else if(event==='reel'){
+      // Brass ratchet with a pitched pawl, brighter as tension increases.
+      const f=680+value*7;
+      wash(4800,1250,0,.043,.17);hit(f,0,.165,.049,.56);
+      hit(f*.64,.028,.067,.036,.7);
+    }else if(event==='bar'){
+      pluck([67,71,74,79,83,86][value],0,.14,.28);
+      hit(290+value*70,0,.12,.09,1.5);
+    }else if(event==='miss'){
+      hit(415,0,.24,.26,.48);wash(900,200,0,.32,.13);
+    }else if(event==='catch'){
+      wash(3300,580,0,.34,.27);hit(240,0,.48,.18,.44);
+      const cascade=(notes,start,gap,volume=.23,length=.85)=>{
+        notes.forEach((note,i)=>{
+          const time=start+i*gap;
+          pluck(note,time,volume,length);
+          pluck(note,time+.17,volume*.18,length*.75);
+        });
+      };
+      if(value<3){
+        cascade([72,76,79,84],.025,.075,.24,.57);
+      }else if(value===3){
+        // Epic — syncopated crystal run.
+        hit(147,0,.4,.42,.96);cascade([62,69,74,78,81],.04,.065);
+        cascade([86,90],.46,.115,.22,1.05);
+      }else if(value===4){
+        // Legendary — bright fanfare with a ringing high octave.
+        cascade([60,64,67,72,76,79,84],0,.078);
+        [48,55,64,72].forEach(m=>hit(N(m),.48,.16,1.45,1));
+        cascade([91,88,96],.64,.105,.15,1.05);
+      }else if(value===5){
+        // Mythic — thunder, twin strikes and a dark resolving chord.
+        wash(670,90,0,1.1,.52);hit(181,0,.53,.68,.29);
+        for(const t of [.08,.33]){wash(6400,370,t,.18,.35);hit(980,t,.17,.15,.23)}
+        cascade([57,64,69,72,76,81],.11,.094,.24,1.1);
+        [45,52,60].forEach(m=>hit(N(m),.62,.2,1.6,1));
+        pluck(88,.8,.23,1.25);
+      }else{
+        // Secret — rising eclipse, then suspended bells with long echoes.
+        hit(115,0,.46,1.65,.5);
+        noise({from:210,to:4300,dur:.82,vol:.21,attackFrac:.78,at});
+        cascade([95,90,83,78,71],0,.085,.15,1.1);
+        [47,54,61,66].forEach(m=>tone(N(m),{at,t:.62,dur:2.1,attack:.14,vol:.17}));
+        cascade([71,78,83,85,90,95],.67,.129,.23,1.4);
+        pluck(102,1.59,.085,1.23);
+      }
+    }
+  },
   ui, hatch,
   get enabled() { return prefs.sfx; },
   rollOn: true, // "Roll Sound" setting

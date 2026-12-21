@@ -14,14 +14,15 @@ begin
  assert r->'bag'='{}'::jsonb;
  foreach k in array array[0,22,24,29,1] loop
    r:=public.jetty('cast',jsonb_build_object('request',gen_random_uuid()));
-   a:=jsonb_build_object('request',gen_random_uuid(),'token',r->>'token','trace',case when k=1 then repeat('0',50) when k=24 then '11001111001100001100001100001100111100111100111100' when k in (22,29) then '11001111001100000011000011001111110011110011000000' else repeat('01',25) end);
+   a:=jsonb_build_object('request',gen_random_uuid(),'token',r->>'token','trace',case when k=0 then repeat('01',13) when k=1 then repeat('0',50) when k=24 then '11001111001100001100001100001100111100111100111100' when k in (22,29) then '11001111001100000011000011001111110011110011000000' else repeat('01',25) end);
    assert public.jetty('finish',a) ? 'error';
-   update private.jetty_player set hook_at=clock_timestamp()-interval '6 seconds',prize=k,
+   update private.jetty_player set hook_at=clock_timestamp()-(case when k=0 then 2.7 else 6 end)*interval '1 second',prize=k,
      difficulty=case when k=0 then 0 when k=24 then 4 else 6 end where uid=u;
    resp:=public.jetty('finish',a);
    assert (resp ? 'catch')=(k<>1);
    assert public.jetty('finish',a)=resp;
    assert public.jetty('finish',a||jsonb_build_object('request',gen_random_uuid())) ? 'error';
+   update private.jetty_player set hook_at=clock_timestamp()-interval '6 seconds' where uid=u;
  end loop;
  assert jsonb_array_length(public.jetty('rank','{}')->'rank')>0;
  assert jsonb_array_length(public.jetty('news','{"after":0}')->'news')>=3;

@@ -13,10 +13,21 @@ export function install(g,api=jetty){
  const d=document.createElement('dialog');d.className='jetty raw';document.body.append(d);
  const $=selector=>d.querySelector(selector);
  let animator,release=0,poses,state,frame,session=0,busy=false,phase,holding=false;
+ let locked=false;
+ const warm=new Map();
+ function prepare(i){
+   if(!warm.has(i)){
+     const image=new Image();
+     image.src='./v1/jeti/art/'+i+'.webp';
+     image.decode?.().catch(()=>warm.delete(i));
+     warm.set(i,image);
+   }
+   return warm.get(i);
+ }
  const button=(id,label)=>'<button id="j'+id+'">'+label+'</button>';
  const bind=(id,fn)=>$('#j'+id).onclick=fn;
  function close(){
-   if(busy)return;
+   if(busy||locked)return;
    session++;cancelAnimationFrame(frame);cancelAnimationFrame(animator);d.close();d.replaceChildren();
  }
  d.oncancel=e=>{e.preventDefault();close()};
@@ -82,7 +93,7 @@ export function install(g,api=jetty){
  let t0,power;
  function charge(){
    if(busy||phase!=='idle')return;
-   phase='charge';t0=performance.now();
+   sfx.fishing('arm');phase='charge';t0=performance.now();
    function draw(){
      power=Math.round(100-Math.abs(100-((performance.now()-t0)/9)%200));
      $('output').textContent='Lepas untuk baling · '+power+'%';
@@ -92,25 +103,28 @@ export function install(g,api=jetty){
  }
  function cast(){
    if(phase!=='charge'||busy)return;
-   phase='waiting';release=performance.now();cancelAnimationFrame(frame);
+   sfx.fishing('cast');phase='waiting';release=performance.now();cancelAnimationFrame(frame);
    $('main').replaceChildren();
    $('footer').innerHTML='<output>Tunggu ikan makan umpan…</output>';
    request('cast',{},data=>{
      const id=session;
+     // Pre-decode only the possible rewards, never expose the server's winning ID.
+     names.forEach((_,i)=>{if(tier(i)===data.level)prepare(i)});
      setTimeout(()=>{if(id===session)fight(data)},data.wait);
    });
  }
  function fight({token,level}){
-   phase='fight';sfx.ui('saved');
+   phase='fight';sfx.fishing('bite');
    const world=$('.jWorld');world.classList.add('jPull');
    world.style.setProperty('--tone',colors[level]);
    $('footer').innerHTML='<div class="jMeter"><div class="jCaption"><b>'+tiers[level]+'</b><span>Ketegangan tali</span><strong>5.0s</strong></div><div class="jBar"><i></i><b></b></div><div class="jScore"><em></em></div><small>Tahan dan lepas untuk kekal dalam zon hijau</small></div>'+button('Pull',hook+'TARIK');
    const bar=$('.jBar'),marker=$('.jBar b'),zone=$('.jBar i'),score=$('.jScore em'),timer=$('.jCaption strong');
    zone.style.width=2*halfWidth(level)+'%';
-   controls($('#jPull'),()=>holding=true,()=>holding=false);
+   let nextClick=0,lastNote=-1;
+   controls($('#jPull'),()=>{holding=true;nextClick=0},()=>holding=false);
    let pos=50,trace='',good=0,next=performance.now()+100;
    function tick(now){
-     while(now>=next&&trace.length<50){
+     while(now>=next&&trace.length<50&&good<need(level)){
        trace+=holding?'1':'0';pos=step(pos,holding,level);next+=100;
        if(inside(pos,level,trace.length))good++;
      }
@@ -122,18 +136,58 @@ export function install(g,api=jetty){
      bar.classList.toggle('safe',Math.abs(shown-target)<=halfWidth(level));
      score.style.width=Math.min(100,good*100/need(level))+'%';
      timer.textContent=Math.max(0,(50-n-k)/10).toFixed(1)+'s';
-     if(n<50){frame=requestAnimationFrame(tick);return}
+     if(n<50&&good<need(level)){
+       if(holding&&now>=nextClick){
+         sfx.fishing('reel',pos);nextClick=now+112-.47*pos;
+       }
+       const note=Math.floor(6*good/need(level));
+       if(good>0&&note>lastNote){lastNote=note;sfx.fishing('bar',note)}
+       frame=requestAnimationFrame(tick);return;
+     }
      holding=false;
-   $('footer').innerHTML='<output>Memeriksa tangkapan…</output>';
-     request('finish',{token,trace},result=>result.catch?reveal(result.catch):home('Ikan terlepas! Cuba lagi.'));
+     phase='settle';
+     $('footer').innerHTML='<output>Menarik hasil…</output>';
+     request('finish',{token,trace},result=>{if(result.catch)reveal(result.catch);else{sfx.fishing('miss');home('Ikan terlepas! Cuba lagi.')}});
    }frame=requestAnimationFrame(tick);
  }
  function reveal(c,preview=false){
    const i=c.id,t=tier(i);cancelAnimationFrame(animator);
-   sfx.ui('saved');
-   d.innerHTML='<button class="jReveal" data-tier="'+t+'" style="--tone:'+colors[t]+'"><canvas></canvas><div class="jCrown"><small>✦ ★ ✦</small><strong>'+tiers[t].toUpperCase()+'</strong></div>'+art(i)+'<img class="jCheer" src="'+poses[2]+'" alt=""><b>'+names[i]+'<small>'+(i<24?(preview?'Pratonton':kg(c.weight)):(preview?'Pratonton · ':'Eksklusif Jeti Rimba · ')+(i%2?'Pet':'Buah'))+'</small></b><span>Ketik untuk teruskan</span></button>';
+   phase='result';locked=!preview;
+   d.innerHTML='<button class="jReveal" data-tier="'+t+'" style="--tone:'+colors[t]+'"><canvas></canvas><div class="jCrown"><small>✦ ★ ✦</small><strong>'+tiers[t].toUpperCase()+'</strong></div>'+art(i)+'<img class="jCheer" src="'+poses[2]+'" alt=""><b>'+names[i]+'<small>'+(i<24?(preview?'Pratonton':kg(c.weight)):(preview?'Pratonton · ':'Eksklusif Jeti Rimba · ')+(i%2?'Pet':'Buah'))+'</small></b><span class="jHint"></span></button>';
    animate(cinematic($('canvas'),t,colors[t]));
-   $('.jReveal').onclick=()=>{if(preview){panel(preview.title);$('section').scrollTop=preview.top}else home()};
+   const screen=$('.jReveal'),hint=$('.jHint');
+   const img=prepare(i);
+   $('.ja img').replaceWith(img);
+   function unlock(){
+     locked=false;screen.disabled=false;hint.textContent='Ketik untuk teruskan';
+   }
+   if(preview){
+     unlock();sfx.fishing('catch',t);
+   }else{
+     screen.disabled=true;
+     hint.textContent='Tunggu 3s';
+     const shown=()=>{
+       if(!screen.isConnected)return;
+       sfx.fishing('catch',t);
+       // Start after a painted image, not at the API response or at pointer release.
+       requestAnimationFrame(()=>requestAnimationFrame(()=>{
+         const until=performance.now()+3000;
+         function countdown(now){
+           if(!screen.isConnected)return;
+           if(now>=until){unlock();return}
+           const msg='Tunggu '+Math.ceil((until-now)/1000)+'s';
+           if(hint.textContent!==msg)hint.textContent=msg;
+           frame=requestAnimationFrame(countdown);
+         }
+         frame=requestAnimationFrame(countdown);
+       }));
+     };
+     if(img.complete)shown();
+     else{img.onload=img.onerror=()=>{img.onload=img.onerror=null;shown()}}
+   }
+   let armed=false;
+   screen.onpointerdown=()=>{armed=!locked};
+   screen.onclick=e=>{if(locked||(!preview&&e.detail&&!armed))return;if(preview){panel(preview.title);$('section').scrollTop=preview.top}else home()};
  }
  function odds(){
    let html='<p class="jInfo">Peluang setiap balingan sebelum cabaran tarik. Ketik hadiah untuk pratonton.</p>';

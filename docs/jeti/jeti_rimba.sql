@@ -71,13 +71,13 @@ begin
    result:=jsonb_build_object('token',j.token,'wait',wait_ms,'level',lvl);
  elsif p_action='finish' then
    if j.token is null or j.token is distinct from (p_args->>'token')::uuid
-      or trace is null or trace!~'^[01]{50}$' or clock_timestamp()<j.hook_at+interval '4.95 seconds'
+      or trace is null or trace!~'^[01]{26,50}$' or clock_timestamp()<j.hook_at+(length(trace)*100-50)*interval '1 millisecond'
       or clock_timestamp()>j.hook_at+interval '35 seconds' then
      return jsonb_build_object('error','Balingan tamat. Cuba lagi.');
    end if;
    update private.jetty_player set token=null where uid=u;
    idx:=j.prize; lvl:=j.difficulty;
-   for i in 1..50 loop
+   for i in 1..length(trace) loop
      pos:=greatest(0,least(100,pos+(case when substr(trace,i,1)='1' then 1 else -1 end)*(3+0.5*lvl)));
      if abs(pos-50-round((4+2*lvl)*sin(i*(0.09+0.018*lvl))))<=16-1.5*lvl then good:=good+1; end if;
    end loop;
