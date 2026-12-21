@@ -1,3 +1,4 @@
+import {dress,dressAsync} from '../src/outfit.js';
 // IDs are permanent save keys. Render complete transparent assets.
 export const names = [
  'Puyu','Keli','Lampam','Sepat','Seluang','Belanak','Kerisi','Gelama',
@@ -12,7 +13,10 @@ export const tier=i=>i<20?i>>2:i<24?5+((i-20)>>1):4+((i-24)>>1);
 export const kg=w=>(w/100).toFixed(2)+' kg';
 export const art=i=>'<span class="ja"><img alt="" src="./v1/jeti/art/'+i+'.webp"></span>';
 export const icon=id=>'<img class="jIcon" alt="" src="./v1/jeti/art/'+id+'.webp">';
-export const pose=(g,id)=>'./v1/jeti/art/'+(g.icons.portrait().includes('hero1')?'girl':'boy')+id+'.webp';
+// Farmer poses at the jetty, in the player's outfit colour (see src/outfit.js).
+export const poseSrc=(g,id)=>'./v1/jeti/art/'+(g.state.character.gender==='female'?'girl':'boy')+id+'.webp';
+export const pose=(g,id)=>dress(poseSrc(g,id),g.state.character.colors?.main);
+export const dressPoses=g=>Promise.all([0,1,2].map(i=>dressAsync(poseSrc(g,i),g.state.character.colors?.main)));
 export const rare=[20,21,26,27,22,23,28,29];
 // Integer weights per 200,000 casts. Demo draw and displayed rates share one source.
 export const weights=[...Array(4).fill(25000),...Array(4).fill(13500),...Array(4).fill(7500),...Array(4).fill(3000),

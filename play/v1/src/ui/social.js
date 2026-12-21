@@ -11,6 +11,7 @@ import {mutColor} from '../roll/RollPanel.js';
 import {icon} from './icons.js';
 import {petArt} from './pets.js';
 import {titleTag} from './achievements.js';
+import {dressAttr} from '../outfit.js';
 import {sfx} from '../audio/sfx.js';
 import {t} from '../i18n.js';
 import {names as JETTY_NAMES, badges as JETTY_BADGES, medal as jettyMedal} from '../../jeti/catalog.js';
@@ -25,7 +26,7 @@ const fruitSrc = id => art + 'f' + CATALOG.findIndex(f => f.id === id) + '.webp'
 const fruitName = id => CATALOG.find(f => f.id === id)?.name || id;
 const cap = s => s[0].toUpperCase() + s.slice(1);
 const petOf = p => p && {...PETS.find(d => d.id === p.id), ...p};
-const portrait = c => `<img class="soc-face" src="${art}hero${c.gender === 'female' ? 1 : 0}.webp" alt="">`;
+const portrait = c => `<img class="soc-face" ${dressAttr(art + 'hero' + (c.gender === 'female' ? 1 : 0) + '.webp', c.outfit)} alt="">`;
 
 // Global announcement (Epic+ roll or pet hatch, decided by the server):
 // "<name> got Epic Gold Durian!" / "<name> hatched Epic pet Durian Dragon!".

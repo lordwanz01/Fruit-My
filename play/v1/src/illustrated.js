@@ -2,6 +2,7 @@ import {audio,sfx} from './audio/sfx.js';
 import {rollArt} from './roll/artCache.js';
 import {auraLayer,setAura} from './ui/aura.js';
 import {companions} from './companions.js';
+import {dress,onDressed} from './outfit.js';
 import {CATALOG} from '../../fruitmy/src/fruits/catalog.js';
 import {RARITIES} from '../../fruitmy/src/core/rarity.js';
 import {icon,useIconFactory} from './ui/icons.js';
@@ -21,7 +22,9 @@ export function illustrated(g){
  $('garden').replaceWith(garden);
  garden.innerHTML='<button id="farmer" aria-label="Farmer"></button><button id="pal" aria-label="Companion"></button>';
  document.querySelectorAll('[data-ic]').forEach(el=>el.innerHTML=icon(el.dataset.ic==='income'?'coin':el.dataset.ic));
- g.icons={url:()=>null,fruit,portrait:()=>art+'hero'+Number(g.state.character.gender==='female')+'.webp'};
+ g.icons={url:()=>null,fruit,portrait:()=>dress(art+'hero'+Number(g.state.character.gender==='female')+'.webp',g.state.character.colors?.main)};
+ // A tinted outfit picture finished: show it on the farmer and the avatar.
+ onDressed(src=>{if(src.includes('/art/hero')&&g.drawFarmer&&g.state){g.drawFarmer();g.hud?.setAvatar(g.icons.portrait())}});
  useIconFactory(g.icons);
  const prepare=rollArt(CATALOG.map(f=>fruit(f.id)));
  const pop=el=>el.animate([{transform:'translateY(0)'},{transform:'translateY(-22%) rotate(-8deg)'},{transform:'translateY(0)'}],{duration:550});

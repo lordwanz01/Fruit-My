@@ -1,5 +1,5 @@
 import {jetty} from '../src/online/backend.js';
-import {names,tiers,colors,tier,kg,art,step,pose,icon,weights,pct,rare,target,halfWidth,surges,surging,fightState,FULL,START,badges,badgeSet,medal,missionText} from './catalog.js';
+import {names,tiers,colors,tier,kg,art,step,pose,dressPoses,icon,weights,pct,rare,target,halfWidth,surges,surging,fightState,FULL,START,badges,badgeSet,medal,missionText} from './catalog.js';
 import {fishing,cinematic} from './effects.js';
 import {sfx} from '../src/audio/sfx.js';
 import {t} from '../src/i18n.js';
@@ -70,12 +70,12 @@ export function install(g,api=jetty){
    if(g.roll.auto)g.roll.setAuto(false);
    g.roll.setState('closed');
    sfx.ui?.('open');
-   const female=g.icons.portrait().includes('hero1');
+   const female=g.state.character.gender==='female';
    // Load the jetty data while every image the lake needs is decoded.
    let data=null,failed=null;
    const job=api('load',{}).then(r=>{if(r?.error)failed=r.error;else data=r}).catch(e=>{failed='Jeti tidak dapat dihubungi. Cuba lagi.';console.warn(e)});
    const screen=loading(female);
-   await screen.run([job]);
+   await screen.run([job,dressPoses(g)]);
    if(failed||!data){screen.close();entering=false;g.hud.toast(failed||'Jeti tidak dapat dihubungi. Cuba lagi.',4000);return}
    state=data;try{localStorage.setItem(SEEN,mytDay())}catch{}
    d.classList.add('jIn');d.showModal();home();

@@ -28,6 +28,7 @@ export async function connect(g,progress){
   s.seeds=new Map(s.seeds.map(e=>[e.key,e]));
   s.pals=s.pals.map(p=>({...PETS.find(d=>d.id===p.id),...p}));
   s.pet=s.pals[s.equipped]||null;
+  s.petsFound||=s.pals.map(p=>({id:p.id,shiny:!!p.shiny}));
   const base=g.state?.character||structuredClone(TEST_SCENARIOS.demo.character);
   s.character={...base,colors:{...base.colors,...s.character?.colors,...s.colors},gender:s.character?.gender||s.gender||base.gender};
   const changed=g.state?.equipped!==s.equipped;
