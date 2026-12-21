@@ -16,6 +16,7 @@ import { ROLL_SETTINGS, mutColor } from '../roll/RollPanel.js';
 import { sfx, audio } from '../audio/sfx.js';
 import { fullscreen } from './fullscreen.js';
 import { t, lang, LANGS, setLang } from '../i18n.js';
+import { haptics } from '../haptics.js';
 
 const $ = (id) => document.getElementById(id);
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
@@ -374,6 +375,7 @@ export class Hud {
       <div class="list">
         ${tog('musTog', 'Music', 'Original FRUIT MY garden theme', audio.music)}
         ${tog('sfxTog', 'Sound Effects', 'Buttons, coins, planting and rare-find sounds', audio.sfx)}
+        ${haptics.supported ? tog('vibTog', 'Vibration', 'Phone vibration while fishing', haptics.on) : ''}
       </div>
       <h4>Display</h4>
       <div class="list">
@@ -390,6 +392,8 @@ export class Hud {
       <p class="note">Audio choices are saved on this device. Tap a plot, your farmer or your pet for details.</p>`, (el) => {
       el.querySelector('#musTog').onclick = (e) => { audio.setMusic(!audio.music); e.currentTarget.setAttribute('aria-checked', audio.music); };
       el.querySelector('#sfxTog').onclick = (e) => { audio.setSfx(!audio.sfx); e.currentTarget.setAttribute('aria-checked', audio.sfx); if(audio.sfx)sfx.ui('on'); };
+      const vib = el.querySelector('#vibTog');
+      if (vib) vib.onclick = (e) => { haptics.set(!haptics.on); e.currentTarget.setAttribute('aria-checked', haptics.on); };
       el.querySelector('#fsTog').onclick = async (e) => {
         const b = e.currentTarget;
         const r = await fullscreen.toggle();
