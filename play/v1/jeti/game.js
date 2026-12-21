@@ -1,12 +1,12 @@
 import {jetty} from '../src/online/backend.js';
-import {names,tiers,colors,tier,kg,art,step,pose,icon,weights,pct,rare,target,inside,halfWidth,need,surges,surging,tense,SNAP,ticks,badges,badgeSet,medal,missionText} from './catalog.js';
+import {names,tiers,colors,tier,kg,art,step,pose,icon,weights,pct,rare,target,halfWidth,surges,surging,fightState,FULL,START,badges,badgeSet,medal,missionText} from './catalog.js';
 import {fishing,cinematic} from './effects.js';
 import {sfx} from '../src/audio/sfx.js';
 import {t} from '../src/i18n.js';
 import {loading} from './loader.js';
 import {haptics} from '../src/haptics.js';
 import {tank,tankList} from './aquarium.js';
-import {shareCard} from './card.js';
+import {prepareCard,shareCard} from './card.js';
 const buzz=p=>haptics.buzz(p);
 // Window to strike after the bite mark appears (generous for touch latency).
 const STRIKE_MS=850;
@@ -298,40 +298,40 @@ export function install(g,api=jetty){
    phase='fight';
    const world=$('.jWorld');world.classList.add('jPull','jL'+level);
    world.style.setProperty('--tone',colors[level]);
-   const list=surges(level,token),total=ticks(level,list);
-   // The fish's zone (with a fish of this tier in it) moves; the golden float is yours:
-   // hold TARIK to move it right, let go to drift left. Two labelled gauges below.
+   const list=surges(level,token),f=fightState(level,list);
+   // No time limit: keep the golden float in the fish zone to fill the catch meter.
+   // Outside the zone the meter drains, and an empty meter lets the fish escape.
    const sample=level<5?level*4:20+(level-5)*2;
-   $('footer').innerHTML='<div class="jMeter"><div class="jCaption"><b>'+tiers[level].toUpperCase()+'</b><span>Ikut ikan!</span><strong>'+(total/10).toFixed(1)+'s</strong></div>'+
+   $('footer').innerHTML='<div class="jMeter"><div class="jCaption"><b>'+tiers[level].toUpperCase()+'</b><span>Ikut ikan!</span><strong class="jPct">'+Math.floor(START/10)+'%</strong></div>'+
      '<div class="jBar"><i><img alt="" src="./v1/jeti/art/'+sample+'.webp"></i><b></b><u class="jArrow"></u></div>'+
-     '<div class="jRow"><label>Tangkap</label><div class="jScore"><em></em></div><output class="jPct">0%</output></div>'+
-     '<small>Tahan TARIK, pelampung ke kanan. Lepas, ke kiri. Kekalkan pelampung dalam zon ikan.</small></div>'+
+     '<div class="jCatch"><div class="jScore"><em></em><i></i></div><img alt="" src="./v1/jeti/art/'+sample+'.webp"></div>'+
+     '<small>Tahan TARIK, pelampung ke kanan. Lepas, ke kiri. Penuhkan meter untuk tangkap.</small></div>'+
      // The line's strain lives on the button you hold: it fills red from the bottom.
      button('Pull','<i class="jStrain"></i><span class="jPullTxt">'+hook+'TARIK</span><small class="jLineTxt">Tali selamat</small>');
-   const meter=$('.jMeter'),bar=$('.jBar'),marker=$('.jBar b'),zone=$('.jBar i'),score=$('.jScore em'),timer=$('.jCaption strong'),
-     label=$('.jCaption span'),arrow=$('.jArrow'),pct=$('.jPct'),pull=$('#jPull'),strain=$('.jStrain'),lineTxt=$('.jLineTxt');
+   const meter=$('.jMeter'),bar=$('.jBar'),marker=$('.jBar b'),zone=$('.jBar i'),score=$('.jScore em'),
+     label=$('.jCaption span'),arrow=$('.jArrow'),pct=$('.jPct'),catchRow=$('.jCatch'),pull=$('#jPull'),strain=$('.jStrain'),lineTxt=$('.jLineTxt');
    const leapImg=prepare(sample);
    zone.style.width=2*halfWidth(level)+'%';
-   let nextClick=0,lastNote=-1,nextBuzz=0,nextJolt=performance.now()+600,nextStrain=0;
+   let nextClick=0,lastNote=Math.floor(6*START/FULL),nextBuzz=0,nextJolt=performance.now()+600,nextStrain=0,nextWarn=0;
    controls($('#jPull'),()=>{holding=true;nextClick=0},()=>holding=false);
-   let pos=50,trace='',good=0,tension=0,snapped=false,next=performance.now()+100;
+   let trace='',next=performance.now()+100;
    function tick(now){
-     while(now>=next&&trace.length<total&&good<need(level)&&!snapped){
-       trace+=holding?'1':'0';pos=step(pos,holding,level);next+=100;
-       const n=trace.length,s=surging(list,n);
-       // The fish surges: a hard jolt, the meter shakes and the target jumps away.
+     while(now>=next&&!f.end){
+       trace+=holding?'1':'0';next+=100;
+       f.advance(holding);
+       const n=f.n,s=surging(list,n);
+       // The fish surges: a hard jolt, the meter shakes, the fish leaps and the target jumps away.
        if(s&&n===s.start){fx.jump={at:performance.now(),dir:s.dir,img:leapImg,tone:colors[level]};buzz([90,40,140]);sfx.fishing('surge');meter.classList.remove('jJolt');void meter.offsetWidth;meter.classList.add('jJolt')}
        // Half a second of warning before each surge: an arrow shows which way the fish will run.
        const soon=list.find(x=>n>=x.start-5&&n<x.start+5);
-       const call=s?'Ikan meronta!':soon?'Awas! Ikan nak lari':'Ikut ikan!';
+       const low=f.meter<FULL/4;
+       const call=s?'Ikan meronta!':soon?'Awas! Ikan nak lari':low?'Ikan nak terlepas!':'Ikut ikan!';
        if(label.textContent!==call)label.textContent=call;
        bar.classList.toggle('surge',!!s);
        arrow.className='jArrow'+(soon?(soon.dir>0?' right':' left'):'');
-       tension=tense(tension,holding,level,!!s);
-       if(tension>=SNAP){snapped=true;break}
-       if(inside(pos,level,n,list)){good++;if(now>=nextBuzz){buzz(7);nextBuzz=now+320}}
+       if(f.inside&&now>=nextBuzz){buzz(7);nextBuzz=now+320}
      }
-     if(snapped){
+     if(f.end==='snap'){
        holding=false;cancelAnimationFrame(frame);
        phase='settle';world.classList.remove('jL'+level,'jPull');
        haptics.stop();sfx.fishing('snap');buzz([200,60,60]);
@@ -342,39 +342,43 @@ export function install(g,api=jetty){
      }
      // Legendary and above: the fish jolts the rod now and then.
      if(level>=4&&now>=nextJolt){buzz(level>=5?45:25);nextJolt=now+(level>=6?900:1300)}
-     const n=trace.length,k=Math.max(0,1-(next-now)/100);
-     const shown=pos+(step(pos,holding,level)-pos)*k;
+     const n=f.n,k=Math.max(0,1-(next-now)/100);
+     const shown=f.pos+(step(f.pos,holding,level)-f.pos)*k;
      marker.style.left=shown+'%';
      const aim=target(level,n,list)*(1-k)+target(level,n+1,list)*k;
      zone.style.left=aim+'%';
-     bar.classList.toggle('safe',Math.abs(shown-aim)<=halfWidth(level));
-     score.style.width=Math.min(100,good*100/need(level))+'%';
-     fx.tension=tension;
-     strain.style.height=tension+'%';
-     pull.classList.toggle('jTaut',tension>=40&&tension<70);pull.classList.toggle('jDanger',tension>=70);
-     const p=Math.min(100,Math.round(good*100/need(level)))+'%';if(pct.textContent!==p)pct.textContent=p;
-     const r=tension>=70?'Tali hampir putus! Lepas!':tension>=40?'Tali tegang':'Tali selamat';
+     const safe=Math.abs(shown-aim)<=halfWidth(level);
+     bar.classList.toggle('safe',safe);
+     score.style.width=f.meter/10+'%';
+     const low=f.meter<FULL/4;
+     catchRow.classList.toggle('jLow',low);catchRow.classList.toggle('jUp',safe);
+     fx.tension=f.tension;
+     strain.style.height=f.tension+'%';
+     pull.classList.toggle('jTaut',f.tension>=40&&f.tension<70);pull.classList.toggle('jDanger',f.tension>=70);
+     const p=Math.floor(f.meter/10)+'%';if(pct.textContent!==p)pct.textContent=p;
+     const r=f.tension>=70?'Tali hampir putus! Lepas!':f.tension>=40?'Tali tegang':'Tali selamat';
      if(lineTxt.textContent!==r)lineTxt.textContent=r;
      // Near breaking point: the line creaks and the phone buzzes in warning.
-     if(tension>=70&&holding&&now>=nextStrain){buzz(25);sfx.fishing('strain');nextStrain=now+260}
-     timer.textContent=Math.max(0,(total-n-k)/10).toFixed(1)+'s';
-     if(n<total&&good<need(level)){
+     if(f.tension>=70&&holding&&now>=nextStrain){buzz(25);sfx.fishing('strain');nextStrain=now+260}
+     // The fish is getting away: a soft double buzz.
+     if(low&&!safe&&now>=nextWarn){buzz([20,60,20]);nextWarn=now+700}
+     if(!f.end){
        if(holding&&now>=nextClick){
-         sfx.fishing('reel',pos);nextClick=now+112-.47*pos;
+         sfx.fishing('reel',f.pos);nextClick=now+112-.47*f.pos;
        }
-       const note=Math.floor(6*good/need(level));
-       if(good>0&&note>lastNote){lastNote=note;sfx.fishing('bar',note);buzz(18)}
+       const note=Math.floor(6*f.meter/FULL);
+       if(note>lastNote){lastNote=note;sfx.fishing('bar',note);buzz(18)}
        frame=requestAnimationFrame(tick);return;
      }
      holding=false;
      phase='settle';world.classList.remove('jL'+level);
+     const won=f.end==='catch';
      if(practice!==null){
-       const won=good>=need(level);
        if(won){sfx.fishing('catch',level);buzz([60,40,120])}else{sfx.fishing('miss');buzz(160)}
-       home('Latihan '+tiers[level]+': '+(won?'BERJAYA ditangkap!':'terlepas ('+Math.round(good*100/need(level))+'%).')+' Tiada ganjaran.');
+       home('Latihan '+tiers[level]+': '+(won?'BERJAYA ditangkap dalam '+(f.n/10).toFixed(1)+'s!':'ikan terlepas.')+' Tiada ganjaran.');
        return;
      }
-     $('footer').innerHTML='<output>Menarik hasil…</output>';
+     $('footer').innerHTML='<output>'+(won?'Menarik hasil…':'Ikan terlepas…')+'</output>';
      const before=state?.bag||{};
      request('finish',{token,trace},result=>{
        rested=true;
@@ -383,31 +387,38 @@ export function install(g,api=jetty){
          if(!old)c.first=true;else if(c.id<24&&old.best>0&&c.weight>old.best)c.record=old.best}
        if(result.catch&&result.bonus>0)pendingNote='Combo ×'+result.combo+'! Bonus +'+result.bonus+' coin';
        else if(result.catch&&result.combo>=2)pendingNote='Combo ×'+result.combo+' · teruskan!';
-       if(result.catch)reveal(result.catch);else{sfx.fishing('miss');buzz(160);home('Ikan terlepas! Cuba lagi.')}});
+       if(result.catch)reveal(result.catch);else{sfx.fishing('miss');buzz(160);home('Ikan terlepas! Kekalkan pelampung dalam zon ikan supaya meter tidak kosong.')}});
    }frame=requestAnimationFrame(tick);
  }
  function reveal(c,preview=false){
    const i=c.id,t=tier(i);cancelAnimationFrame(animator);
    phase='result';locked=!preview;
-   d.innerHTML='<button class="jReveal" data-tier="'+t+'" style="--tone:'+colors[t]+'"><canvas></canvas><div class="jCrown"><small>✦ ★ ✦</small><strong>'+tiers[t].toUpperCase()+'</strong></div>'+art(i)+'<img class="jCheer" src="'+poses[2]+'" alt=""><b>'+names[i]+'<small>'+(i<24?(preview?'Pratonton':kg(c.weight)):(preview?'Pratonton · ':'Eksklusif Jeti Rimba · ')+(i%2?'Pet':'Buah'))+'</small></b><span class="jHint"></span></button>'+
-     (!preview&&c.record?'<div class="jRecord"><small>REKOD BAHARU!</small><b>'+kg(c.weight)+'</b><em>sebelum ini '+kg(c.record)+'</em></div>':'')+
-     (!preview&&c.first?'<div class="jRecord jFirst"><small>BAHARU</small><b>Masuk koleksi!</b></div>':'')+
-     (preview?'':'<button class="jShare" hidden>'+icon('gem')+'Kongsi</button>');
+   const tag=preview?'':c.record?'<span class="jTag jRec"><b>REKOD BAHARU!</b><em>sebelum ini '+kg(c.record)+'</em></span>':c.first?'<span class="jTag jNew"><b>BAHARU</b><em>Masuk koleksi</em></span>':'';
+   const sub=i<24?(preview?'Pratonton':kg(c.weight)):(preview?'Pratonton · ':'Eksklusif Jeti Rimba · ')+(i%2?'Pet':'Buah');
+   d.innerHTML='<button class="jReveal" data-tier="'+t+'" style="--tone:'+colors[t]+'"><canvas></canvas><i class="jFlash"></i>'+
+     '<div class="jCrown"><small class="jStars">'+'<i></i>'.repeat(t+1)+'</small><strong><span>'+tiers[t].toUpperCase()+'</span></strong>'+tag+'</div>'+
+     '<i class="jPedestal"></i>'+art(i)+'<img class="jCheer" src="'+poses[2]+'" alt="">'+
+     '<div class="jName"><strong>'+names[i]+'</strong><span>'+sub+'</span></div></button>'+
+     '<div class="jActs">'+(preview?'':'<button class="jShare" disabled>'+icon('gem')+'<span>Kongsi</span></button>')+'<button class="jGo" disabled><span class="jHint"></span></button></div>';
    animate(cinematic($('canvas'),t,colors[t]));
-   const screen=$('.jReveal'),hint=$('.jHint');
+   const screen=$('.jReveal'),hint=$('.jHint'),go=$('.jGo');
    const img=prepare(i);
    $('.ja img').replaceWith(img);
    const share=d.querySelector('.jShare');
+   // The card is drawn in the background now, so Kongsi opens the share sheet at once.
+   const player=document.getElementById('pName')?.textContent||'';
+   const card=preview?null:prepareCard({id:i,weight:c.weight,player,record:c.record||0,first:!!c.first});
+   function proceed(){if(locked)return;if(preview){panel(preview.title);$('section').scrollTop=preview.top}else home()}
    function unlock(){
-     locked=false;screen.disabled=false;hint.textContent='Ketik untuk teruskan';
-     if(share)share.hidden=false;
+     locked=false;screen.disabled=false;go.disabled=false;hint.textContent='Teruskan';
+     if(share)share.disabled=false;
    }
    if(share)share.onclick=async e=>{
-     e.stopPropagation();share.disabled=true;
-     const player=document.getElementById('pName')?.textContent||'';
-     try{await shareCard({id:i,weight:c.weight,player,record:!!c.record})}catch(err){console.warn(err);g.hud.toast('Kad tidak dapat dibuat.')}
-     share.disabled=false;
+     e.stopPropagation();share.classList.add('jBusy');
+     try{if(!await shareCard(card))g.hud.toast('Kad tidak dapat dibuat.')}catch(err){console.warn(err);g.hud.toast('Kad tidak dapat dibuat.')}
+     share.classList.remove('jBusy');
    };
+   go.onclick=e=>{e.stopPropagation();proceed()};
    if(preview){
      unlock();sfx.fishing('catch',t);
    }else{
@@ -435,7 +446,7 @@ export function install(g,api=jetty){
    }
    let armed=false;
    screen.onpointerdown=()=>{armed=!locked};
-   screen.onclick=e=>{if(locked||(!preview&&e.detail&&!armed))return;if(preview){panel(preview.title);$('section').scrollTop=preview.top}else home()};
+   screen.onclick=e=>{if(locked||(!preview&&e.detail&&!armed))return;proceed()};
  }
  function badgeRow(){
    const got=new Set(state.badges||[]);

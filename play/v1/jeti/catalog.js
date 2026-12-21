@@ -22,19 +22,25 @@ export function draw(value){
  for(let i=0;i<weights.length;i++)if((value-=weights[i])<0)return i;
  throw new RangeError('cast');
 }
-// 100 ms replay steps shared with the SQL function. A moving shoal pulls the target.
-// Legendary and above: a wider zone and a lower share to score, over a longer 8 s fight.
+// 100 ms replay steps shared with the SQL function (public.jetty 'finish'). A moving shoal pulls the target.
+// No time limit: the catch meter fills while the float is inside the fish zone and drains outside it.
+// Full meter: caught. Empty meter: the fish escapes. Holding TARIK too long snaps the line.
 export const halfWidth=l=>l<4?16-1.5*l:15-l;
 export const centre=(l,n)=>50+Math.round((4+2*l)*Math.sin(n*(.09+.018*l)));
 export const step=(p,held,l)=>Math.max(0,Math.min(100,p+(held?1:-1)*(3+.5*l)));
-// Fish surges (Rare and above): the target jumps for 0.5 s. Fixed by the cast token,
-// so the server replays exactly the same fight. Rare 1, Epic 2, Legendary+ 3 surges.
+export const FULL=1000,START=300,MAX_STEPS=600;
+// Meter per step: gain inside the zone, loss outside. Rarer fish fill slower (longer fights).
+export const gain=l=>l<4?24-3*l:15-l;
+export const loss=l=>l<4?8+l:6;
+// Fish surges (Rare and above): the target jumps for 0.5 s, again and again through the fight.
+// Fixed by the cast token, so the server replays exactly the same fight.
 const HEX='0123456789abcdef';
+export const period=l=>l<2?0:l===2?36:l===3?30:26;
 export function surges(l,token){
- const count=l<2?0:Math.min(l-1,3),h=String(token||'').toLowerCase().replace(/-/g,''),out=[];
- const slot=Math.floor((base(l)-12)/Math.max(1,count));
+ const seg=period(l),h=String(token||'').toLowerCase().replace(/-/g,''),out=[];
+ if(!seg)return out;
  const digit=i=>Math.max(0,HEX.indexOf(h[i]||'0'));
- for(let k=0;k<count;k++)out.push({start:6+k*slot+digit(k)%Math.max(1,slot-5),dir:digit(k+8)%2?-1:1});
+ for(let k=0;6+k*seg<=MAX_STEPS;k++)out.push({start:6+k*seg+digit(k%8)%(seg-5),dir:digit(8+k%8)%2?-1:1});
  return out;
 }
 const SHAPE=[1,2,2,2,1];
@@ -44,14 +50,31 @@ export function target(l,n,list=[]){
  return Math.max(16,Math.min(84,centre(l,n)+off));
 }
 export const inside=(p,l,n,list=[])=>Math.abs(p-target(l,n,list))<=halfWidth(l);
-// Line tension 0-100: holding raises it (faster in a surge), letting go lowers it. 100 snaps the line.
-// Holding strains the line by 4 + half the tier per step (+3 in a surge); letting go eases it.
+// Line tension 0-100: holding strains it by 4 + half the tier per step (+3 in a surge), letting go eases it.
 export const tense=(v,held,l,surge)=>Math.max(0,Math.min(100,v+(held?4+(l>>1)+(surge?3:0):-(9+l))));
 export const SNAP=100;
-// Each surge adds 0.5 s to the fight (50 steps = 5 s, 80 for Legendary and above).
-export const ticks=(l,list)=>base(l)+5*list.length;
-export const need=l=>l<4?26+Math.round(1.5*l):46+2*(l-4);
-export const base=l=>l<4?50:80;
+/** One fight, step by step. advance(held) returns 'catch', 'escape', 'snap' or '' (still fighting). */
+export function fightState(l,list){
+ const f={pos:50,tension:0,meter:START,n:0,end:'',inside:false};
+ f.advance=held=>{
+   if(f.end)return f.end;
+   f.n++;f.pos=step(f.pos,held,l);
+   f.tension=tense(f.tension,held,l,!!surging(list,f.n));
+   if(f.tension>=SNAP)return f.end='snap';
+   f.inside=inside(f.pos,l,f.n,list);
+   f.meter=Math.max(0,Math.min(FULL,f.meter+(f.inside?gain(l):-loss(l))));
+   if(f.meter>=FULL)return f.end='catch';
+   if(f.meter<=0||f.n>=MAX_STEPS)return f.end='escape';
+   return '';
+ };
+ return f;
+}
+/** Judge a whole trace of '0'/'1' steps, as the server does. */
+export function judge(l,token,trace){
+ const f=fightState(l,surges(l,token));
+ for(const c of trace){if(f.advance(c==='1'))break}
+ return f.end||'escape';
+}
 // Collection badges (cosmetic), computed by the server from the collection.
 // id = set: 0 Common ... 6 Secret, 7 all six Jeti exclusives, 8 weekly champion. pic = shown fish.
 export const badges=[
