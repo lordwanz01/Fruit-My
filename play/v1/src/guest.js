@@ -187,8 +187,10 @@ function levelForRolls(rolls) {
 const TUTORIAL_REWARD = 10; // last tutorial step, once per save (same as the server)
 
 const SHINY = { normal: 100 - PET_RARITY_ODDS.secret, shiny: PET_RARITY_ODDS.secret };
+/** Coins for selling one pet (same as the server's cfg 'pet_sell_coins'). Kept below the
+ *  egg price on average, so hatching and selling never makes coins. Shiny: same price. */
 const PET_SELL = {
-  common: 50, uncommon: 100, rare: 250, epic: 500, legendary: 1_000, mythic: 2_500, secret: 5_000,
+  common: 2, uncommon: 3, rare: 5, epic: 10, legendary: 30, mythic: 100, secret: 500,
 };
 
 // ---------------------------------------------------------------- starter account
@@ -362,6 +364,15 @@ function act(s,a,now){
  }
  case 'lock':check(e&&typeof a.value==='boolean');e.locked=a.value;break;
  case 'sell':{
+  if(a.pet!==undefined){
+   // Sell one pet that is not equipped (same rules as the server).
+   check(Number.isInteger(a.pet)&&s.pals[a.pet]&&s.pals[a.pet].id===a.petId);
+   check(a.pet!==s.equipped,'Equip another pet before selling this one.');
+   const def=PETS.find(d=>d.id===a.petId);check(def);
+   const gain=PET_SELL[def.rarity];s.pals.splice(a.pet,1);
+   if(s.equipped!==null&&s.equipped>a.pet)s.equipped--;
+   s.coins+=gain;return {gain,sold:a.petId};
+  }
   check(e&&!e.locked&&Number.isSafeInteger(a.qty)&&a.qty>0&&a.qty<=e.count);
   const {batch,coins}=SEED_SELL[e.rarity];check(a.qty%batch===0);
   e.count-=a.qty;const gain=a.qty/batch*coins;s.coins+=gain;return {gain};

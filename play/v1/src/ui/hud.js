@@ -584,20 +584,27 @@ export class Hud {
     } else {
       const info = getFruitInfo(d.fruit);
       const mut = d.mutation || 'normal';
+      // Equipped pet bonus of the given ability type, and time until the 8 h cap.
+      const pal = g.state.pals?.[g.state.equipped], pd = pal && PETS.find((x) => x.id === pal.id);
+      const petStat = (type) => `<div class="stat"><small>Pet bonus</small><b>${pd?.ability?.type === type ? `+${pd.ability.value}% · ${esc(pd.name)}` : 'None'}</b></div>`;
+      const capLeft = st.state === 'mature' ? Math.max(0, 8 * 3600 - ((Date.now() + (g.clock || 0)) - st.from) / 1000) : 0;
       const head = `<h2>${fruitImg(d.fruit, mut, 'ico')} ${esc(info.name)}</h2><div class="chips">${rchip(info.rarity)}${mchip(mut)}<span class="chip">Plot ${n}</span></div><p class="lead">${esc(info.lore)}</p>`;
       if (st.state === 'growing') {
         const stage = st.progress < 0.3 ? 'Seed' : 'Growing';
         html = `${head}<div class="stats">
           <div class="stat"><small>${stage}</small><b>${Math.floor(st.progress * 100)}%</b></div>
           <div class="stat"><small>Ready in</small><b>${fmtTime(st.remainingSec)}</b></div>
-          <div class="stat"><small>Income when mature</small><b>${fmtRate(st.rate)} / 10s</b></div></div>
+          <div class="stat"><small>Income when mature</small><b>${fmtRate(st.rate)} / 10s</b></div>
+          ${petStat('growth')}</div>
           <p class="note">Income starts only after the fruit is mature.</p>
           <div class="btnrow"><button class="pbtn alt" id="removePlant">Remove plant</button></div>`;
       } else {
         html = `${head}<div class="stats">
           <div class="stat"><small>Income</small><b>${fmtRate(st.rate)} / 10s</b></div>
           <div class="stat"><small>Ready to collect</small><b>${icon('coin')}${fmtCoins(st.pending)}</b></div>
-          <div class="stat"><small>Base × mutation</small><b>${GROWTH[info.rarity].coinsPer10s} × ${MUTATIONS[mut].income}</b></div></div>
+          <div class="stat"><small>Base × mutation</small><b>${GROWTH[info.rarity].coinsPer10s} × ${MUTATIONS[mut].income}</b></div>
+          ${petStat('coin')}
+          <div class="stat"><small>${capLeft > 0 ? 'Full in' : 'Storage'}</small><b class="${capLeft > 0 ? '' : 'short'}">${capLeft > 0 ? fmtTime(capLeft) : 'Full · collect now'}</b></div></div>
           <div class="btnrow">
             <button class="pbtn gold" id="collectOne" ${st.pending > 0 ? '' : 'disabled'}>${icon('coin')} Collect</button>
             <button class="pbtn alt" id="removePlant">Remove plant</button>

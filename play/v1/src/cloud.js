@@ -1,5 +1,6 @@
 import {PETS} from './config/gameConfig.js';
 import {sfx} from './audio/sfx.js';
+import {haptics} from './haptics.js';
 import {TEST_SCENARIOS} from './dev/testData.js';
 import {setPlotAbility,collectPlot,plotStatus} from './dev/localSim.js';
 export class GardenError extends Error {
@@ -87,7 +88,7 @@ export async function connect(g,progress){
   };
   return tail=tail.then(task,task);
  };
- const planted=plot=>{g.character.emote('cheer');sfx.plant();g.hud.toast('Planted in plot '+plot)};
+ const planted=plot=>{g.character.emote('cheer');sfx.plant();haptics.buzz(25);g.hud.toast('Planted in plot '+plot)};
  g.plantSeed=async(plot,key)=>{
   const seed=g.state.seeds.get(key),p=g.state.plots[plot-1];
   if(online&&seed&&seed.count>0&&!seed.locked&&p?.unlocked&&!p.fruit){
@@ -107,12 +108,13 @@ export async function connect(g,progress){
  };
  g.unlockPlot=async plot=>{
   if(!await g.act('unlock',{plot}))return false;
-  g.plots.celebrate(plot);g.character.emote('cheer');sfx.plotUnlock();return true;
+  g.plots.celebrate(plot);g.character.emote('cheer');sfx.plotUnlock();haptics.buzz([40,60,90]);return true;
  };
  const flyGains=(gains,plot)=>{
   const budget={left:22};
   gains.forEach(({plot,amount},i)=>g.hud.flyCoins(g.plots.screenPos(plot,g.camera,g.size.width,g.size.height),amount,{delay:i*100,budget,quiet:!plot}));
   g.character.emote('cheer');plot?sfx.collect():sfx.collectAll();
+  haptics.buzz(plot?20:[20,40,20,40,50]);
  };
  g.collectPlot=async plot=>{
   if(online){
