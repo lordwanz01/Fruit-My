@@ -589,3 +589,20 @@
  .jetty .jWorld main{gap:1.15cqh}
  .jetty .jWorld footer:has(#jCast){bottom:calc(2.4cqh + env(safe-area-inset-bottom))}
 }
+
+/* Equipped pet on the jetty (sits behind the farmer) and on the catch screen */
+.jPal{position:absolute;left:49%;bottom:25.4%;width:15%;height:10%;z-index:1;pointer-events:none;transform-origin:50% 100%}
+.jPal .petArt,.jPalCheer .petArt{width:100%;height:100%}
+.jPal .petArt:before,.jPalCheer .petArt:before{opacity:.35}
+.jPalCheer{position:absolute;right:6%;bottom:30cqh;width:20%;height:12%;z-index:1;pointer-events:none;transform-origin:50% 100%}
+.jPal[data-shiny=true] img,.jPalCheer[data-shiny=true] img{filter:drop-shadow(0 0 2px white) drop-shadow(0 0 7px white)}
+@media(prefers-reduced-motion:no-preference){
+ .jPal{animation:jPalIdle 3.2s ease-in-out infinite}
+ .jPal.alert{animation:jPalAlert .32s ease-in-out 4}
+ .jPal.sad{animation:jPalSad 1.2s ease-in-out 1}
+ .jPalCheer{animation:jPalCheer .62s ease-in-out infinite alternate}
+}
+@keyframes jPalIdle{0%,100%{transform:none}50%{transform:scale(1.03,.97)}}
+@keyframes jPalAlert{0%,100%{transform:none}50%{transform:translateY(-28%) scale(.95,1.06)}}
+@keyframes jPalSad{0%,100%{transform:none}30%,70%{transform:translateY(6%) rotate(-7deg) scale(1.03,.94)}}
+@keyframes jPalCheer{from{transform:translateY(0) rotate(-5deg)}to{transform:translateY(-22%) rotate(5deg)}}

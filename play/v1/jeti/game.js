@@ -7,6 +7,7 @@ import {loading} from './loader.js';
 import {haptics} from '../src/haptics.js';
 import {tank,tankList} from './aquarium.js';
 import {prepareCard,shareCard} from './card.js';
+import {petArt} from '../src/ui/pets.js';
 const buzz=p=>haptics.buzz(p);
 // Window to strike after the bite mark appears (generous for touch latency).
 const STRIKE_MS=850;
@@ -101,12 +102,21 @@ export function install(g,api=jetty){
    function next(now){draw(now);animator=requestAnimationFrame(next)}
    animator=requestAnimationFrame(next);
  }
+ // The equipped pet comes along: it sits on the jetty, jumps at a bite and cheers a catch.
+ function palHtml(cls){
+   const p=g.state?.pet;if(!p)return '';
+   return '<span class="'+cls+'" data-tier="'+p.rarity+'" data-shiny="'+!!p.shiny+'" aria-hidden="true">'+petArt(p)+'</span>';
+ }
+ function palDo(kind){
+   const el=d.querySelector('.jPal');if(!el)return;
+   el.classList.remove('alert','cheer','sad');void el.offsetWidth;el.classList.add(kind);
+ }
  function scene(){
    cancelAnimationFrame(animator);cancelAnimationFrame(frame);clearTimeout(strikeTimer);holding=false;session++;
    poses=[0,1,2].map(i=>pose(g,i));
    poses.forEach(src=>{const img=new Image();img.src=src});
    d.innerHTML='<div class="jWorld"><header>'+button('Back','<svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>')+'<strong><small>FRUIT MY</small>Jeti Rimba</strong><b>'+icon('coin')+Number(state.coins).toLocaleString('en-US')+'</b></header>'+
-     '<div class="jShade"></div><img class="jHero" src="'+poses[0]+'" alt=""><canvas></canvas><main></main><footer></footer></div>';
+     '<div class="jShade"></div><img class="jHero" src="'+poses[0]+'" alt="">'+palHtml('jPal')+'<canvas></canvas><main></main><footer></footer></div>';
    $('#jBack').ariaLabel='Kembali';
    bind('Back',close);
  }
@@ -261,7 +271,7 @@ export function install(g,api=jetty){
  }
  // The float dunks and a "!" appears: strike (SENTAP) in time or the fish swims off.
  function bite(data){
-   phase='bite';sfx.fishing('bite');
+   phase='bite';sfx.fishing('bite');palDo('alert');
    // One long vibration: the fish has taken the bait, until SENTAP or the fish escapes.
    buzz(STRIKE_MS+250);
    const id=session,world=$('.jWorld');
@@ -376,7 +386,7 @@ export function install(g,api=jetty){
          if(!old)c.first=true;else if(c.id<24&&old.best>0&&c.weight>old.best)c.record=old.best}
        if(result.catch&&result.bonus>0)pendingNote='Combo ×'+result.combo+'! Bonus +'+result.bonus+' coin';
        else if(result.catch&&result.combo>=2)pendingNote='Combo ×'+result.combo+' · teruskan!';
-       if(result.catch)reveal(result.catch);else{sfx.fishing('miss');buzz(160);home('Ikan terlepas! Kekalkan pelampung dalam zon ikan supaya meter tidak kosong.')}});
+       if(result.catch)reveal(result.catch);else{sfx.fishing('miss');buzz(160);home('Ikan terlepas! Kekalkan pelampung dalam zon ikan supaya meter tidak kosong.');palDo('sad')}});
    }frame=requestAnimationFrame(tick);
  }
  function reveal(c,preview=false){
@@ -386,7 +396,7 @@ export function install(g,api=jetty){
    const sub=i<24?(preview?'Pratonton':kg(c.weight)):(preview?'Pratonton · ':'Eksklusif Jeti Rimba · ')+(i%2?'Pet':'Buah');
    d.innerHTML='<button class="jReveal" data-tier="'+t+'" style="--tone:'+colors[t]+'"><canvas></canvas><i class="jFlash"></i>'+
      '<div class="jCrown"><small class="jStars">'+'<i></i>'.repeat(t+1)+'</small><strong><span>'+tiers[t].toUpperCase()+'</span></strong>'+tag+'</div>'+
-     '<i class="jPedestal"></i>'+art(i)+'<img class="jCheer" src="'+poses[2]+'" alt="">'+
+     '<i class="jPedestal"></i>'+art(i)+'<img class="jCheer" src="'+poses[2]+'" alt="">'+(preview?'':palHtml('jPalCheer'))+
      '<div class="jName"><strong>'+names[i]+'</strong><span>'+sub+'</span></div></button>'+
      '<div class="jActs">'+(preview?'':'<button class="jShare" disabled>'+icon('gem')+'<span>Kongsi</span></button>')+'<button class="jGo" disabled><span class="jHint"></span></button></div>';
    animate(cinematic($('canvas'),t,colors[t]));

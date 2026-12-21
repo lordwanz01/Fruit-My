@@ -130,7 +130,7 @@ export async function openGarden(hud, publicId, back) {
     <h2>${icon('visit')} ${raw(c.username)}${c.self ? ' <span class="soon">YOU</span>' : ''}</h2>
     <div class="soc-head">${portrait(c)}<div class="grow">
       <div class="chips"><span class="chip">ID ${c.publicId}</span><span class="chip">Level ${c.level}</span>${c.online ? '<span class="chip on">Online</span>' : ''}${c.guest ? '<span class="chip">Guest</span>' : ''}</div>
-      <p class="lead">${pet ? `${esc(pet.name)}${pet.shiny ? ' ✦' : ''} is following this farmer.` : 'No pet equipped.'}</p></div>
+      <p class="lead">${pet ? `${pet.nick ? `${esc(pet.nick)} (${esc(pet.name)})` : esc(pet.name)}${pet.shiny ? ' ✦' : ''} is following this farmer.` : 'No pet equipped.'}</p></div>
       ${pet ? `<span class="soc-pet big">${petArt(pet)}</span>` : ''}</div>
     <div class="soc-badges" id="socBadges"></div>
     <div class="soc-aqua" id="socAqua"></div>

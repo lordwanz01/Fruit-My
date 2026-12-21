@@ -1131,3 +1131,70 @@ textarea.ad-input{resize:vertical;margin-bottom:6px}
 .away .awayRow strong{color:#ffdf7c;font-variant-numeric:tabular-nums}
 
 .petSell.armed{background:linear-gradient(#d9483b,#9e2219);color:#fff;border-color:#ffb3a8;box-shadow:0 0 12px #ff5a4a88}
+
+/* ---- Companion: rarity effects, tap, reactions, sleep ---- */
+.flat #pal .petArt:before{display:none}
+#pal{--fx:transparent}
+#pal[data-tier=uncommon]{--fx:#68fb80}
+#pal[data-tier=rare]{--fx:#3dcfff}
+#pal[data-tier=epic]{--fx:#d078ff}
+#pal[data-tier=legendary]{--fx:#ffcd43}
+#pal[data-tier=mythic]{--fx:#ff3a52}
+#pal[data-tier=secret]{--fx:#ffffff}
+#pal[data-shiny=true]{--fx:#ffffff}
+.palFx{position:absolute;left:-30%;right:-30%;top:-40%;bottom:-6%;z-index:-1;pointer-events:none}
+.palFx:before,.palFx:after{content:'';position:absolute;pointer-events:none}
+/* ground ring (Rare and up) */
+#pal:is([data-tier=rare],[data-tier=epic],[data-tier=legendary],[data-tier=mythic],[data-tier=secret]) .palFx:before{
+ left:26%;right:26%;bottom:0;height:16%;border-radius:50%;border:2px solid var(--fx);box-shadow:0 0 8px var(--fx),inset 0 0 8px var(--fx);opacity:.75}
+/* body glow (Epic and up) */
+#pal:is([data-tier=epic],[data-tier=legendary],[data-tier=mythic]) .palFx:after{
+ left:18%;right:18%;top:14%;bottom:6%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--fx) 55%,transparent),transparent);opacity:.8}
+/* Legendary: golden rays turning behind the pet */
+#pal[data-tier=legendary] .palFx:after{left:8%;right:8%;top:16%;bottom:-2%;background:repeating-conic-gradient(from 0deg,#ffe27acc 0 8deg,transparent 8deg 24deg);
+ -webkit-mask:radial-gradient(closest-side,#000 25%,transparent 100%);mask:radial-gradient(closest-side,#000 25%,transparent 100%);opacity:.9}
+/* Mythic: crimson vortex */
+#pal[data-tier=mythic] .palFx:after{background:conic-gradient(from 0deg,transparent,#ff2741aa,transparent 30%,#7a0010aa,transparent 55%,#ff5a6eaa,transparent 80%);
+ -webkit-mask:radial-gradient(closest-side,transparent 30%,#000 45%,transparent 100%);mask:radial-gradient(closest-side,transparent 30%,#000 45%,transparent 100%)}
+/* Secret: eclipse — black disc with a white corona */
+#pal[data-tier=secret] .palFx:after{left:19%;right:19%;top:12%;bottom:2%;border-radius:50%;
+ background:radial-gradient(closest-side,#05060f 62%,#fff 66%,#ffffff80 72%,#ffffff20 82%,transparent);opacity:.92}
+/* particles */
+.palFx i{position:absolute;bottom:12%;left:50%;width:7%;aspect-ratio:1;border-radius:50%;background:var(--fx);box-shadow:0 0 6px var(--fx);opacity:0}
+.palFx i:nth-child(1){left:28%}.palFx i:nth-child(2){left:66%}.palFx i:nth-child(3){left:46%}
+.palFx i:nth-child(4){left:36%}.palFx i:nth-child(5){left:58%}.palFx i:nth-child(6){left:74%}
+#pal:is([data-tier=legendary],[data-tier=secret],[data-shiny=true]) .palFx i{border-radius:0;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);width:9%}
+#pal[data-tier=mythic] .palFx i{width:4%;border-radius:2px;background:#ff6b7c}
+/* sparkle bursts, hearts, name tag, sleep */
+.palSpark{position:absolute;left:50%;top:45%;width:9%;aspect-ratio:1;background:var(--c);box-shadow:0 0 6px var(--c);pointer-events:none;z-index:3;
+ clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
+.palTag{position:absolute;left:50%;bottom:104%;translate:-50% 0;display:flex;align-items:center;gap:5px;white-space:nowrap;padding:3px 9px;border-radius:14px;
+ background:#052d37ee;border:1px solid #ffeca8;color:#fff;font-size:clamp(11px,1.6vh,14px);box-shadow:0 3px 8px #0006;pointer-events:auto;z-index:4;animation:palTag .25s ease-out}
+.palTag small{color:#ffdf7c;font-size:.85em}
+@keyframes palTag{from{opacity:0;transform:translateY(6px)}}
+.palZ{position:absolute;right:-6%;top:-14%;pointer-events:none;z-index:3}
+.palZ b{position:absolute;color:#e9f6ff;font-weight:800;text-shadow:0 0 3px #0a3a55,0 1px 3px #0008;opacity:0;font-size:clamp(11px,1.7vh,16px)}
+#pal.sleeping .hop{transform:translateY(8%) rotate(-8deg) scale(1,.94)}
+#pal.sleeping .palFx{opacity:.45}
+@media(prefers-reduced-motion:no-preference){
+ .palFx i{animation:palRise 2.6s ease-out infinite}
+ .palFx i:nth-child(2){animation-delay:-.9s}.palFx i:nth-child(3){animation-delay:-1.7s}
+ .palFx i:nth-child(4){animation-delay:-.4s}.palFx i:nth-child(5){animation-delay:-2.1s}.palFx i:nth-child(6){animation-delay:-1.3s}
+ #pal[data-tier=mythic] .palFx i{animation:palSpark 1.4s ease-out infinite}
+ #pal:is([data-tier=rare],[data-tier=epic],[data-tier=legendary],[data-tier=mythic],[data-tier=secret]) .palFx:before{animation:palRing 2.4s ease-in-out infinite}
+ #pal[data-tier=epic] .palFx:after{animation:palGlow 2.2s ease-in-out infinite}
+ #pal[data-tier=legendary] .palFx:after{animation:palSpin 9s linear infinite}
+ #pal[data-tier=mythic] .palFx:after{animation:palSpin 3.2s linear infinite,palFlicker 1.9s steps(1) infinite}
+ #pal[data-tier=secret] .palFx:after{animation:palGlow 3.6s ease-in-out infinite}
+ #pal.sleeping .hop{animation:palSnore 2.8s ease-in-out infinite}
+ .palZ b{animation:palZ 2.4s ease-out infinite}
+ .palZ b:nth-child(2){animation-delay:.8s}.palZ b:nth-child(3){animation-delay:1.6s}
+}
+@keyframes palRise{0%{transform:translateY(0) scale(.5);opacity:0}20%{opacity:1}100%{transform:translateY(-420%) scale(1);opacity:0}}
+@keyframes palSpark{0%{transform:translate(0,0) rotate(20deg) scale(.6);opacity:0}15%{opacity:1}100%{transform:translate(-80%,-360%) rotate(-30deg) scale(1);opacity:0}}
+@keyframes palRing{0%,100%{transform:scale(.92);opacity:.55}50%{transform:scale(1.08);opacity:.95}}
+@keyframes palGlow{0%,100%{transform:scale(.94);opacity:.6}50%{transform:scale(1.06);opacity:1}}
+@keyframes palSpin{to{transform:rotate(1turn)}}
+@keyframes palFlicker{0%,62%,70%,100%{opacity:.85}64%,68%{opacity:.25}66%{opacity:1}}
+@keyframes palSnore{0%,100%{transform:translateY(8%) rotate(-8deg) scale(1,.94)}50%{transform:translateY(8%) rotate(-8deg) scale(1.03,.9)}}
+@keyframes palZ{0%{transform:translate(0,0) scale(.6);opacity:0}25%{opacity:1}100%{transform:translate(120%,-220%) scale(1.15);opacity:0}}

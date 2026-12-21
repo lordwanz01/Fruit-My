@@ -307,6 +307,18 @@ export const sfx = {
   plant() { if (prefs.sfx) { tone(N(67), { dur: 0.12, vol: 0.18, slide: 0.7 }); noise({ t: 0.02, dur: 0.15, vol: 0.06, from: 900, to: 400 }); tone(N(79), { t: 0.12, dur: 0.25, vol: 0.14, type: 'triangle' }); } },
   mature() { if (prefs.sfx) [84, 88, 91].forEach((m, i) => tone(N(m), { t: i * 0.06, dur: 0.3, vol: 0.09, type: 'triangle' })); },
   pop() { if (prefs.sfx) tone(N(76), { dur: 0.12, vol: 0.14, slide: 1.6, type: 'triangle' }); },
+  // Tap on the companion: a short chirp, brighter for rarer pets.
+  petTap(level = 0) {
+    if (!prefs.sfx || hidden) return;
+    const lift = Math.min(6, level);
+    [79, 83, 86].forEach((m, i) => tone(N(m + lift), { t: i * 0.06, dur: 0.12, type: 'triangle', vol: 0.11, slide: 1.25 }));
+    if (level >= 4) bell(N(91 + lift), { t: 0.2, dur: 0.6, vol: 0.07 });
+  },
+  // Companion cheers (rare roll, Collect All).
+  petCheer() {
+    if (!prefs.sfx || hidden) return;
+    [81, 86, 90].forEach((m, i) => tone(N(m), { t: i * 0.07, dur: 0.1, type: 'triangle', vol: 0.08, slide: 1.3 }));
+  },
   error() { if (prefs.sfx) tone(180, { dur: 0.18, type: 'square', vol: 0.1 }); },
 };
 
