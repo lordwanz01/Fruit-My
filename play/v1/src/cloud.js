@@ -4,10 +4,14 @@ import {TEST_SCENARIOS} from './dev/testData.js';
 export class GardenError extends Error {
  constructor(message,retry=false){super(message);this.retry=retry}
 }
-import {guestAction as api} from './guest.js';
+import {guestAction} from './guest.js';
+// Local guest playtest by default. Online mode swaps in the server API, which
+// speaks the same {type, revision} -> {now, revision, state} protocol.
+let api=guestAction,online=false;
+export function useBackend(fn){api=fn;online=true}
 async function loadGarden(){
  try{return await api({type:'load'})}
- catch{throw new GardenError('Allow site storage to play. Your garden is saved only in this browser.')}
+ catch(e){throw new GardenError(online?(e?.message||'Could not reach the FRUIT MY server.'):'Allow site storage to play. Your garden is saved only in this browser.')}
 }
 export async function connect(g,progress){
  function apply(data){
@@ -16,8 +20,8 @@ export async function connect(g,progress){
   s.seeds=new Map(s.seeds.map(e=>[e.key,e]));
   s.pals=s.pals.map(p=>({...PETS.find(d=>d.id===p.id),...p}));
   s.pet=s.pals[s.equipped]||null;
-  s.character=g.state?.character||structuredClone(TEST_SCENARIOS.demo.character);
-  if(s.colors)Object.assign(s.character.colors,s.colors);
+  const base=g.state?.character||structuredClone(TEST_SCENARIOS.demo.character);
+  s.character={...base,colors:{...base.colors,...s.character?.colors,...s.colors},gender:s.character?.gender||s.gender||base.gender};
   const changed=g.state?.equipped!==s.equipped;
   g.state=s;
   if(g.hud){
@@ -36,7 +40,7 @@ export async function connect(g,progress){
    apply(await loadGarden());
    needsSync=false;
    g.hud.refreshSeeds();
-   g.hud.toast('Local save reloaded. Check your inventory and coins.');
+   g.hud.toast(online?'Garden reloaded from the server.':'Local save reloaded. Check your inventory and coins.');
   }catch(e){
    document.getElementById('pTag').textContent='Not synced';
    g.hud.toast(e.message,4500);
@@ -67,7 +71,7 @@ export async function connect(g,progress){
     }
     return d;
    }catch{
-    await sync();g.hud.toast('Could not save. Check browser storage.');
+    await sync();g.hud.toast(online?'Could not reach the server. Your garden was reloaded.':'Could not save. Check browser storage.');
     return null;
    }
   };

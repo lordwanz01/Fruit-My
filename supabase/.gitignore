@@ -1,0 +1,12 @@
+# Supabase
+.branches
+.temp
+
+# dotenvx
+.env.keys
+.env.local
+.env.*.local
+
+# e2e test output
+tests/e2e/mock.log
+tests/e2e/*.png

@@ -1,0 +1,235 @@
+# FRUIT MY · Phase 2A — Akaun, Supabase & Simpanan Awan
+
+Cawangan: `backend-phase-2` · Status: **menunggu ujian & kelulusan pemilik**.
+Jangan gabung ke `main` dan jangan mula Phase 2B sebelum diluluskan.
+
+---
+
+## 1. Ringkasan
+
+| Perkara | Status |
+|---|---|
+| Skema pangkalan data (pemain, benih, plot, pet, sejarah syiling, tutorial, entitlement) | ✅ siap, diuji |
+| Row Level Security + tiada tulis terus dari pelayar | ✅ siap, diuji |
+| Fungsi server bertauliah (`game_load`, `game_action`, `complete_tutorial_step`, `heartbeat`) | ✅ siap, diuji |
+| Main sebagai Guest (Supabase anonymous sign-in) | ✅ siap, diuji (mock) |
+| Log masuk Google, pautan Guest → Google, log keluar | ✅ siap, diuji (mock) |
+| Simpanan awan automatik + progres merentas peranti | ✅ siap untuk profil/nama/watak/garden permulaan |
+| Perlindungan permintaan berganda, konflik simpanan, permintaan serentak, had kadar | ✅ siap, diuji |
+| Tutorial asas 6 langkah (+10 syiling sekali sahaja pada langkah akhir, disahkan server) | ✅ siap, diuji |
+| RNG / ekonomi / tanam / kutip / pet di server | ⏳ **Phase 2B** — server menolak tindakan ini buat masa ini |
+
+`/play/` **kekal sebagai playtest Guest tempatan yang sama** (localStorage). Mod dalam talian
+hanya aktif dengan `/play/?online=1` **dan** selepas `play/v1/src/online/config.js` diisi.
+
+---
+
+## 2. Audit: perbezaan spesifikasi vs kod sedia ada
+
+Nilai gameplay dalam `gameConfig.js` **sepadan** dengan spesifikasi (odds buah, mutasi, pertumbuhan,
+pendapatan, harga plot, harga jual benih, odds pet, 14 pet & kebolehan, shiny 0.05%, permulaan
+0 syiling + 1 Pisang Normal + 4 plot). 48 ID buah dan rarity disalin 1:1 ke `cfg_fruits`
+(diuji: 10/12/10/6/4/4/2). Perbezaan / perkara yang perlu keputusan anda:
+
+1. **Formula level** `level = 1 + floor(rolls / 50)` wujud dalam kod tetapi tiada dalam spesifikasi.
+   ➜ **Diputuskan:** level L → L+1 perlu **50 × L roll** (level 10 ≈ 2,250 roll, level 30 ≈ 21,750).
+   Server: `private.level_for_rolls`; klien: `levelForRolls` dalam `gameConfig.js`.
+2. **Stack penuh (999)**: roll tetap kena cooldown, benih **tidak** diberi, roll tidak dikira, Auto Roll
+   berhenti. Nama tetapan `autoSellOverflowOnly: true` mengelirukan — tiada jualan automatik berlaku.
+   Dikekalkan seperti diminta sehingga polisi overflow diluluskan.
+3. **Warna watak tidak disimpan** dalam playtest (UI tukar warna tetapi tidak memanggil `act('color')`),
+   dan **jantina** sentiasa lelaki dari data ujian. ➜ Dibaiki: warna & jantina kini disimpan
+   (tempatan dan dalam talian). Dalam mod ilustrasi, warna belum dilukis pada seni (seni webp tetap).
+4. **Nama pemain** lalai `Fruit Farmer` (tidak unik) dan membenarkan huruf Unicode.
+   ➜ Dalam talian: nama unik (tidak peka huruf besar/kecil), lalai `Farmer<ID>`, **ASCII sahaja**
+   (huruf, nombor, ruang, `_`, `-`, 3–16), nama terpelihara (admin, moderator, fruitmy, system,
+   official, owner, `Farmer<nombor>`) ditolak.
+   ➜ **Diputuskan:** tukar nama pertama percuma, kemudian **sekali setiap 7 hari**; penapis kata kesat
+   Melayu + Inggeris di server (`private.blocked_words`, termasuk 0/1/3/4/5 sebagai huruf). Kata pendek
+   seperti "sial" hanya ditolak sebagai perkataan penuh, jadi "Sosial", "Grape" tetap dibenarkan.
+5. **ID pemain awam** tiada. ➜ `player_profiles.public_id` (nombor, mula 100001) untuk carian masa depan.
+6. **Masa** dalam playtest datang dari jam peranti (boleh ditipu). ➜ Dalam talian semua masa dari server.
+7. **`guest.js` menyalin semula** `gameConfig.js`, katalog dan `localSim.js` dalam satu fail. Risiko
+   nilai tidak selaras. Server kini menjadi sumber utama (`cfg_*`).
+8. **Harga jual pet** (`PET_SELL`) ada dalam config tetapi tidak digunakan — kekal tidak aktif.
+9. **Kebolehan pet `growth`** mengira semula baki masa tumbuh apabila pet ditukar (bukan hanya tanaman baharu).
+   Perlu disahkan untuk Phase 2B.
+10. **Had pet 999** ("Nursery full") — tiada dalam spesifikasi.
+11. **`index.html` akar** (tidak diubah) menyambung ke projek Supabase **production**
+    `akztvnuxlwgbcbqqdmyz` (jadual `fruits`), dan butang login masih ada `alert('LOGIN BUTTON BERFUNGSI')`.
+    Kunci di situ ialah *publishable key* (selamat untuk pelayar). Saya **tidak** menyentuh projek itu;
+    sesi ini juga tidak dibenarkan mencapainya, jadi struktur production belum diperiksa.
+
+---
+
+## 3. Seni bina
+
+```
+Pelayar (GitHub Pages /play/)            Supabase (projek "Fruit My")
+──────────────────────────────           ─────────────────────────────────────────
+main.js ── ?online=1 ──► online/backend.js ─► Auth: anonymous / Google / linkIdentity
+cloud.js ◄─ protokol sama ─┘     │
+  {type, revision} ──────────────┴──► RPC public.game_action / game_load  (SECURITY DEFINER)
+  ◄── {now, revision, state}              │  kunci baris pemain (FOR UPDATE)
+                                          │  semak revision, request id, had kadar
+                                          ▼
+                       public.* (RLS: baca baris sendiri sahaja, TIADA tulis)
+                       private.* (tidak didedahkan API: admins, action_requests, rate_limits)
+```
+
+Klien tidak pernah menghantar syiling, rarity atau inventori. Ia hanya menghantar **niat**
+(`name`, `color`, `gender`, … dan dalam 2B `roll`, `plant`, …). Server membaca pemain dari JWT,
+mengesahkan, menulis dalam satu transaksi dan memulangkan keadaan penuh.
+
+---
+
+## 4. Fail yang diubah / ditambah
+
+**Ditambah**
+- `supabase/migrations/20261221000000_phase2a_accounts.sql` — skema, RLS, fungsi.
+- `supabase/migrations/20261222000000_phase2a_decisions.sql` — keputusan pemilik: lengkung level, peraturan nama + penapis, ganjaran tutorial, buang import simpanan lama.
+- `supabase/config.jsonc` — konfigurasi Supabase CLI untuk projek dev (anonymous + manual linking ON, Google OFF sehingga diisi).
+- `supabase/tests/supabase_stub.sql` — stub `auth` untuk ujian di PostgreSQL biasa (**ujian sahaja**).
+- `supabase/tests/phase2a_test.sql`, `run_local.sh` — 67 ujian pangkalan data.
+- `supabase/tests/concurrency_test.sh` — ujian permintaan serentak.
+- `supabase/tests/e2e/` — ujian pelayar (Playwright) + `mock.js` (pengganti Auth/PostgREST, **ujian sahaja**).
+- `play/v1/src/online/config.js` — URL + *publishable key* projek "Fruit My" (hanya aktif dengan `?online=1`).
+- `play/v1/src/online/backend.js` — log masuk, pautan Google, log keluar, panggilan RPC dengan cuba semula selamat.
+- `play/v1/src/ui/tutorial.js` — tutorial 6 langkah.
+- `play/v1/vendor/supabase-js-2.120.1.umd.js` (+ LICENSE MIT) — dimuat **hanya** dalam mod dalam talian.
+- `docs/phase2a/README.md` — dokumen ini.
+
+**Diubah (minimum)**
+- `play/v1/src/cloud.js` — boleh tukar backend; mesej ralat ikut mod; watak (jantina/warna) dari simpanan.
+- `play/v1/src/main.js` — mod dalam talian pilihan, skrin "Play as Guest / Sign in with Google", tutorial.
+- `play/v1/src/ui/hud.js` — label akaun, bahagian Akaun dalam profil, simpan warna & jantina.
+- `play/v1/src/guest.js` — tindakan `gender` dan `tutorialReward` tempatan, lengkung level baharu.
+- `play/v1/src/config/gameConfig.js` — `levelForRolls` / `rollsForLevel`.
+- `play/v1/src/illustrated.js` — teks chat sistem ikut mod (1 baris).
+- `play/v1/style.css` — gaya kecil untuk tutorial, butang akaun, cip jantina (ditambah di hujung).
+
+Tidak disentuh: `index.html` akar, `/v1/`, `/fruitmy/`, `/prototype/`, seni, animasi, bunyi.
+
+---
+
+## 5. Pangkalan data
+
+**Konfigurasi (baca sahaja, awam):** `cfg_rarities`, `cfg_mutations`, `cfg_fruits` (48),
+`cfg_eggs` (harga 10 = *playtest*, `price_is_final=false`), `cfg_pets` (14), `cfg_plots`,
+`cfg_game`, `cfg_tutorial_steps` (10 syiling pada langkah terakhir sahaja).
+
+**Pemain (baca baris sendiri sahaja):**
+`player_profiles` (ID awam, nama unik, watak, `is_test`, `last_online_at`), `player_state` (revision,
+syiling, rolls, level, cooldown roll, pet dipakai), `player_seeds` (0–999 setiap buah+mutasi, lock),
+`player_plots` (9 baris, medan pendapatan pecahan untuk 2B), `player_pets`, `coin_transactions`
+(setiap perubahan syiling + baki selepas), `player_tutorial`, `entitlements` (Fast Roll, kosong).
+
+**Peribadi (tidak didedahkan API):** `private.admins`, `private.action_requests`
+(id permintaan → jawapan, 1 hari), `private.rate_limits`, `private.blocked_words`.
+
+---
+
+## 6. Polisi keselamatan
+
+- RLS aktif pada setiap jadual. Polisi `owner can read`: `user_id = auth.uid()`. **Tiada** polisi
+  INSERT/UPDATE/DELETE; semua geran tulis lalai Supabase **ditarik balik** untuk `anon` dan `authenticated`.
+- Semua tulis melalui fungsi `SECURITY DEFINER` dengan `search_path = ''`. `EXECUTE` hanya untuk
+  `authenticated` (Guest anonymous juga `authenticated`, tetapi `guest=true` dalam keadaan).
+- Fungsi dalaman (`private.add_coins`, `ensure_player`, …) tidak boleh dipanggil dari pelayar.
+- **Permintaan berganda:** setiap tindakan membawa UUID; ulang dengan UUID sama → jawapan pertama, tiada kesan.
+- **Serentak:** baris `player_state` dikunci `FOR UPDATE`; permintaan kedua menunggu.
+- **Konflik simpanan:** `revision` mesti sepadan; jika tidak → `conflict` + keadaan terkini.
+- **Had kadar:** 40 tindakan / 10 s, 30 muat / min, 30 tutorial / min; tukar nama sekali / 7 hari (yang pertama percuma).
+- **Masa server** (`now()`) untuk semua cap masa; klien hanya menerima `now` untuk paparan.
+- **Syiling** hanya berubah melalui `private.add_coins`, yang menulis `coin_transactions` dalam transaksi yang sama dan menolak baki negatif.
+- Admin: `private.admins` + `private.is_admin()` (semakan server, belum digunakan). Tiada kunci rahsia di klien.
+
+---
+
+## 7. Strategi migrasi simpanan pelayar lama (localStorage) — **diputuskan**
+
+Simpanan lama **tidak diimport langsung** ke ekonomi dalam talian, kerana sesiapa boleh mengubahnya
+melalui DevTools. Fungsi `submit_legacy_snapshot` dan jadual `legacy_snapshots` telah dibuang.
+Playtest tempatan `/play/` dan simpanannya kekal tidak berubah dan berasingan. Semua pemain dalam
+talian bermula dengan akaun permulaan yang sama. Jika mahu menghargai playtester: lencana kosmetik
+"Playtester" diberi manual oleh admin pada Phase 4 (bukan syiling atau item).
+
+---
+
+## 8. Persediaan (dipasang dalam projek sedia ada "Fruit My")
+
+Atas permintaan pemilik (21/12/2026), Phase 2A dipasang terus dalam projek `akztvnuxlwgbcbqqdmyz`
+melalui Supabase MCP. **Sudah dibuat:**
+- Kedua-dua migrasi dijalankan (`phase2a_accounts`, `phase2a_decisions`) dan disahkan pada projek itu.
+- Jadual lama (`profiles`, `fruits`, `inventory`, `roll_history`, `game_settings`, `rarities`,
+  `mutations`) dan 4 akaun Google sedia ada **tidak disentuh**. Jadual profil Phase 2 dinamakan
+  `player_profiles` supaya tidak bertembung dengan `profiles` lama.
+- Nota: trigger lama `on_auth_user_created → handle_new_user()` masih mencipta satu baris dalam
+  `profiles` lama untuk setiap pengguna baharu (termasuk Guest). Ini tidak menjejaskan Phase 2.
+- `play/v1/src/online/config.js` diisi dengan URL dan publishable key (selamat untuk pelayar).
+
+**Masih perlu dibuat oleh pemilik di Dashboard** (tidak boleh melalui MCP):
+1. **Authentication → Sign In / Providers**: hidupkan **Allow anonymous sign-ins** dan
+   **Allow manual linking**. Disyorkan: CAPTCHA (Cloudflare Turnstile).
+2. **Authentication → URL Configuration → Redirect URLs**: *tambah* (jangan buang yang lama)
+   `https://lordwanz01.github.io/Fruit-My/play/?online=1` dan `http://localhost:8080/play/?online=1`.
+3. Google sudah dikonfigurasi dalam projek ini.
+
+Untuk projek baharu (pilihan): jalankan kedua-dua fail migrasi mengikut urutan di SQL Editor,
+hidupkan tetapan di atas, sediakan Google, dan tukar `config.js`.
+
+Buka: `http://localhost:8080/play/?online=1` (`python3 -m http.server 8080` dari akar repo).
+Selepas digabung kelak: `https://lordwanz01.github.io/Fruit-My/play/?online=1`.
+
+Senarai semak ujian untuk anda: Play as Guest → tukar nama → tukar jantina → muat semula (kekal) →
+Profile → Link Google account → masih garden yang sama → buka di telefon lain → Sign in with Google →
+garden yang sama → Log out.
+
+---
+
+## 9. Keputusan ujian (dijalankan dalam sesi ini)
+
+- **Pangkalan data** (PostgreSQL 16 + stub auth): **67/67 lulus** — `supabase/tests/run_local.sh`.
+  Termasuk: odds = 100%, 48 buah, akaun permulaan tepat, tiada tulis terus (UPDATE syiling, INSERT
+  benih/pet/ledger, DELETE profil, fungsi `private` → semua ditolak), RLS antara pemain, nama unik,
+  ID permintaan berganda, konflik revision, tindakan gameplay ditolak, tutorial sekali sahaja +
+  ledger, pautan Google kekalkan garden, had kadar, tukar nama 7 hari, penapis kata (termasuk tiada
+  salah tolak "Grape"/"Sosial"/"Dickson"), lengkung level tepat di setiap sempadan hingga level 5000,
+  ganjaran tutorial 10 hanya pada langkah terakhir, tiada laluan import simpanan lama.
+- **Serentak**: **3/3 lulus** — 4 muat pertama serentak = 1 akaun; 2 peranti pada revision sama =
+  satu berjaya, satu konflik; UUID sama dihantar 3× serentak = sekali sahaja.
+- **Pelayar (Playwright, Android viewport)**: mod tempatan tanpa ralat & tanpa permintaan luar;
+  tutorial penuh 6 langkah dengan ganjaran +10 sekali sahaja (cubaan kedua ditolak); simpanan lama (12 roll, 345 syiling) dimuat tanpa tutorial;
+  mod dalam talian: Guest, nama & jantina kekal selepas muat semula, tindakan palsu dari konsol
+  ditolak, pautan Google (garden sama), peranti kedua (garden sama), konflik pautan Google
+  (mesej jelas), log keluar.
+- **Had ujian:** Docker tidak dapat menarik imej Supabase dalam persekitaran ini, jadi Auth/PostgREST
+  diuji dengan `mock.js`. Fungsi & RLS sebenar diuji dalam PostgreSQL. Ujian akhir pada projek
+  Supabase dev sebenar (Google OAuth sebenar) **perlu dijalankan oleh anda** (langkah 8).
+
+---
+
+## 10. Konfigurasi luaran yang masih diperlukan
+
+- Projek Supabase **dev** + migrasi.
+- Anonymous sign-ins ON, Manual linking ON, (disyorkan) CAPTCHA.
+- Google OAuth client + redirect URL.
+- `config.js` diisi dengan URL + publishable key dev.
+- (Keputusan level, nama, ganjaran tutorial dan simpanan lama sudah dibuat — lihat bahagian 2 dan 7.)
+
+## 11. Phase 2B (belum dimulakan)
+
+Port `roll`, `plant`, `removePlant`, `collect`, `sell`, `lock`, `unlock`, `hatch`, `equip` ke
+`game_action` (RNG `gen_random_bytes`, ledger syiling, kiraan pendapatan pecahan dalam milli-syiling,
+had 8 jam, cooldown server), kemudian hidupkan tutorial dalam talian sepenuhnya.
+
+---
+
+## 10. Pengerasan objek lama (21/12/2026, diluluskan pemilik)
+
+Migrasi `20261223000000_harden_legacy_objects.sql` (sudah dijalankan pada projek "Fruit My"):
+- TRUNCATE / REFERENCES / TRIGGER dibuang daripada `anon` dan `authenticated` pada jadual lama
+  (`profiles`, `fruits`, `rarities`, `mutations`, `inventory`, `roll_history`, `game_settings`).
+- EXECUTE dibuang daripada `handle_new_user()` dan `rls_auto_enable()` (trigger masih berjalan
+  seperti biasa; disahkan).
+- Tiada data diubah.

@@ -170,6 +170,20 @@ const FRUIT_LUCK_TARGETS = ['epic', 'legendary', 'mythic', 'secret'];
 const MUTATION_LUCK_TARGETS = ['diamond', 'toxic', 'galaxy', 'void'];
 
 /** Shiny hatch odds in PERCENT. Cosmetic only. */
+
+// ---------------------------------------------------------------- player level
+/** Level L -> L+1 needs LEVEL_STEP_ROLLS x L rolls (total for level L = 25 x L x (L-1)). */
+const LEVEL_STEP_ROLLS = 50;
+const rollsForLevel = (l) => LEVEL_STEP_ROLLS / 2 * l * (l - 1);
+function levelForRolls(rolls) {
+  let l = Math.max(1, Math.floor((1 + Math.sqrt(1 + 8 * Math.max(0, rolls) / LEVEL_STEP_ROLLS)) / 2));
+  while (rollsForLevel(l + 1) <= rolls) l++;
+  while (l > 1 && rollsForLevel(l) > rolls) l--;
+  return l;
+}
+
+const TUTORIAL_REWARD = 10; // last tutorial step, once per save (same as the server)
+
 const SHINY = { normal: 100 - PET_RARITY_ODDS.secret, shiny: PET_RARITY_ODDS.secret };
 const PET_SELL = {
   common: 50, uncommon: 100, rare: 250, epic: 500, legendary: 1_000, mythic: 2_500, secret: 5_000,
@@ -316,6 +330,8 @@ function act(s,a,now){
  const e=s.seeds.find(x=>x.key===a.key),p=s.plots.find(x=>x.plot===a.plot);
  switch(a.type){
  case 'color':check(['hair','eyes','skin','main','secondary','shoes','backpack'].includes(a.part)&&typeof a.value==='string'&&/^#[a-f0-9]{6}$/i.test(a.value));s.colors??={};s.colors[a.part]=a.value;break;
+ case 'tutorialReward':check(!s.tutorialPaid,'Tutorial reward already collected.');s.tutorialPaid=true;s.coins+=TUTORIAL_REWARD;return {gain:TUTORIAL_REWARD};
+ case 'gender':check(a.value==='male'||a.value==='female');s.gender=a.value;break;
  case 'name':{
   check(typeof a.name==='string'&&/^[\p{L}\p{N} _-]{3,16}$/u.test(a.name.trim()),'Use 3–16 letters, numbers, spaces, _ or -.');
   s.player.username=a.name.trim();break;
@@ -327,7 +343,7 @@ function act(s,a,now){
   if(!item)s.seeds.push(item=stack(r.fruit,r.mutation,0,now));
   s.nextRoll=now+ROLL.cooldownMs;
   if(item.count>=SEED_INVENTORY.maxStack)return {full:true};
-  item.at=now;r.count=++item.count;s.rolls++;s.player.level=1+Math.floor(s.rolls/50);
+  item.at=now;r.count=++item.count;s.rolls++;s.player.level=levelForRolls(s.rolls);
   return {roll:r};
  }
  case 'plant':
@@ -388,6 +404,7 @@ export async function guestAction(a){
   const now=Date.now();
   const result=()=>({now,revision:save.revision,state:save.state});
   if(a.type==='load'){
+   save.state.player.level=levelForRolls(save.state.rolls); // level curve may have changed
    if(!raw)localStorage.setItem(guestKey,JSON.stringify(save));
    return result();
   }

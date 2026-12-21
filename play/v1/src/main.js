@@ -1,5 +1,7 @@
 import {bindSounds} from './audio/touch.js';
-import {connect,GardenError} from './cloud.js';
+import {connect,GardenError,useBackend} from './cloud.js';
+import {onlineWanted} from './online/config.js';
+import {tutorial} from './ui/tutorial.js';
 import {illustrated} from './illustrated.js';
 import {injectIconSprite} from './ui/icons.js';
 import {plotStatus} from './dev/localSim.js';
@@ -11,11 +13,21 @@ class Game {
   async init() {
     injectIconSprite();
     bindSounds();
+    if(onlineWanted()){
+      // Opt-in online preview (/play/?online=1). Lazy-loaded so the local playtest stays light.
+      const {startOnline}=await import('./online/backend.js');
+      document.querySelector('#loading .tagline').textContent='Online preview';
+      const o=await startOnline(chooseAccount,t=>loadBar(.01,t));
+      useBackend(o.api);this.online=true;this.account=o.account;this.authNotice=o.notice;
+      document.getElementById('testflag').innerHTML='<b>FRUIT MY</b> Online preview';
+    }
     await connect(this,n=>loadBar(.01+n*.015,n?'Reconnecting… '+n+'/2':'Loading your saved garden…'));
     loadBar(0.05);
     try { await Promise.race([document.fonts.load('600 40px Fredoka'),new Promise(r=>setTimeout(r,2000))]); } catch { /* fallback font is fine */ }
 
     illustrated(this);
+    tutorial(this);
+    if(this.authNotice)this.hud.toast(this.authNotice,6000);
   }
   loadScenario() {
     this.scenarioKey='account';
@@ -25,6 +37,22 @@ class Game {
   statusOf(d){return d.unlocked?plotStatus(d,Date.now()+this.clock):{state:'locked'}}
   emote() { this._em = ((this._em ?? -1) + 1) % EMOTES.length; this.character.emote(EMOTES[this._em]); }
 
+}
+
+// First visit in online mode: Play as Guest or Sign in with Google, on the loading screen.
+function chooseAccount(notice){
+  return new Promise(resolve=>{
+    const box=document.createElement('div');
+    box.className='ld-account';
+    box.innerHTML=(notice?'<p class="ld-note"></p>':'')+
+      '<button class="pbtn gold" data-c="guest">Play as Guest</button>'+
+      '<button class="pbtn alt" data-c="google">Sign in with Google</button>'+
+      '<p class="ld-note">Guest progress is saved online for this browser. Link Google later to keep it on every device.</p>';
+    if(notice)box.firstChild.textContent=notice;
+    document.getElementById('loadText').textContent='Choose how to play';
+    document.getElementById('loadText').after(box);
+    box.querySelectorAll('button').forEach(b=>b.onclick=()=>{box.remove();resolve(b.dataset.c)});
+  });
 }
 
 new Game().init().catch((e) => {
