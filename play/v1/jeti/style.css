@@ -188,3 +188,45 @@
 /* A fish surge shakes the meter. */
 .jetty .jMeter.jJolt{animation:jJolt .5s ease-out}
 @keyframes jJolt{0%,100%{translate:0 0}15%{translate:-2.2cqw 0}30%{translate:2cqw 0}45%{translate:-1.4cqw 0}60%{translate:1cqw 0}80%{translate:-.4cqw 0}}
+/* ---- Fight meter, premium and readable (owner request) ----
+   Deep-water track; the glowing zone with a fish in it is where the fish is;
+   the red-and-white float is yours. Two labelled gauges: catch and line. */
+.jetty .jMeter{padding:1.8cqw 3.4cqw 1.4cqw;background:radial-gradient(120% 90% at 50% 0,#14606f,#062a3a 60%,#031722);border:2px solid #f8cc68;box-shadow:0 0 0 1px #6b4a16,0 5px 12px #0b0805c4,inset 0 2px 3px #fff5,inset 0 -6px 12px #0006}
+.jetty .jMeter .jCaption{align-items:center;font-size:3.6cqw}
+.jetty .jMeter .jCaption b{font-size:3.4cqw;letter-spacing:.08em;padding:.25cqh 2.2cqw;border-radius:99px;color:#1b1203;background:var(--tone);box-shadow:0 0 8px var(--tone),inset 0 1px 2px #fff9}
+.jetty .jMeter .jCaption span{font-weight:800;color:#fff3c8;text-shadow:0 1px 2px #000}
+.jetty .jMeter .jBar{height:4.4cqh;margin:1.1cqh 0 1cqh;border-radius:99px;border:2px solid #ffd98a;overflow:visible;
+  background:linear-gradient(#0a3b4c,#05222f);box-shadow:inset 0 3px 7px #000c,0 0 0 2px #5a3c10}
+.jetty .jMeter .jBar:after{border-radius:99px;background:linear-gradient(#fff2,transparent 40%),repeating-linear-gradient(90deg,#9fe8ff22 0 1px,transparent 1px 10%)}
+.jetty .jMeter .jBar i{top:0;height:100%;border-radius:99px;display:flex;align-items:center;justify-content:center;overflow:hidden;
+  background:linear-gradient(#b9ffcf,#2fe08f 45%,#08a35e);border:2px solid #e7fff0;box-shadow:0 0 10px #59ffb0,inset 0 2px 4px #fffb;transition:background .2s,box-shadow .2s}
+.jetty .jMeter .jBar i img{height:88%;filter:drop-shadow(0 1px 1px #0008);opacity:.95}
+.jetty .jMeter .jBar.safe i{box-shadow:0 0 18px #7dffc4,0 0 4px #fff,inset 0 2px 4px #fffb}
+.jetty .jMeter .jBar.surge i{background:linear-gradient(#ffd0a0,#ff7a2f 50%,#d93a1a);border-color:#ffe2c4;box-shadow:0 0 16px #ff6a2a;animation:jHot .12s infinite alternate}
+.jetty .jMeter .jBar b{width:3.6cqw;height:165%;translate:-50% -20%;border-radius:99px;border:2px solid #fff0b8;
+  background:linear-gradient(#ff5a4e 0 46%,#2b1406 46% 54%,#fffaf0 54%);box-shadow:0 2px 4px #000a,0 0 0 1px #6b3d12}
+.jetty .jMeter .jBar.safe b{box-shadow:0 0 10px #fff,0 0 0 1px #6b3d12}
+.jArrow{position:absolute;top:50%;translate:0 -50%;font:900 5cqw/1 system-ui,sans-serif;color:#ffcf5a;text-shadow:0 0 6px #ff8a00,0 1px 2px #000;opacity:0;pointer-events:none;text-decoration:none}
+.jArrow.right{right:-1.5cqw;opacity:1;animation:jPoint .25s infinite alternate}
+.jArrow.left{left:-1.5cqw;opacity:1;animation:jPoint .25s infinite alternate}
+.jArrow.right:before{content:'\00BB'}
+.jArrow.left:before{content:'\00AB'}
+@keyframes jPoint{to{scale:1.3}}
+.jetty .jMeter .jRow{display:grid;grid-template-columns:14cqw 1fr 15cqw;align-items:center;gap:2cqw;margin:.45cqh 0}
+.jetty .jMeter .jRow label{font-size:3.1cqw;font-weight:800;color:#ffe3a1;text-align:left}
+.jetty .jMeter .jRow output{font-size:3.1cqw;font-weight:800;text-align:right;font-variant-numeric:tabular-nums;color:#c9ffe0}
+.jetty .jMeter .jScore,.jetty .jMeter .jTense{height:1.35cqh;margin:0;border-radius:99px;background:#0009;box-shadow:inset 0 1px 3px #000,0 0 0 1px #ffffff22;overflow:hidden}
+.jetty .jMeter .jScore em{background:linear-gradient(90deg,#1ccfc4,#9dff8a,#fff7b0)}
+.jetty .jMeter .jTense em{background:linear-gradient(90deg,#5fe39a,#ffd166 55%,#ff4b3e)}
+.jetty .jMeter .jRisk[data-r="1"]{color:#ffd166}
+.jetty .jMeter .jRisk[data-r="2"]{color:#ff6b5e;animation:jHot .18s infinite alternate}
+.jetty .jMeter small{font-size:3cqw;color:#d9f4f2}
+/* Owner practice banner */
+.jTrain{position:absolute;left:50%;top:11%;translate:-50%;z-index:3;padding:.6cqh 3.5cqw;border-radius:99px;font:800 3.3cqw system-ui,sans-serif;letter-spacing:.05em;color:#2a1a00;background:linear-gradient(#ffe9a6,#f3b73a);border:2px solid #fff3c4;box-shadow:0 3px 8px #0008}
+.jPick{display:grid;gap:1.4cqh;margin:2cqh auto;width:80%}
+.jPick button{min-height:7cqh;font-size:5.2cqw;font-weight:900;border-radius:4cqw;color:#1b1203;background:var(--tone);border:3px solid #fff3c4;box-shadow:0 3px 0 #0006,0 0 14px var(--tone)}
+.jetty footer .jMeter .jRow output{all:unset;font:800 3.1cqw system-ui,sans-serif;text-align:right;font-variant-numeric:tabular-nums;color:#c9ffe0;white-space:nowrap}
+.jetty footer .jMeter .jRow output.jRisk[data-r="1"]{color:#ffd166}
+.jetty footer .jMeter .jRow output.jRisk[data-r="2"]{color:#ff6b5e;animation:jHot .18s infinite alternate}
+.jetty .jPick button{text-shadow:0 1px 0 #fff8}
+.jTrain{top:12.5%}
