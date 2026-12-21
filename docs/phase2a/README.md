@@ -297,3 +297,9 @@ Untuk menambah atau membuang admin, jalankan di SQL Editor:
 `insert into private.admins (user_id) select user_id from public.player_profiles where public_id = <ID>;`
 
 Ujian: `tests/phase3_test.sql` (dalam `run_local.sh`), ujian serentak 5–6, dan ujian browser (chat, lawat, suka, kawan).
+
+## 15. Label Bahasa Malaysia, Rakan, pengumuman Epic+ (2026-12-21, diminta pemilik)
+
+- Label butang bawah (Benih, Pet, Indeks, Rakan, Ranking, Kedai) kini teks, ditulis atas salinan gambar tanpa tulisan (`assets/art/d0–d5.webp`). Gambar asal `n0–n5.webp` disimpan. Bahasa English masih boleh dipilih di Tetapan.
+- "Visit" kini "Rakan"; ON/OFF kini HIDUP/MATI.
+- Migrasi `20261227000000_announcements.sql`: buah Epic ke atas dan pet Epic ke atas diumumkan dalam chat global (nama pemain, rarity, mutasi, buah atau pet). Shiny tidak pernah diumumkan. Tahap minimum boleh ditukar di `cfg_game.announce_min_rarity`.
