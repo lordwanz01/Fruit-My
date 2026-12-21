@@ -1,0 +1,13 @@
+<!doctype html><html lang="ms"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FRUIT MY · Demo Jeti Rimba</title><link rel="stylesheet" href="./v1/style.css">
+<style>body{display:grid;place-content:center;text-align:center;background:linear-gradient(#031d29aa,#031d29ee),center/cover url(./v1/jeti/lake.webp)}h1{margin:0;color:#ffe3a4}p{max-width:300px;margin:1em auto}.dock{display:flex;justify-content:center}.dock button{width:125px;min-height:80px}#pick{padding:14px;background:#0f3449;border-radius:14px;margin:10px}</style>
+<body><div id="hud"><h1>Jeti Rimba</h1><p>Demo · Rekod dan coin disimpan pada peranti ini sahaja.</p><button id="pick">Tukar watak</button><div class="dock"></div></div>
+<script type="module">
+import {install} from './v1/jeti/game.js';
+import {demo} from './v1/jeti/demo.js';
+let gender=0;
+const pick=document.querySelector('#pick');
+pick.onclick=()=>{gender=1-gender;pick.textContent='Watak '+(gender?'perempuan':'lelaki')+' · Tukar'};
+install({roll:{setState(){}},icons:{portrait:()=>'./v1/assets/art/hero'+gender+'.webp'},state:{},hud:{setPlayer(){},toast:alert}},demo);
+document.querySelector('.jEnter').click();
+</script></body></html>

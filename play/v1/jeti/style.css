@@ -1,0 +1,68 @@
+#hud .dock.hasJetty{grid-template-columns:repeat(7,minmax(0,1fr))}
+.jEnter,.jetty button,.jetty output,.jetty header>*{background:linear-gradient(#175368,#052534);border:2px solid #ffd67e;border-radius:16px;box-shadow:inset 0 1px 3px #fff6,0 3px 5px #001d27aa;color:white;font-weight:650;text-shadow:0 2px 3px #00141c}
+.jEnter{pointer-events:auto;font-size:clamp(17px,5vw,29px);display:grid;place-content:center}
+.jEnter span{font-size:clamp(10px,2.8vw,14px)}
+.jetty{width:min(100vw,66dvh);height:100dvh;max-width:none;max-height:none;margin:auto;padding:0;border:none;background:#032530;color:white;overflow:hidden;container-type:size;font-size:clamp(12px,2.1dvh,19px);text-align:center}
+.jetty::backdrop{background:#031d28ed}
+.jetty .jWorld,.jetty .jReveal{position:absolute;inset:0;background:center/100% 100% url(lake.webp);isolation:isolate}
+.jetty button{padding:2cqw;touch-action:manipulation;min-height:42px;line-height:1.1}
+.jetty button:active{filter:brightness(1.18)}
+.jetty small{display:block;font-size:3.5cqw;margin:1cqw 0}
+.jetty header,.jetty footer>div{display:flex;justify-content:space-between;align-items:center;gap:2cqw}
+.jetty header{padding:calc(2cqh + env(safe-area-inset-top)) 3cqw 0}
+.jetty header>*{padding:2cqw;font-size:4cqw}
+.jetty header strong{font-size:6cqw;line-height:1;flex:1}
+.jetty header small{font-size:3cqw;letter-spacing:.15em;color:#ffdf81}
+#jBack{font-size:6cqw;width:13cqw}
+.jetty main{position:absolute;right:3%;top:16%;display:grid;gap:1.5cqh}
+.jetty main button,.jetty footer div button{width:19cqw;font-size:7cqw;padding:1.3cqw 0}
+.jHero{position:absolute;right:54%;bottom:26%;height:21%;filter:drop-shadow(0 5px 3px #001c2788);animation:jFloat 2.5s infinite alternate ease-in-out;transform-origin:bottom}
+.jRod{position:absolute;inset:0;width:100%;height:100%;fill:none;pointer-events:none}
+.jFloat{position:absolute;top:44.6%;left:77.5%;width:3cqw;height:4cqw;border-radius:50%;background:linear-gradient(red 50%,white 50%);animation:jFloat 1s infinite alternate;translate:-50% -50%}
+.jFloat:after{content:'';position:absolute;inset:-30% -230%;border-radius:50%;border:1px solid white;animation:jWave 1.5s infinite}
+.jPull .jFloat:after{animation-duration:.45s}
+.jPull .jRod{transform-origin:42.5% 66%;animation:jBend .6s infinite alternate}
+.jetty footer{position:absolute;bottom:calc(3cqh + env(safe-area-inset-bottom));left:4%;right:4%;text-shadow:0 2px 3px black;font-weight:600}
+.jetty output,.jNote{display:inline-block;padding:1.4cqw 4cqw;font-size:4cqw;margin-bottom:1cqh}
+.jetty #jCast,.jetty #jPull,.jetty #jConfirm{width:50cqw;font-size:7cqw;min-height:10cqh;background:linear-gradient(#82f955,#059849 54%,#006832);border:3px solid #ffe59e;box-shadow:0 3px 0 #936019,inset 0 2px 4px #fff9;touch-action:none}
+.jetty #jConfirm{width:94%;font-size:5cqw;min-height:7cqh}
+.jetty .jBar{position:relative;height:5cqh;border-radius:20px;border:3px solid #ffda91;background:linear-gradient(90deg,#d22 4%,gold calc(49% - var(--gap)),#00d44c calc(50% - var(--gap)) calc(50% + var(--gap)),gold calc(51% + var(--gap)),#d22 96%)}
+.jBar b{position:absolute;height:130%;width:2cqw;background:white;border-radius:4px;box-shadow:0 0 0 2px #042531;translate:-50%;transition:left .1s linear}
+.jetty progress{width:70%;display:block;margin:1cqh auto;accent-color:#ffd76c;height:1.3cqh}
+.jetty section{position:absolute;inset:0;background:#03222afb;overflow:auto;overscroll-behavior:contain;padding:5cqw 3cqw 10cqh}
+.jetty h2{font-size:6cqw;color:#ffdf91;margin:2cqh auto}
+.jGrid{display:grid;grid-template-columns:1fr 1fr;gap:2cqw;margin-top:2cqh}
+.jGrid article,.jRank{border:1px solid var(--tone,#ffcd7c);border-radius:14px;padding:2cqw;background:#031b20;font-size:4cqw;font-weight:600}
+.jGrid small{color:var(--tone);font-size:3.2cqw}
+.jRank{display:flex;justify-content:space-between;margin:2cqw auto}
+.ja,.ja i{display:block;width:100%}
+.ja i{mask-image:radial-gradient(ellipse 69% 68%,black 63%,transparent 100%);background-repeat:no-repeat}
+.jetty .jReveal{width:100%;height:100%;border:none;border-radius:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:8cqh 3cqw 5cqh;background-image:linear-gradient(#00111e99,#00101ffa),url(lake.webp)}
+.jReveal strong,.jReveal b{font-size:8cqw;border:2px solid var(--tone);border-radius:4cqw;padding:3cqw 6cqw;background:#011625;box-shadow:0 0 5cqw var(--tone);color:var(--tone)}
+.jReveal strong{font-family:Georgia,serif}
+.jReveal b{font-size:6cqw;color:white;margin-top:auto}
+.jReveal small{font-size:5cqw;color:var(--tone)}
+.jReveal>span:last-child{margin-top:3cqh}
+.jReveal img{height:17%;position:absolute;left:6%;bottom:24%;animation:jFloat .6s alternate infinite}
+.jReveal .ja{position:absolute;top:41%;translate:0 -50%;width:89%;filter:drop-shadow(0 0 4cqw var(--tone));animation:jCatch .75s ease-out,jFloat 2s .75s alternate infinite}
+.jReveal .ja i{border-radius:35%;mask-image:radial-gradient(ellipse 62% 61%,black 68%,transparent 100%)}
+.jSky{position:absolute;z-index:-1;top:38%;translate:0 -50%;width:125cqw;aspect-ratio:1;border-radius:50%;background:repeating-conic-gradient(transparent 0 12deg,var(--tone) 14deg,transparent 16deg 30deg);mask-image:radial-gradient(black,transparent 68%);animation:jSpin 18s linear infinite}
+.jReveal[data-tier="5"]{background-image:linear-gradient(#42031888,#33010bdd),url(lake.webp)}
+.jReveal[data-tier="5"]:before{content:'';position:absolute;inset:14% 10% 29%;background:white;clip-path:polygon(64% 0,39% 33%,49% 32%,18% 100%,61% 27%,48% 29%);animation:jFlash 1.6s infinite}
+.jReveal[data-tier="6"] .jSky{top:60%;height:18%;width:70%;background:repeating-radial-gradient(ellipse,#fff9,transparent 6%,#000 10%);animation:jWave 2s infinite}
+@keyframes jBend{to{transform:skewX(-3deg)}}
+@keyframes jFlash{0%,28%,100%{opacity:.08}14%{opacity:.94}}
+@keyframes jSpin{to{rotate:360deg}}
+@keyframes jWave{from{scale:.45}to{scale:1.45;opacity:0}}
+@keyframes jFloat{to{transform:translateY(-1cqh) rotate(-3deg)}}
+@keyframes jCatch{from{transform:translateY(22cqh) scale(.1)}75%{transform:scale(1.06)}}
+@media(prefers-reduced-motion:reduce){.jetty *,.jetty *:after,.jetty *:before{animation:none!important}}
+@media(orientation:landscape) and (max-height:600px){.jetty{width:min(100vw,78dvh)}.jetty button{min-height:28px}}
+.jPull .jHero{animation-duration:.55s}
+.jPull .jFloat:before{content:'💦';font-size:8cqw;position:absolute;left:-3cqw;top:-8cqw;animation:jFloat .4s alternate infinite}
+.jetty footer small{background:#032b39e6;border-radius:15px;padding:1cqw}
+.jetty .jHero{max-width:31%}
+.jReveal .ja{max-width:58cqh}
+.jetty .jReveal img{bottom:22%;left:12%}
+.jGrid article[role=button]{cursor:pointer}
+.jNews{position:absolute;top:12%;left:3%;width:94%;padding:2cqw;background:#021923ef;color:#ffe090;border-radius:12px;pointer-events:none}
