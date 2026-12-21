@@ -383,6 +383,8 @@ const MS = new Map(Object.entries({
   'Could not start Google sign-in.': 'Log masuk Google tidak dapat dimulakan.',
   'Session expired. Reload to sign in again.': 'Sesi tamat. Muat semula untuk log masuk semula.',
   'Server unavailable. Try again.': 'Server tidak tersedia. Cuba lagi.',
+  'No internet connection. Check your connection and try again.': 'Tiada sambungan internet. Semak sambungan anda dan cuba lagi.',
+  'The server is under maintenance.': 'Server sedang diselenggara.',
   'Could not load your garden.': 'Kebun anda tidak dapat dimuat.',
   'FRUIT MY needs JavaScript and a modern browser.': 'FRUIT MY memerlukan JavaScript dan pelayar moden.',
 }));

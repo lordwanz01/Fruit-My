@@ -22,7 +22,7 @@ const ACTION = {
   mute: 'Mute', unmute: 'Unmute', ban: 'Ban', unban: 'Unban', hide: 'Sorok mesej', announce: 'Pengumuman', clear_notice: 'Padam pengumuman',
   maintenance_on: 'Penyelenggaraan HIDUP', maintenance_off: 'Penyelenggaraan MATI', test_on: 'Tanda akaun ujian', test_off: 'Buang tanda ujian',
 };
-const TABS = [['overview', 'Ringkasan'], ['players', 'Pemain'], ['reports', 'Laporan'], ['coins', 'Transaksi'], ['log', 'Log'], ['server', 'Server']];
+const TABS = [['overview', 'Ringkasan'], ['players', 'Pemain'], ['reports', 'Laporan'], ['coins', 'Transaksi'], ['log', 'Log'], ['errors', 'Ralat'], ['server', 'Server']];
 
 export function openAdmin(hud, tab = 'overview', arg) {
   const S = hud.game.social;
@@ -40,7 +40,7 @@ export function openAdmin(hud, tab = 'overview', arg) {
     </div>`, el => {
     const body = el.querySelector('#adBody');
     el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { sfx.ui('tab'); openAdmin(hud, b.dataset.t); });
-    const go = {overview, players, reports, coins, log, server}[tab];
+    const go = {overview, players, reports, coins, log, errors, server}[tab];
     go(body, arg);
   }, 'admin');
 
@@ -62,6 +62,7 @@ export function openAdmin(hud, tab = 'overview', arg) {
         ${card('Coin keluar 24j', '-' + num(r.out24h))}
         ${card('Diban / Mute', `${num(r.banned)} / ${num(r.muted)}`)}
         ${card('Laporan 7 hari', num(r.reports7d))}
+        ${card('Ralat 24 jam', num(r.errors24h), 'dari browser pemain')}
       </div>
       <h4>Aliran coin 24 jam</h4>
       <div class="list ad-table">${r.reasons24h.length ? r.reasons24h.map(x => `<div class="ad-row"><span>${esc(reason(x.reason))}</span><small>${num(x.n)} kali</small><b class="${x.total < 0 ? 'neg' : 'pos'}">${x.total > 0 ? '+' : ''}${num(x.total)}</b></div>`).join('') : '<p class="lead">Tiada transaksi.</p>'}</div>
@@ -179,6 +180,23 @@ export function openAdmin(hud, tab = 'overview', arg) {
     const r = await ask('log'); if (!r) return;
     body.innerHTML = `<div class="list ad-table">${r.rows.length ? r.rows.map(x => `<div class="ad-row"><span>${esc(ACTION[x.action] || x.action)}${x.target ? ` <small>${esc(x.target)} · ID ${x.targetId}</small>` : ''}</span>
       <small>${when(x.at)}${x.minutes ? ' · ' + num(x.minutes) + ' min' : ''}</small><small>${esc(x.reason || '')}</small></div>`).join('') : '<p class="lead">Log kosong.</p>'}</div>`;
+  }
+
+  // ------------------------------------------------------------ ralat
+  async function errors(body) {
+    const r = await ask('errors'); if (!r) return;
+    const KIND = {error: 'Ralat skrip', promise: 'Ralat skrip', server: 'Server gagal', network: 'Tiada sambungan', load: 'Gagal dimuat'};
+    body.innerHTML = `<p class="lead">Ralat yang berlaku dalam browser pemain, 7 hari terakhir. Ralat sama dikumpulkan.</p>
+      ${r.rows.length ? `<div class="list">${r.rows.map((x, i) => `<div class="ad-rep">
+          <p><i class="ad-tag${x.kind === 'server' || x.kind === 'error' || x.kind === 'promise' ? ' ban' : ''}">${KIND[x.kind] || esc(x.kind)}</i> ${esc(x.message)}</p>
+          <small>${num(x.hits)} kali · ${num(x.players)} pemain · terakhir ${when(x.last)}${x.source ? ' · ' + esc(x.source) : ''}</small>
+          ${x.stack || x.ua ? `<details><summary>Butiran</summary><pre class="ad-pre">${esc(x.stack || '')}
+${esc(x.page || '')}
+${esc(x.ua || '')}</pre></details>` : ''}
+        </div>`).join('')}</div>
+        <div class="btnrow"><button class="pbtn alt" id="adClrErr">Padam senarai ralat</button></div>` : '<p class="lead">Tiada ralat. Bagus!</p>'}`;
+    const c = body.querySelector('#adClrErr');
+    if (c) c.onclick = async () => { if (confirm('Padam semua ralat dalam senarai?') && await ask('clear_errors')) { hud.toast('Senarai ralat dipadam.'); openAdmin(hud, 'errors'); } };
   }
 
   // ------------------------------------------------------------ server

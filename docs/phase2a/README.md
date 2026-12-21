@@ -344,3 +344,9 @@ Panel admin (migrasi `20270101000000_admin_panel.sql`):
 - Mod penyelenggaraan: `private.require_user()` menolak semua panggilan pemain dengan `maintenance` kecuali admin. Pemain melihat skrin penyelenggaraan dan game dibuka semula sendiri bila mod dimatikan.
 - `public.server_status()` (tanpa log masuk): status penyelenggaraan dan pengumuman semasa. Pengumuman dipaparkan sebagai banner di atas skrin.
 - Panel dibuka dari **Profil → Panel Admin** (butang hanya muncul untuk pemilik).
+
+## 20. Laporan ralat dan sambung semula (2026-12-21, diminta pemilik)
+
+- Migrasi `20270102000000_error_reports.sql`: `public.report_error()` menerima ralat dari browser pemain (pemain log masuk sahaja, 30 laporan / 10 minit, teks dipendekkan, ralat sama dikumpul, simpan 30 hari). Pemain tidak boleh membacanya. `public.admin('errors')` dan `clear_errors` untuk pemilik; tab **Ralat** dalam Panel Admin.
+- `play/v1/src/online/errors.js`: tangkap ralat skrip dan janji yang gagal, serta panggilan server yang gagal (paling banyak 15 jenis setiap lawatan; ralat dari sambungan luar seperti extension diabaikan).
+- `play/v1/src/online/link.js` + `call()` dalam `backend.js`: bila tiada jawapan langsung (offline / isyarat lemah), panggilan menunggu sehingga 3 minit dengan pil "Menyambung semula…" / "Tiada sambungan internet", kemudian dihantar semula dengan ID permintaan yang SAMA, jadi tindakan tidak pernah berlaku dua kali.

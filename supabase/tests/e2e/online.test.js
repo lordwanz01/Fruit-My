@@ -177,10 +177,27 @@ async function openProfile(p){await p.click('#btnProfile');await p.waitForSelect
   await openProfile(B);await B.waitForSelector('#adminBtn');await B.click('#adminBtn');await B.click('[data-t="server"]');await B.waitForSelector('#adMaint');
   await B.click('#adMaint');log('Maintenance off:',await toast(B));
   await C.waitForSelector('#loading.done',{timeout:30000});await C.waitForTimeout(500);log('C back in the game after maintenance:',!await C.$('.mt'));
+  // ---- connection lost during a roll: the roll waits, then is sent once
+  {const rolls=()=>C.evaluate(()=>import('./v1/src/online/backend.js').then(m=>m.api({type:'load'})).then(d=>d.state.rolls));
+   const r0=await rolls();
+   await C.click('#btnRoll');await C.waitForTimeout(500);
+   await C.context().setOffline(true);await C.click('#rpRoll');await C.waitForTimeout(1500);
+   log('C offline pill:',await C.$eval('.nl',e=>e.className+' | '+e.textContent).catch(()=>'none'));
+   await C.screenshot({path:out+'/online-7-offline.png'});
+   await C.waitForTimeout(2000);await C.context().setOffline(false);await C.waitForTimeout(2500);
+   log('C after reconnect:',await C.$eval('.nl',e=>e.className+' | '+e.textContent).catch(()=>'none'),'| rolls',r0,'->',await rolls(),'| toast',await C.textContent('#toast'));
+   await C.click('#rpClose').catch(()=>{});await C.waitForTimeout(400);}
+  // ---- a script error in C's browser reaches the owner's Ralat tab
+  await C.evaluate(()=>setTimeout(()=>{throw new Error('E2E test error from device C')},0));await C.waitForTimeout(1500);
+  await B.click('[data-t="errors"]');await B.waitForSelector('#adBody .ad-rep, #adBody .lead');await B.waitForTimeout(300);
+  log('Admin errors:',(await B.$$eval('#adBody .ad-rep p',e=>e.map(x=>x.textContent.trim()))).join(' | '));
+  await B.screenshot({path:out+'/online-7-errors.png'});
   await B.click('[data-t="log"]');await B.waitForSelector('#adBody .ad-row');log('Admin log:',(await B.$$eval('#adBody .ad-row span',e=>e.map(x=>x.textContent.trim()))).slice(0,4).join(' | '));
   await B.click('#sheetClose');await B.waitForTimeout(300);}
  // logout -> back to the account choice
  await openProfile(B);await B.click('[data-a="out"]');await B.waitForSelector('.ld-account button');log('B logout -> choose screen shown');
+ // expected on C: the maintenance refusal (403) and the deliberate test error
+ C.errors=C.errors.filter(e=>!/E2E test error|status of 403|ERR_INTERNET_DISCONNECTED|net::ERR_FAILED/.test(e));
  for(const [n,p] of [['A',A],['B',B],['C',C]])log(n,'errors:',p.errors.length?p.errors:'none');
  await b.close();
 })().catch(e=>{console.error('TEST CRASH',e);process.exit(1)});
