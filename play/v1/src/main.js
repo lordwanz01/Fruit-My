@@ -1,7 +1,8 @@
 import {bindSounds} from './audio/touch.js';
 import {connect,GardenError,useBackend} from './cloud.js';
 import {onlineWanted} from './online/config.js';
-import {tutorial} from './ui/tutorial.js';
+import {tutorial,chooseFarmer} from './ui/tutorial.js';
+import {startI18n} from './i18n.js';
 import {illustrated} from './illustrated.js';
 import {injectIconSprite} from './ui/icons.js';
 import {plotStatus} from './dev/localSim.js';
@@ -11,6 +12,7 @@ const loadBar = (p, text) => { document.getElementById('loadBar').style.width = 
 
 class Game {
   async init() {
+    startI18n();
     injectIconSprite();
     bindSounds();
     if(onlineWanted()){
@@ -26,6 +28,7 @@ class Game {
     try { await Promise.race([document.fonts.load('600 40px Fredoka'),new Promise(r=>setTimeout(r,2000))]); } catch { /* fallback font is fine */ }
 
     illustrated(this);
+    await chooseFarmer(this);
     tutorial(this);
     if(this.authNotice)this.hud.toast(this.authNotice,6000);
   }

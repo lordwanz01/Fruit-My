@@ -949,3 +949,9 @@ body[data-roll="expanded"] .tutorial{display:none}
 .loading .ld-note{font-size:12px;opacity:.85;text-align:center}
 button.chip{font:inherit;font-size:11.5px;font-weight:600;color:inherit;cursor:pointer}
 button.chip[aria-pressed="true"]{background:var(--teal);color:#052b2b;border-color:var(--teal)}
+
+/* First-time farmer choice (Phase 2A) */
+.farmerPicks{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0}
+.farmerPick{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 8px;border-radius:18px;border:2px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:inherit;font:inherit;cursor:pointer}
+.farmerPick img{width:100%;max-width:112px;aspect-ratio:1;object-fit:contain}
+.farmerPick[aria-pressed="true"]{border-color:var(--teal);background:rgba(71,223,170,.14);box-shadow:0 0 18px rgba(71,223,170,.35)}

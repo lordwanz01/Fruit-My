@@ -8,6 +8,11 @@ const out=process.argv[2]||'.';
  const reqs=[];p.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:8080'))reqs.push(r.url())});
  await p.goto('http://127.0.0.1:8080/play/');
  await p.waitForSelector('#loading.done',{timeout:20000});
+ // new garden: choose the female farmer, in Malay by default
+ await p.waitForSelector('#farmerGo');console.log('chooser:',await p.$eval('#sheetBody',e=>e.innerText.replace(/\n+/g,' | ')));
+ await p.screenshot({path:out+'/local-0-chooser.png'});
+ await p.click('[data-g="female"]');await p.click('#farmerGo');await p.waitForTimeout(600);
+ console.log('after chooser gender:',JSON.parse(await p.evaluate(()=>localStorage.getItem('fruitmy.play.guest.v1'))).state.gender,'| portrait',await p.$eval('#avatarImg',e=>e.src.split('/').pop()));
  const t=async()=>p.$eval('.tutorial',e=>e.innerText).catch(()=>'(none)');
  console.log('tag:',await p.textContent('#pTag'),'| tutorial:',(await t()).replace(/\n/g,' '));
  await p.screenshot({path:out+'/local-1-start.png'});
@@ -32,13 +37,19 @@ const out=process.argv[2]||'.';
  console.log('profile level line:',await p.$eval('#sheetBody .lead',e=>e.textContent));
  await p.click('#sheetClose');await p.waitForTimeout(400);
  // character: gender + colour persist locally
- await p.click('#farmer');await p.waitForSelector('[data-gender="female"]');await p.click('[data-gender="female"]');await p.waitForTimeout(400);
+ await p.click('#farmer');await p.waitForSelector('[data-gender="female"]');await p.click('[data-gender="male"]');await p.waitForTimeout(400);
  const save=await p.evaluate(()=>JSON.parse(localStorage.getItem('fruitmy.play.guest.v1')));
  console.log('local save gender:',save.state.gender,'revision',save.revision,'coins',save.state.coins);
  await p.screenshot({path:out+'/local-2-character.png'});
  await p.reload();await p.waitForSelector('#loading.done');
  console.log('after reload tutorial:',(await t()).replace(/\n/g,' '));
  console.log('external requests:',reqs.filter(u=>!u.startsWith('data:')).length?reqs:'none');
+ // language switch to English and back
+ await p.click('#btnSettings');await p.waitForTimeout(400);console.log('settings (ms):',await p.$eval('#sheetBody',e=>e.innerText.replace(/\n+/g,' | ').slice(0,160)));
+ await Promise.all([p.waitForEvent('load'),p.click('[data-lang="en"]')]);await p.waitForSelector('#loading.done');
+ console.log('english mode collect label:',await p.textContent('#btnCollect b'));
+ await p.click('#btnSettings');await Promise.all([p.waitForEvent('load'),p.click('[data-lang="ms"]')]);await p.waitForSelector('#loading.done');
+ console.log('back to malay collect label:',await p.textContent('#btnCollect b'));
  console.log('errors:',errors.length?errors:'none');
  await b.close();
 })().catch(e=>{console.error('TEST CRASH',e);process.exit(1)});

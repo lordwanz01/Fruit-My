@@ -15,6 +15,7 @@ import { RARITIES } from '../../../fruitmy/src/core/rarity.js';
 import { ROLL_SETTINGS, mutColor } from '../roll/RollPanel.js';
 import { sfx, audio } from '../audio/sfx.js';
 import { fullscreen } from './fullscreen.js';
+import { t, lang, LANGS, setLang } from '../i18n.js';
 
 const $ = (id) => document.getElementById(id);
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
@@ -74,8 +75,8 @@ export class Hud {
     if ($('coinRate').textContent !== r) $('coinRate').textContent = r;
   }
   setPending(total) {
-    const t = total > 0 ? `+${fmtCoins(total)}` : 'Nothing yet';
-    if ($('collectSub').textContent !== t) $('collectSub').textContent = t;
+    const s = total > 0 ? `+${fmtCoins(total)}` : t('Nothing yet');
+    if ($('collectSub').textContent !== s) $('collectSub').textContent = s;
     $('btnCollect').classList.toggle('ready', total > 0);
   }
 
@@ -84,7 +85,7 @@ export class Hud {
     const C = 2 * Math.PI * 46;
     $('rollRing').style.strokeDasharray = leftMs > 0 ? `${(C * p).toFixed(1)} ${C.toFixed(1)}` : '0 999';
     $('btnRoll').classList.toggle('cooling', leftMs > 0);
-    const sub = pending ? 'ROLLING' : leftMs > 0 ? (leftMs / 1000).toFixed(1) + 's' : 'FREE';
+    const sub = pending ? t('ROLLING') : leftMs > 0 ? (leftMs / 1000).toFixed(1) + 's' : t('FREE');
     if ($('rollSub').textContent !== sub) $('rollSub').textContent = sub;
   }
   syncRoll() {
@@ -377,6 +378,8 @@ export class Hud {
       <div class="list">
         ${tog('fsTog', 'Fullscreen', fsOk ? 'Hide the browser bars for a full game view' : 'Not supported by this browser · add the page to your Home Screen instead', fullscreen.active)}
       </div>
+      <h4>Language</h4>
+      <div class="chips">${Object.entries(LANGS).map(([k, l]) => `<button class="chip" data-lang="${k}" aria-pressed="${lang === k}">${l}</button>`).join('')}</div>
       <div class="btnrow">
         <button class="pbtn alt" id="rollSet">${icon('roll')} Roll settings</button>
       </div>
@@ -393,6 +396,7 @@ export class Hud {
         setTimeout(() => b.setAttribute('aria-checked', fullscreen.active), 150);
       };
       el.querySelector('#rollSet').onclick = () => this.openRollSettings();
+      el.querySelectorAll('[data-lang]').forEach((b) => { b.onclick = () => { if (b.dataset.lang !== lang) setLang(b.dataset.lang); }; });
 
     }, 'settings');
   }
@@ -429,13 +433,14 @@ export class Hud {
       <progress max="${rollsForLevel(p.level+1)-rollsForLevel(p.level)}" value="${g.state.rolls-rollsForLevel(p.level)}" style="width:100%;accent-color:#47dfaa"></progress>
       <h4>Farmer name</h4>
       <input id="farmerName" aria-label="Farmer name" maxlength="16" style="box-sizing:border-box;width:100%;padding:12px;font:inherit;border-radius:12px;background:#102a42;color:white;border:1px solid #479798">
-      <div class="btnrow"><button class="pbtn" id="rename">Save name</button><button class="pbtn alt" id="emoteBtn">Emote</button></div>
+      <div class="btnrow"><button class="pbtn" id="rename">Save name</button><button class="pbtn alt" id="charBtn">Character</button><button class="pbtn alt" id="emoteBtn">Emote</button></div>
       ${g.online?`<h4>Account</h4><div id="acct"><p class="lead">Checking account…</p></div>`:''}
       <p class="note">${g.online?'Saved on the FRUIT MY server.':'Saved only in this browser. Clearing site data removes your progress.'} Mature fruit earns coins for up to 8 hours between collections. Tap Collect All when you return.</p>`, el=>{
       if(g.online)this.bindAccount(el.querySelector('#acct'));
       el.querySelector('#farmerName').value=p.username;
       el.querySelector('#rename').onclick=async()=>{if(await g.act('name',{name:el.querySelector('#farmerName').value})){this.closeSheet();sfx.ui('saved');this.toast('Name saved')}};
       el.querySelector('#emoteBtn').onclick = () => { g.emote(); this.closeSheet(); };
+      el.querySelector('#charBtn').onclick = () => this.openCharacter();
     }, 'profile');
   }
 
@@ -464,7 +469,7 @@ export class Hud {
       <h2><span class="avatar" style="width:46px;height:46px"><img src="${$('avatarImg').src}" alt=""></span> ${esc(p.username)}</h2>
       <div class="chips"><button class="chip" data-gender="male" aria-pressed="${c.gender==='male'}">Male farmer</button><button class="chip" data-gender="female" aria-pressed="${c.gender==='female'}">Female farmer</button><span class="chip">${g.online?'Saved online':'Local'}</span></div>
       <p class="lead">${g.flat?"Choose an emote to play with your pet. Wave calls your pet over.":"Tap a colour to customise your farmer."}</p>
-      <div class="swatches">${Object.entries(c.colors).map(([k, v]) => `<span title="${cap(k)}"><input type="color" data-part="${k}" value="${v}" aria-label="${cap(k)}">${cap(k)}</span>`).join('')}</div>
+      ${g.flat ? '' : `<div class="swatches">${Object.entries(c.colors).map(([k, v]) => `<span title="${cap(k)}"><input type="color" data-part="${k}" value="${v}" aria-label="${cap(k)}">${cap(k)}</span>`).join('')}</div>`}
       <div class="btnrow">${['wave', 'jump', 'spin', 'cheer'].map((e) => `<button class="pbtn alt" data-em="${e}">${cap(e)}</button>`).join('')}</div>`, (el) => {
       el.querySelectorAll('[data-part]').forEach(b=>b.onchange=async()=>{
         if(!await g.act('color',{part:b.dataset.part,value:b.value}))return;

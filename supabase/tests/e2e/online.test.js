@@ -3,11 +3,16 @@ const out=process.argv[2]||'.',URL0='http://127.0.0.1:8080/play/?online=1';
 const log=(...a)=>console.log(...a);
 async function page(b,name){
  const ctx=await b.newContext({viewport:{width:412,height:870},isMobile:true,hasTouch:true});
+ // Safety: a test must never reach a real Supabase project.
+ await ctx.route(/supabase\.(co|com)/,r=>{console.error('BLOCKED real Supabase request',r.request().url());return r.abort()});
  const p=await ctx.newPage();p.errors=[];
  p.on('pageerror',e=>p.errors.push(e.message));p.on('console',m=>{if(m.type()==='error')p.errors.push(m.text())});
  p.on('dialog',d=>d.accept());return p;
 }
-const ready=p=>p.waitForSelector('#loading.done',{timeout:20000});
+// After loading, a brand-new garden is asked to choose a farmer once (male here).
+const ready=async p=>{await p.waitForSelector('#loading.done',{timeout:20000});
+ const go=await p.waitForSelector('#farmerGo',{timeout:1500}).catch(()=>null);
+ if(go){console.log('  farmer chooser:',await p.$eval('#sheetBody h2',e=>e.textContent));await go.click();await p.waitForTimeout(400)}};
 const toast=p=>p.waitForTimeout(500).then(()=>p.textContent('#toast'));
 async function openProfile(p){await p.click('#btnProfile');await p.waitForSelector('#acct .btnrow',{timeout:5000})}
 (async()=>{
