@@ -3,6 +3,7 @@ import {fmtPct} from './format.js';
 import {sfx} from '../audio/sfx.js';
 import {CINEMATIC} from '../roll/SpecialReveal.js';
 import {t} from '../i18n.js';
+import {HATCH_COOLDOWN_MS} from '../guest.js';
 const base='./v1/assets/pets/';
 const amount=n=>n.toLocaleString('en-US');
 const ability=({type,value})=>({growth:'Growth time −',coin:'Coins +',mutationLuck:'Mutation luck +',fruitLuck:'Fruit luck +'})[type]+value+'%';
@@ -33,8 +34,22 @@ export function nursery(h,tab='nature',scroll=0){
  el.querySelectorAll('[data-pet]').forEach(b=>b.onclick=()=>detail(h,PETS.find(p=>p.id===b.dataset.pet),tab,el.scrollTop));
  el.querySelectorAll('[data-index]').forEach(b=>b.onclick=()=>detail(h,st.pals[+b.dataset.index],tab,el.scrollTop,+b.dataset.index));
  const hatch=el.querySelector('[data-hatch]');
- if(hatch)hatch.onclick=()=>hatchEgg(h,tab,hatch,el.scrollTop);
+ if(hatch){hatch.onclick=()=>hatchEgg(h,tab,hatch,el.scrollTop);holdHatch(hatch)}
  },'pets');
+}
+// Eggs can be hatched once every 3 s (the server refuses faster hatches);
+// the buttons count down so nobody taps into a refusal.
+let hatchReadyAt=0;
+function holdHatch(btn){
+ if(!btn)return;
+ const label=btn.dataset.label||(btn.dataset.label=btn.textContent);
+ const tick=()=>{
+  if(!btn.isConnected)return;
+  const left=Math.ceil((hatchReadyAt-Date.now())/1000);
+  if(left>0){btn.disabled=true;btn.textContent=t('Wait '+left+'s');setTimeout(tick,250)}
+  else{btn.disabled=false;btn.textContent=t(label)}
+ };
+ tick();
 }
 // Buys one egg on the server, then shows the new pet. Legendary, Mythic and
 // Secret pets get the same cinematic and sound as fruit rolls (tap to close).
@@ -42,17 +57,19 @@ async function hatchEgg(h,tab,btn,scroll){
  const g=h.game,egg=EGGS[tab];
  if(h.hatching)return;
  if(g.state.coins<egg.price)return sfx.error(),h.toast('Need '+amount(egg.price-g.state.coins)+' more coins');
+ if(Date.now()<hatchReadyAt)return holdHatch(btn);
  h.hatching=true;btn.disabled=true;
  try{
   const result=await g.act('hatch',{egg:tab});
   if(!result)return;
+  hatchReadyAt=Date.now()+HATCH_COOLDOWN_MS;
   const index=result.state.pals.length-1,pet=result.state.pals[index];
   const cine=CINEMATIC.has(pet.rarity)&&g.roll?.present;
   if(cine)g.roll.present({pet:pet.id,name:pet.name,rarity:pet.rarity,shiny:!!pet.shiny,egg:EGGS[pet.egg].name},t('New companion'));
   else sfx.hatch(pet.shiny,matchMedia('(prefers-reduced-motion: reduce)').matches);
   if(!h.sheetOpen||!btn.isConnected)return h.toast('Hatched '+result.hatched+'!');
   detail(h,pet,tab,scroll,index,true);
- }finally{h.hatching=false;btn.disabled=false}
+ }finally{h.hatching=false;btn.disabled=false;holdHatch(btn)}
 }
 function detail(h,p,tab,scroll,index=-1,born=false){
  const g=h.game,preview=index<0,active=!preview&&g.state.equipped===index;
@@ -64,11 +81,14 @@ function detail(h,p,tab,scroll,index=-1,born=false){
  <p class="lead">${active?'Active':'When equipped'} · ${ability(p.ability)}<br>${scope[p.ability.type]}<br>Shiny · ${SHINY.shiny}% per hatch, same as Secret. White aura only.</p>
  <div class="btnrow"><button class="pbtn alt" data-back>Back</button>
  ${preview?'<button class="pbtn" aria-pressed="false" data-glow>Try Shiny</button>':`<button class="pbtn" data-equip>${active?'Call pet':'Equip'}</button>`}</div>
+ ${CINEMATIC.has(p.rarity)&&g.roll?.present?'<div class="btnrow"><button class="pbtn alt" data-watch>▶ <span>Watch animation</span></button></div>':''}
  ${born?`<div class="btnrow"><button class="pbtn gold" data-again>Hatch again · ${EGGS[p.egg].name} · ${amount(EGGS[p.egg].price)} coins</button></div><p class="lead hatchCoins">${amount(g.state.coins)} coins</p>`:''}`,el=>{
  el.scrollTop=0;
  el.querySelector('[data-back]').onclick=()=>nursery(h,tab,scroll);
+ const watch=el.querySelector('[data-watch]');
+ if(watch)watch.onclick=()=>g.roll.present({pet:p.id,name:p.name,rarity:p.rarity,shiny:!!p.shiny,egg:EGGS[p.egg].name},t('Preview'));
  const again=el.querySelector('[data-again]');
- if(again)again.onclick=()=>hatchEgg(h,p.egg,again,scroll);
+ if(again){again.onclick=()=>hatchEgg(h,p.egg,again,scroll);holdHatch(again)}
  if(preview){
   const b=el.querySelector('[data-glow]'),art=el.querySelector('.petArt');
   b.onclick=()=>{const on=art.dataset.shiny!=='true';art.dataset.shiny=String(on);b.setAttribute('aria-pressed',String(on));b.textContent=on?'Show original':'Try Shiny'};
