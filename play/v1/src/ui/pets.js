@@ -1,6 +1,8 @@
 import {PETS,EGGS,PET_RARITY_ODDS,SHINY} from '../config/gameConfig.js';
 import {fmtPct} from './format.js';
 import {sfx} from '../audio/sfx.js';
+import {CINEMATIC} from '../roll/SpecialReveal.js';
+import {t} from '../i18n.js';
 const base='./v1/assets/pets/';
 const amount=n=>n.toLocaleString('en-US');
 const ability=({type,value})=>({growth:'Growth time −',coin:'Coins +',mutationLuck:'Mutation luck +',fruitLuck:'Fruit luck +'})[type]+value+'%';
@@ -31,20 +33,26 @@ export function nursery(h,tab='nature',scroll=0){
  el.querySelectorAll('[data-pet]').forEach(b=>b.onclick=()=>detail(h,PETS.find(p=>p.id===b.dataset.pet),tab,el.scrollTop));
  el.querySelectorAll('[data-index]').forEach(b=>b.onclick=()=>detail(h,st.pals[+b.dataset.index],tab,el.scrollTop,+b.dataset.index));
  const hatch=el.querySelector('[data-hatch]');
- if(hatch)hatch.onclick=async()=>{
-  if(h.hatching)return;
-  if(g.state.coins<egg.price)return sfx.error(),h.toast('Need '+amount(egg.price-g.state.coins)+' more coins');
-  h.hatching=true;hatch.disabled=true;
-  try{
-   const result=await g.act('hatch',{egg:tab});
-   if(!result)return;
-   sfx.hatch(result.state.pals.at(-1)?.shiny,matchMedia('(prefers-reduced-motion: reduce)').matches);
-   if(!h.sheetOpen||!hatch.isConnected)return h.toast('Hatched '+result.hatched+'!');
-   const index=result.state.pals.length-1;
-   detail(h,result.state.pals[index],tab,el.scrollTop,index,true);
-  }finally{h.hatching=false;hatch.disabled=false}
- };
+ if(hatch)hatch.onclick=()=>hatchEgg(h,tab,hatch,el.scrollTop);
  },'pets');
+}
+// Buys one egg on the server, then shows the new pet. Legendary, Mythic and
+// Secret pets get the same cinematic and sound as fruit rolls (tap to close).
+async function hatchEgg(h,tab,btn,scroll){
+ const g=h.game,egg=EGGS[tab];
+ if(h.hatching)return;
+ if(g.state.coins<egg.price)return sfx.error(),h.toast('Need '+amount(egg.price-g.state.coins)+' more coins');
+ h.hatching=true;btn.disabled=true;
+ try{
+  const result=await g.act('hatch',{egg:tab});
+  if(!result)return;
+  const index=result.state.pals.length-1,pet=result.state.pals[index];
+  const cine=CINEMATIC.has(pet.rarity)&&g.roll?.present;
+  if(cine)g.roll.present({pet:pet.id,name:pet.name,rarity:pet.rarity,shiny:!!pet.shiny,egg:EGGS[pet.egg].name},t('New companion'));
+  else sfx.hatch(pet.shiny,matchMedia('(prefers-reduced-motion: reduce)').matches);
+  if(!h.sheetOpen||!btn.isConnected)return h.toast('Hatched '+result.hatched+'!');
+  detail(h,pet,tab,scroll,index,true);
+ }finally{h.hatching=false;btn.disabled=false}
 }
 function detail(h,p,tab,scroll,index=-1,born=false){
  const g=h.game,preview=index<0,active=!preview&&g.state.equipped===index;
@@ -55,9 +63,12 @@ function detail(h,p,tab,scroll,index=-1,born=false){
  <b>${born?p.name:EGGS[p.egg].name}${p.shiny?' · ✦ Shiny':''}</b></div>
  <p class="lead">${active?'Active':'When equipped'} · ${ability(p.ability)}<br>${scope[p.ability.type]}<br>Shiny · ${SHINY.shiny}% per hatch, same as Secret. White aura only.</p>
  <div class="btnrow"><button class="pbtn alt" data-back>Back</button>
- ${preview?'<button class="pbtn" aria-pressed="false" data-glow>Try Shiny</button>':`<button class="pbtn" data-equip>${active?'Call pet':'Equip'}</button>`}</div>`,el=>{
+ ${preview?'<button class="pbtn" aria-pressed="false" data-glow>Try Shiny</button>':`<button class="pbtn" data-equip>${active?'Call pet':'Equip'}</button>`}</div>
+ ${born?`<div class="btnrow"><button class="pbtn gold" data-again>Hatch again · ${EGGS[p.egg].name} · ${amount(EGGS[p.egg].price)} coins</button></div><p class="lead hatchCoins">${amount(g.state.coins)} coins</p>`:''}`,el=>{
  el.scrollTop=0;
  el.querySelector('[data-back]').onclick=()=>nursery(h,tab,scroll);
+ const again=el.querySelector('[data-again]');
+ if(again)again.onclick=()=>hatchEgg(h,p.egg,again,scroll);
  if(preview){
   const b=el.querySelector('[data-glow]'),art=el.querySelector('.petArt');
   b.onclick=()=>{const on=art.dataset.shiny!=='true';art.dataset.shiny=String(on);b.setAttribute('aria-pressed',String(on));b.textContent=on?'Show original':'Try Shiny'};

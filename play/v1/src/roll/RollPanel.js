@@ -175,7 +175,7 @@ export class RollPanel {
       this.queuedReveal={seed,label};
       return;
     }
-    this.endReveal=playReveal(seed,label,mutColor(seed.mutation),()=>{
+    this.endReveal=playReveal(seed,label,seed.pet?'#ffffff':mutColor(seed.mutation),()=>{
       this.endReveal=null;
       this.showQueued();
     });

@@ -998,3 +998,4 @@ body.chat-typing #hud .actions,body.chat-typing #hud .dock{display:none}
 body.chat-typing #hud .msgs{height:min(38vh,210px)}
 .msg.announce>span{flex:1;min-width:0;overflow-wrap:anywhere}
 body.chat-typing #hud .bottom{width:100%}body.chat-typing #hud .row2,body.chat-typing #hud .chat{width:100%}
+.hatchCoins{text-align:center;margin-top:4px}
