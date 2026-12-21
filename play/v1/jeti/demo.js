@@ -19,7 +19,7 @@ export async function demo(action,args={}){
    const {id,level}=cast;cast=null;
    const list=surges(level,args.token);
    let pos=50,good=0,n=0,tension=0,snapped=false;
-   for(const b of args.trace.slice(0,ticks(list))){
+   for(const b of args.trace.slice(0,ticks(level,list))){
      pos=step(pos,b==='1',level);n++;
      tension=tense(tension,b==='1',level,!!surging(list,n));
      if(tension>=SNAP){snapped=true;break}

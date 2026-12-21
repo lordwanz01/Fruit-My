@@ -12,7 +12,7 @@ begin
     perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true);
     perform public.game_load();
     insert into private.jetty_player(uid, token, prize, difficulty, hook_at)
-    values (u, c.token, 0, c.lvl, clock_timestamp() - interval '8 seconds');
+    values (u, c.token, 0, c.lvl, clock_timestamp() - interval '10 seconds');
     r := public.jetty('finish', jsonb_build_object('request', gen_random_uuid(), 'token', c.token, 'trace', c.trace));
     if r ? 'error' or (r ? 'catch') <> c.expect then
       bad := bad + 1;

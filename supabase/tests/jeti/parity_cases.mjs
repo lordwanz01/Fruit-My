@@ -8,7 +8,7 @@ for(let c=0;c<N;c++){
   const lvl=c%7,tok=randomUUID(),list=surges(lvl,tok),style=Math.floor(c/7)%4,delay=Math.floor(c/28)%4;
   // players: 0 careful, 1 sloppy (overshoots), 2 holder (snaps), 3 random taps
   let pos=50,ten=0,good=0,tr='',held=false,snapped=false;
-  for(let i=1;i<=ticks(list)&&good<need(lvl);i++){
+  for(let i=1;i<=ticks(lvl,list)&&good<need(lvl);i++){
     const tg=target(lvl,Math.max(1,i-delay),list);
     if(style===0)held=pos<tg&&ten<70;
     else if(style===1){if(pos<tg-4)held=true;else if(pos>tg+4)held=false}
