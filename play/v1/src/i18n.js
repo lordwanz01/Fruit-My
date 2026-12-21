@@ -47,6 +47,7 @@ const MS = new Map(Object.entries({
   'hatched': 'menetas',
   'caught': 'menangkap',
   'Fishing': 'Mancing',
+  'Daily Reward': 'Ganjaran Harian',
   'Vibration': 'Getaran',
   'Phone vibration while fishing': 'Getaran telefon semasa memancing',
   'pet': 'pet',

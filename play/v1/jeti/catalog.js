@@ -29,13 +29,13 @@ export const step=(p,held,l)=>Math.max(0,Math.min(100,p+(held?1:-1)*(3+.5*l)));
 export const inside=(p,l,n)=>Math.abs(p-centre(l,n))<=halfWidth(l);
 export const need=l=>26+Math.round(1.5*l);
 // Collection badges (cosmetic), computed by the server from the collection.
-// id = set: 0 Common ... 6 Secret, 7 all six Jeti exclusives. pic = shown fish.
+// id = set: 0 Common ... 6 Secret, 7 all six Jeti exclusives, 8 weekly champion. pic = shown fish.
 export const badges=[
  {name:'Pemancing Muda',pic:0,tier:0},{name:'Kaki Pancing',pic:6,tier:1},{name:'Tekong Sungai',pic:10,tier:2},
  {name:'Pawang Ikan',pic:15,tier:3},{name:'Legenda Jeti',pic:16,tier:4},{name:'Penjinak Mitos',pic:21,tier:5},
- {name:'Penjaga Gerhana',pic:23,tier:6},{name:'Raja Jeti Rimba',pic:29,tier:6}
+ {name:'Penjaga Gerhana',pic:23,tier:6},{name:'Raja Jeti Rimba',pic:29,tier:6},{name:'Juara Mingguan',pic:17,tier:4}
 ];
-export const badgeSet=['semua ikan Common','semua ikan Uncommon','semua ikan Rare','semua ikan Epic','semua ikan Legendary','semua ikan Mythic','semua ikan Secret','semua 6 hadiah eksklusif'];
+export const badgeSet=['semua ikan Common','semua ikan Uncommon','semua ikan Rare','semua ikan Epic','semua ikan Legendary','semua ikan Mythic','semua ikan Secret','semua 6 hadiah eksklusif','ikan paling berat dalam satu minggu'];
 const safe=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 export function medal(id,earned=true){
  const b=badges[id];

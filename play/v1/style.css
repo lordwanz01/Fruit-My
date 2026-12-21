@@ -999,3 +999,31 @@ body.chat-typing #hud .msgs{height:min(38vh,210px)}
 .msg.announce>span{flex:1;min-width:0;overflow-wrap:anywhere}
 body.chat-typing #hud .bottom{width:100%}body.chat-typing #hud .row2,body.chat-typing #hud .chat{width:100%}
 .hatchCoins{text-align:center;margin-top:4px}
+/* Rankings (online) */
+.rk-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.rk-desc{margin:8px 0 6px}
+.rk-desc small{display:block;margin-top:3px;color:#ffdf81}
+.rk-list{max-height:min(52vh,460px);overflow:auto;overscroll-behavior:contain}
+.rk-row{width:100%;display:flex;align-items:center;gap:10px;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.rk-row .grow b{display:block}
+.rk-row .grow small{opacity:.7}
+.rk-row.self{outline:2px solid #ffd67e;outline-offset:-2px}
+.rk-n{flex:none;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:#0d3b48;border:1px solid #6fe7ec66;font-size:13px}
+.rk-n.top1{background:radial-gradient(circle at 40% 35%,#fff2b0,#e0a400 60%,#8a5a00);color:#3b2400;border-color:#fff3c4}
+.rk-n.top2{background:radial-gradient(circle at 40% 35%,#ffffff,#b8c4cc 60%,#5f6d76);color:#1d2a31;border-color:#fff}
+.rk-n.top3{background:radial-gradient(circle at 40% 35%,#ffd2a8,#c06a2a 60%,#6a3410);color:#2c1200;border-color:#ffe2c8}
+.rk-v{flex:none;font-weight:800;color:#ffe9a8;text-align:right;max-width:46%}
+.rk-me{display:flex;align-items:center;gap:10px;margin-top:8px;padding:10px 12px;border-radius:12px;border:1px solid #ffd67e;background:linear-gradient(#1c4d5c,#0a2c37)}
+.rk-me:empty{display:none}
+.rk-me>span:first-of-type{flex:1;opacity:.85}
+/* 7-day login reward */
+.dl-days{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+.dl-day{display:grid;justify-items:center;gap:2px;padding:8px 4px;border-radius:12px;border:1px solid #6fe7ec55;background:radial-gradient(ellipse at 50% 35%,#184258,#031b20);font-size:12px}
+.dl-day .ic,.dl-day svg{width:26px;height:26px}
+.dl-day b{font-size:15px;color:#ffe9a8}
+.dl-day em{font-style:normal;font-size:10px;min-height:12px;color:#9fe9e4}
+.dl-day.done{opacity:.55}
+.dl-day.now{border:2px solid #ffd67e;box-shadow:0 0 12px #ffd67e88;animation:dlNow 1.1s ease-in-out infinite alternate}
+.dl-day.big{grid-column:span 2;background:radial-gradient(ellipse at 50% 35%,#5a3d0a,#1c1203)}
+@keyframes dlNow{to{transform:translateY(-2px);box-shadow:0 0 18px #ffd67ecc}}
+@media(prefers-reduced-motion:reduce){.dl-day.now{animation:none}}
