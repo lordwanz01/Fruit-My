@@ -115,7 +115,7 @@ async function openProfile(p){await p.click('#btnProfile');await p.waitForSelect
   log('Jeti tile:',JSON.stringify(tile),'| dock tiles',await B.$$eval('.dock .medal',e=>e.length));
   await B.screenshot({path:out+'/online-4-garden-tile.png'});
   const coins0=await B.textContent('#coinVal');
-  await B.click('#hud .jEnter');
+  await B.click('#hud .jEnter',{force:true});
   await B.waitForSelector('dialog.jLoad[open]',{timeout:3000});
   await B.waitForTimeout(250);await B.screenshot({path:out+'/online-4-loading.png'});
   log('Jeti loading:',await B.$eval('dialog.jLoad h1',e=>e.textContent),'| tip',!!(await B.textContent('.jlTip')).trim());

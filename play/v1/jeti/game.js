@@ -4,6 +4,10 @@ import {fishing,cinematic} from './effects.js';
 import {sfx} from '../src/audio/sfx.js';
 import {t} from '../src/i18n.js';
 import {loading} from './loader.js';
+import {haptics} from '../src/haptics.js';
+const buzz=p=>haptics.buzz(p);
+// Window to strike after the bite mark appears (generous for touch latency).
+const STRIKE_MS=850;
 
 export function install(g,api=jetty){
  if(!document.querySelector('link[href="./v1/jeti/style.css"]')){const style=document.createElement('link');
@@ -16,7 +20,7 @@ export function install(g,api=jetty){
  bar.append(trigger);
  const d=document.createElement('dialog');d.className='jetty raw';document.body.append(d);
  const $=selector=>d.querySelector(selector);
- let animator,release=0,poses,state,frame,session=0,busy=false,phase,holding=false;
+ let animator,release=0,poses,state,frame,session=0,busy=false,phase,holding=false,fx={},strikeTimer=0;
  let locked=false;
  const warm=new Map();
  function prepare(i){
@@ -78,7 +82,7 @@ export function install(g,api=jetty){
    animator=requestAnimationFrame(next);
  }
  function scene(){
-   cancelAnimationFrame(animator);cancelAnimationFrame(frame);holding=false;session++;
+   cancelAnimationFrame(animator);cancelAnimationFrame(frame);clearTimeout(strikeTimer);holding=false;session++;
    poses=[0,1,2].map(i=>pose(g,i));
    poses.forEach(src=>{const img=new Image();img.src=src});
    d.innerHTML='<div class="jWorld"><header>'+button('Back','<svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>')+'<strong><small>FRUIT MY</small>Jeti Rimba</strong><b>'+icon('coin')+Number(state.coins).toLocaleString('en-US')+'</b></header>'+
@@ -92,7 +96,8 @@ export function install(g,api=jetty){
    scene();phase='idle';
    power=0;
    const render=fishing($('canvas'),$('.jHero'),poses);
-   animate(now=>render(now,phase,power,holding,release));
+   fx={};
+   animate(now=>render(now,phase,power,holding,release,fx));
    $('main').innerHTML=shortcut('Index','book','Koleksi')+shortcut('Rank','cup','Ranking')+shortcut('Odds','gem','Peluang');
    bind('Odds',()=>panel('Peluang'));
    $('footer').innerHTML='<output></output><div>'+shortcut('Bag','basket','Beg Ikan')+button('Cast',hook+'BALING')+shortcut('Sell','purse','Jual')+'</div>';
@@ -131,24 +136,52 @@ export function install(g,api=jetty){
      const id=session;
      // Pre-decode only the possible rewards, never expose the server's winning ID.
      names.forEach((_,i)=>{if(tier(i)===data.level)prepare(i)});
-     setTimeout(()=>{if(id===session)fight(data)},data.wait);
+     // A shadow of the right size circles in and closes on the float as the bite nears.
+     fx.level=data.level;fx.wait=data.wait;fx.biteAt=performance.now()+data.wait;
+     setTimeout(()=>{if(id===session)bite(data)},data.wait);
    });
  }
+ // The float dunks and a "!" appears: strike (SENTAP) in time or the fish swims off.
+ function bite(data){
+   phase='bite';sfx.fishing('bite');buzz([70,40,70]);
+   const id=session,world=$('.jWorld');
+   const mark=document.createElement('div');mark.className='jBang';mark.textContent='!';
+   const [bx,by]=fx.float||[300,420];
+   mark.style.left=(bx/4)+'%';mark.style.top=(by/7.4)+'%';world.append(mark);
+   $('footer').innerHTML='<output>Sentap sekarang!</output>'+button('Strike',hook+'SENTAP!');
+   const strike=$('#jStrike');strike.classList.add('jNow');strike.style.setProperty('--strike',STRIKE_MS+'ms');
+   let done=false;
+   const hit=e=>{
+     e?.preventDefault?.();
+     if(done||id!==session)return;done=true;clearTimeout(strikeTimer);
+     mark.remove();buzz(35);fight(data);
+   };
+   strike.onpointerdown=hit;
+   strike.onkeydown=e=>{if([' ','Enter'].includes(e.key))hit(e)};
+   strike.oncontextmenu=e=>e.preventDefault();
+   strikeTimer=setTimeout(()=>{
+     if(done||id!==session)return;done=true;
+     sfx.fishing('miss');buzz(160);
+     home('Terlalu lambat! Ikan lari. Sentap sebaik nampak tanda !');
+   },STRIKE_MS);
+ }
  function fight({token,level}){
-   phase='fight';sfx.fishing('bite');
-   const world=$('.jWorld');world.classList.add('jPull');
+   phase='fight';
+   const world=$('.jWorld');world.classList.add('jPull','jL'+level);
    world.style.setProperty('--tone',colors[level]);
    $('footer').innerHTML='<div class="jMeter"><div class="jCaption"><b>'+tiers[level]+'</b><span>Ketegangan tali</span><strong>5.0s</strong></div><div class="jBar"><i></i><b></b></div><div class="jScore"><em></em></div><small>Tahan dan lepas untuk kekal dalam zon hijau</small></div>'+button('Pull',hook+'TARIK');
    const bar=$('.jBar'),marker=$('.jBar b'),zone=$('.jBar i'),score=$('.jScore em'),timer=$('.jCaption strong');
    zone.style.width=2*halfWidth(level)+'%';
-   let nextClick=0,lastNote=-1;
+   let nextClick=0,lastNote=-1,nextBuzz=0,nextJolt=performance.now()+600;
    controls($('#jPull'),()=>{holding=true;nextClick=0},()=>holding=false);
    let pos=50,trace='',good=0,next=performance.now()+100;
    function tick(now){
      while(now>=next&&trace.length<50&&good<need(level)){
        trace+=holding?'1':'0';pos=step(pos,holding,level);next+=100;
-       if(inside(pos,level,trace.length))good++;
+       if(inside(pos,level,trace.length)){good++;if(now>=nextBuzz){buzz(7);nextBuzz=now+320}}
      }
+     // Legendary and above: the fish jolts the rod now and then.
+     if(level>=4&&now>=nextJolt){buzz(level>=5?45:25);nextJolt=now+(level>=6?900:1300)}
      const n=trace.length,k=Math.max(0,1-(next-now)/100);
      const shown=pos+(step(pos,holding,level)-pos)*k;
      marker.style.left=shown+'%';
@@ -162,13 +195,13 @@ export function install(g,api=jetty){
          sfx.fishing('reel',pos);nextClick=now+112-.47*pos;
        }
        const note=Math.floor(6*good/need(level));
-       if(good>0&&note>lastNote){lastNote=note;sfx.fishing('bar',note)}
+       if(good>0&&note>lastNote){lastNote=note;sfx.fishing('bar',note);buzz(18)}
        frame=requestAnimationFrame(tick);return;
      }
      holding=false;
-     phase='settle';
+     phase='settle';world.classList.remove('jL'+level);
      $('footer').innerHTML='<output>Menarik hasil…</output>';
-     request('finish',{token,trace},result=>{if(result.catch)reveal(result.catch);else{sfx.fishing('miss');home('Ikan terlepas! Cuba lagi.')}});
+     request('finish',{token,trace},result=>{if(result.catch)reveal(result.catch);else{sfx.fishing('miss');buzz(160);home('Ikan terlepas! Cuba lagi.')}});
    }frame=requestAnimationFrame(tick);
  }
  function reveal(c,preview=false){
@@ -190,6 +223,7 @@ export function install(g,api=jetty){
      const shown=()=>{
        if(!screen.isConnected)return;
        sfx.fishing('catch',t);
+       buzz([[40],[40],[40,40,60],[50,40,50,40,90],[70,40,70,40,160],[100,50,100,50,220],[120,60,120,60,120,60,300]][t]);
        // Start after a painted image, not at the API response or at pointer release.
        requestAnimationFrame(()=>requestAnimationFrame(()=>{
          const until=performance.now()+3000;
