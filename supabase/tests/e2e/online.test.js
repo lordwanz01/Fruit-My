@@ -78,7 +78,12 @@ async function openProfile(p){await p.click('#btnProfile');await p.waitForSelect
  log('B chat placeholder:',await B.getAttribute('#chatInput','placeholder'),'| disabled',await B.$eval('#chatInput',e=>e.disabled));
  await B.fill('#chatInput','Salam semua!');await B.press('#chatInput','Enter');await B.waitForTimeout(1200);
  await B.fill('#chatInput','visit http://evil.example');await B.press('#chatInput','Enter');log('B link toast:',await toast(B));
+ {const c=new Client({database:process.env.TEST_DB||'fruitmy_phase2a_e2e'});await c.connect();
+  await c.query(`insert into public.rare_finds (user_id,kind,fruit_id,mutation,rarity) select user_id,'fruit','tarap','gold','epic' from public.player_profiles where username='Kak Durian'`);
+  await c.query(`insert into public.rare_finds (user_id,kind,pet_id,rarity) select user_id,'pet','durian-dragon','legendary' from public.player_profiles where username='Kak Durian'`);await c.end()}
  await C.click('#chatToggle');await C.waitForTimeout(1500);
+ log('C announcements:',await C.$$eval('#chatMsgs .announce',e=>e.map(x=>x.innerText.trim())));await C.screenshot({path:out+'/online-3-chat.png'});
+ log('C dock labels:',(await C.$$eval('.dock .medal>span',e=>e.map(x=>x.innerText))).join(','));
  log('C (guest) chat:',(await C.textContent('#chatMsgs')).trim(),'| input disabled',await C.$eval('#chatInput',e=>e.disabled),'|',await C.getAttribute('#chatInput','placeholder'));
  await C.click('#chatToggle');
  await C.click('[data-panel="visit"]');await C.waitForSelector('#socTabs');await C.waitForTimeout(1000);

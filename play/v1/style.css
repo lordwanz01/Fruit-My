@@ -570,13 +570,16 @@ button.chip { cursor: pointer; }
 #hud .dock .side{display:contents}
 .dock .medal[data-panel]{width:100%;height:auto;aspect-ratio:246/268;border:0;border-radius:0;box-shadow:none;clip-path:polygon(18% 0,82% 0,100% 17%,100% 83%,82% 100%,18% 100%,0 83%,0 17%);background:var(--pic) center/100% 100% no-repeat}
 .dock .medal>*{opacity:0}
+/* label drawn as text (so it follows the game language) on the plate of the artwork */
+.dock .medal[data-panel]{position:relative}
+#hud .dock .medal>span{opacity:1;transform:none;bottom:auto;width:auto;padding:0;background:none;border:0;box-shadow:none;border-radius:0;position:absolute;left:14%;right:14%;top:73.5%;height:14.5%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:clamp(9px,2.9vw,14px)!important;letter-spacing:.01em;line-height:1;white-space:nowrap;overflow:hidden;text-shadow:0 1px 0 #00302c,0 0 3px #001d1a;pointer-events:none}
 .dock .medal:before,.dock .medal:after{display:none}
-.dock [data-panel=seeds]{--pic:url(assets/art/n0.webp)}
-.dock [data-panel=pets]{--pic:url(assets/art/n1.webp)}
-.dock [data-panel=index]{--pic:url(assets/art/n2.webp)}
-.dock [data-panel=visit]{--pic:url(assets/art/n3.webp)}
-.dock [data-panel=leaderboard]{--pic:url(assets/art/n4.webp)}
-.dock [data-panel=shop]{--pic:url(assets/art/n5.webp)}
+.dock [data-panel=seeds]{--pic:url(assets/art/d0.webp)}
+.dock [data-panel=pets]{--pic:url(assets/art/d1.webp)}
+.dock [data-panel=index]{--pic:url(assets/art/d2.webp)}
+.dock [data-panel=visit]{--pic:url(assets/art/d3.webp)}
+.dock [data-panel=leaderboard]{--pic:url(assets/art/d4.webp)}
+.dock [data-panel=shop]{--pic:url(assets/art/d5.webp)}
 #btnCam{position:fixed;right:12px;top:calc(66px + var(--sat));pointer-events:auto}
 #btnCam,#btnSettings,.top .profile,.top .pill{border:1px solid #bbffff;box-shadow:0 2px 0 #004a58,inset 0 -3px 5px #25dcc24d,0 4px 10px #001a344d;background:linear-gradient(#204050,#052735 55%,#095262)}
 .top .profile{border-radius:30px 12px 12px 30px}
@@ -979,3 +982,11 @@ button.chip[aria-pressed="true"]{background:var(--teal);color:#052b2b;border-col
 .soc-plot .chip { font-size: 9.5px; padding: 0 6px; }
 .msg[data-pid] { cursor: pointer; }
 .msg .raw { overflow-wrap: anywhere; }
+
+/* global announcements (Epic+ fruit rolls and pet hatches) */
+.msg.announce{display:flex;align-items:center;gap:8px;border-color:var(--rc,#fff);box-shadow:0 0 8px color-mix(in srgb,var(--rc,#fff) 45%,transparent)}
+.msg.announce em{font-style:normal;font-weight:800;color:var(--rc,#fff)}
+.msg.announce i{font-style:normal;font-weight:700}
+.msg.announce .ann-pic{flex:none;width:30px;height:30px;object-fit:contain;display:grid;place-items:center}
+.msg.announce .ann-pic>*{max-width:100%;max-height:100%}
+#chatLast em,#chatLast i{font-style:normal;font-weight:800}
