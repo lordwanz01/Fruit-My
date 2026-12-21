@@ -128,6 +128,8 @@ select pg_temp.ok((select count(*) from chat_reports) = 1, 'chat: one report per
 insert into rare_finds (user_id, fruit_id, mutation, rarity) values (:s1, 'durian', 'void', 'legendary');
 select pg_temp.ok(public.chat_recent()->'rare'->-1->>'fruit' = 'durian' and public.chat_recent()->'rare'->-1->>'username' = 'Siti Durian', 'chat: rare fruit announcement');
 select pg_temp.ok(public.chat_recent(0, (select max(id) from rare_finds))->'rare' = '[]', 'chat: announcement shown once');
+insert into rare_finds (user_id, kind, pet_id, rarity) values (:s1, 'pet', 'durian-dragon', 'legendary');
+select pg_temp.ok(public.chat_recent()->'rare'->-1->>'pet' = 'durian-dragon' and public.chat_recent()->'rare'->-1->>'kind' = 'pet', 'chat: pet hatch announcement');
 
 -- ------------------------------------------------------------ owner moderation
 select pg_temp.login(:s2, false);

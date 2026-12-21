@@ -23,6 +23,18 @@ const cap = s => s[0].toUpperCase() + s.slice(1);
 const petOf = p => p && {...PETS.find(d => d.id === p.id), ...p};
 const portrait = c => `<img class="soc-face" src="${art}hero${c.gender === 'female' ? 1 : 0}.webp" alt="">`;
 
+// Global announcement (Epic+ roll or pet hatch, decided by the server):
+// "<name> got Epic Gold Durian!" / "<name> hatched Epic pet Durian Dragon!".
+// Rarity and mutation are shown, shiny never is. Already translated here,
+// so the text is marked raw for the page translator.
+const annWhat = m => m.kind === 'pet'
+  ? `${t('pet')} <em>${esc(RARITIES[m.rarity].label)}</em> ${esc(PETS.find(p => p.id === m.pet)?.name || m.pet)}`
+  : `<em>${esc(RARITIES[m.rarity].label)}</em> ${m.mutation && m.mutation !== 'normal' ? `<i style="color:${mutColor(m.mutation)}">${esc(cap(m.mutation))}</i> ` : ''}${esc(fruitName(m.fruit))}`;
+const annText = m => `<span class="raw">${esc(t(m.kind === 'pet' ? 'hatched' : 'got'))} ${annWhat(m)}!</span>`;
+const annThumb = m => m.kind === 'pet'
+  ? `<span class="ann-pic">${petArt({...PETS.find(p => p.id === m.pet), shiny: false})}</span>`
+  : `<img class="ann-pic" src="${fruitSrc(m.fruit)}" alt="">`;
+
 // One player row (search, online list, friends).
 function playerRow(c, extra = '') {
   const pet = petOf(c.pet);
@@ -158,11 +170,11 @@ export function startChat(g) {
   const render = () => {
     const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
     box.innerHTML = items.slice(-80).map(m => m.rare
-      ? `<div class="msg announce" data-pid="${m.publicId}"><b>${raw(m.username)}</b>✦ ${esc(RARITIES[m.rarity].label)} · ${m.mutation !== 'normal' ? cap(m.mutation) + ' ' : ''}${esc(fruitName(m.fruit))}</div>`
+      ? `<div class="msg announce" data-pid="${m.publicId}" style="--rc:${RARITIES[m.rarity].ui}">${annThumb(m)}<span><b>${raw(m.username)}</b> ${annText(m)}</span></div>`
       : `<div class="msg" data-id="${m.id}" data-pid="${m.publicId}"><b>${raw(m.username)}</b>${raw(m.text)}</div>`).join('');
     if (atBottom || !open()) box.scrollTop = 1e6;
     const last = items[items.length - 1];
-    if (last) $('chatLast').innerHTML = last.rare ? `<b>${raw(last.username)}</b> ✦ ${esc(fruitName(last.fruit))}` : `<b>${raw(last.username)}:</b> ${raw(last.text)}`;
+    if (last) $('chatLast').innerHTML = last.rare ? `✦ <b>${raw(last.username)}</b> ${annText(last)}` : `<b>${raw(last.username)}:</b> ${raw(last.text)}`;
   };
   const refresh = async (reset = false) => {
     if (busy || document.hidden) return;

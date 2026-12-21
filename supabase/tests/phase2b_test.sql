@@ -111,8 +111,10 @@ select pg_temp.ok((select abs(count(*) filter (where mutation = 'normal') / 40.0
 select pg_temp.ok((select count(distinct fruit) from rolls where rarity = 'common') = 10, '4000 rolls: all 10 Common fruits appear (fruit chosen after rarity)');
 select pg_temp.ok((pg_temp.st()).rolls = 4004 and (pg_temp.st()).level = private.level_for_rolls(4004), 'rolls and level counted on the server');
 select pg_temp.ok((select sum(total) from public.player_discoveries where user_id = auth.uid()) = 4004, 'every roll recorded in the collection');
-select pg_temp.ok((select count(*) from public.rare_finds where user_id = auth.uid())
-   = (select count(*) from rolls where rarity in ('legendary', 'mythic', 'secret')), 'Legendary+ rolls logged for future announcements');
+select pg_temp.ok((select count(*) from public.rare_finds where user_id = auth.uid() and kind = 'fruit')
+   = (select sum(d.total) from public.player_discoveries d join cfg_fruits f on f.id = d.fruit_id
+       where d.user_id = auth.uid() and f.rarity in ('epic', 'legendary', 'mythic', 'secret'))
+   and (select count(*) from rolls where rarity = 'epic') > 0, 'Epic+ rolls announced (name, fruit, mutation)');
 
 -- full stack: cooldown used, nothing granted, roll not counted.
 -- Player e2 is used from here on for plots, income and seeds.
@@ -234,6 +236,10 @@ select pg_temp.ok((select abs(count(*) filter (where c.rarity = 'common') / 9.0 
    and abs(count(*) filter (where c.rarity = 'rare') / 9.0 - 14) < 4
    from public.player_pets p join cfg_pets c on c.id = p.pet_id where p.user_id = auth.uid() and c.egg = 'nature'), '900 hatches: pet rarity near 50/28/14%');
 select pg_temp.ok((select count(*) filter (where shiny) < 15 from public.player_pets where user_id = auth.uid()), 'shiny stays rare (0.05%)');
+select pg_temp.ok((select count(*) from public.rare_finds where user_id = auth.uid() and kind = 'pet')
+   = (select count(*) from public.player_pets p join cfg_pets c on c.id = p.pet_id where p.user_id = auth.uid() and c.rarity in ('epic', 'legendary', 'mythic', 'secret')),
+   'Epic+ pet hatches announced');
+select pg_temp.ok(not exists (select 1 from information_schema.columns where table_name = 'rare_finds' and column_name ilike '%shiny%'), 'shiny is never part of an announcement');
 select pg_temp.pet('banana-monkey') from generate_series(1, 98);
 select pg_temp.grant_coins(10);
 select pg_temp.ok((select pg_temp.act('hatch', '{"egg":"nature"}')->>'error') = 'Nursery full' and (pg_temp.st()).coins = 10, 'hatch: refused at 999 pets, coins kept');
