@@ -145,6 +145,8 @@ export const social = {
   chatSend: text => call('chat_send', {p_body: text}),
   chatRecent: (after = 0, afterRare = 0) => call('chat_recent', {p_after: after, p_after_rare: afterRare}),
   report: (messageId, reason) => call('chat_report', {p_message_id: messageId, p_reason: reason}),
+  ranking: board => call('leaderboard', {p_board: board}),
+  daily: claim => call('daily_reward', {p_claim: !!claim, p_request: uuid()}),
   moderate: (action, publicId, minutes, reason, messageId) =>
     call('admin_moderate', {p_action: action, p_public_id: publicId ?? null, p_minutes: minutes ?? null,
       p_reason: reason ?? null, p_message_id: messageId ?? null}),

@@ -42,6 +42,8 @@ async function openProfile(p){await p.click('#btnProfile');await p.waitForSelect
  await A.screenshot({path:out+'/online-2b-roll.png'});
  await A.click('#rpClose');await A.waitForTimeout(400);
  await A.click('[data-panel="pets"]');await A.waitForSelector('[data-hatch]');await A.click('[data-hatch]');await A.waitForTimeout(1500);
+ // a rare hatch plays a cinematic that waits for one tap
+ for(let i=0;i<3&&await A.$('dialog.fruitCinema[open]');i++){await A.waitForTimeout(3500);await A.mouse.click(200,400);await A.waitForTimeout(500)}
  log('A hatch:',await A.$eval('#sheetBody h2',e=>e.textContent),'|',await A.$eval('#sheetBody .petFocus b',e=>e.textContent).catch(()=>'-'),'| coins',await A.textContent('#coinVal'));
  await A.screenshot({path:out+'/online-2b-hatch.png'});
  await A.click('#sheetClose');await A.waitForTimeout(400);
@@ -132,6 +134,19 @@ async function openProfile(p){await p.click('#btnProfile');await p.waitForSelect
   log('Jeti badges call:',JSON.stringify(await B.evaluate(()=>import('./v1/src/online/backend.js').then(m=>m.jetty('badges',{publicId:'100001'})))));
   log('B jetty announcement:',(await B.$$eval('#chatMsgs .announce',e=>e.map(x=>x.innerText.trim()))).filter(x=>/Leviathan/.test(x)));
   await B.click('#chatToggle').catch(()=>{});}
+ // ---- Rankings and the 7-day login reward
+ {if(await B.$('#sheet.on'))await B.click('#sheetClose');await B.waitForTimeout(300);
+  await B.click('[data-panel="leaderboard"]',{force:true});await B.waitForSelector('#rkTabs');await B.waitForSelector('.rk-row, #rkList .lead:not(:empty)');await B.waitForTimeout(600);
+  log('Ranking tabs:',(await B.$$eval('#rkTabs button',e=>e.map(x=>x.textContent))).join(','),'| me:',(await B.textContent('#rkMe')).replace(/\s+/g,' '));
+  await B.click('[data-b="rolls"]');await B.waitForTimeout(800);
+  log('Ranking rolls:',(await B.$$eval('.rk-row',e=>e.map(x=>x.innerText.replace(/\s+/g,' ')))).join(' | '));
+  await B.screenshot({path:out+'/online-5-ranking.png'});
+  await B.click('#sheetClose');await B.waitForTimeout(300);
+  if(!await B.$('#dlClaim')){await openProfile(B);await B.click('#dailyBtn');}
+  await B.waitForSelector('#dlClaim');await B.screenshot({path:out+'/online-5-daily.png'});
+  const before=await B.textContent('#coinVal');await B.click('#dlClaim');await B.waitForTimeout(1500);
+  log('Daily reward:',await toast(B),'| coins',before,'->',await B.textContent('#coinVal'),'| claimed card',await B.$eval('.dl-day.done',e=>e.innerText.replace(/\s+/g,' ')));
+  await B.click('#sheetClose');await B.waitForTimeout(300);}
  // logout -> back to the account choice
  await openProfile(B);await B.click('[data-a="out"]');await B.waitForSelector('.ld-account button');log('B logout -> choose screen shown');
  for(const [n,p] of [['A',A],['B',B],['C',C]])log(n,'errors:',p.errors.length?p.errors:'none');

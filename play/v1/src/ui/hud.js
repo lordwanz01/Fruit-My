@@ -236,6 +236,7 @@ export class Hud {
     if (name === 'seeds') return this.openSeeds();
     const g = this.game;
     if (name === 'visit' && g.social) return import('./social.js').then(m => m.openVisit(this));
+    if (name === 'leaderboard' && g.social) return import('./ranking.js').then(m => m.openRanking(this));
     const bonus=g.state.pet?.ability,odds=petOdds(bonus);
     const P = {
       index: () => `
@@ -439,6 +440,7 @@ export class Hud {
       <h4>Farmer name</h4>
       <input id="farmerName" aria-label="Farmer name" maxlength="16" style="box-sizing:border-box;width:100%;padding:12px;font:inherit;border-radius:12px;background:#102a42;color:white;border:1px solid #479798">
       <div class="btnrow"><button class="pbtn" id="rename">Save name</button><button class="pbtn alt" id="charBtn">Character</button><button class="pbtn alt" id="emoteBtn">Emote</button></div>
+      ${g.social ? '<div class="btnrow"><button class="pbtn gold" id="dailyBtn">Daily Reward</button></div>' : ''}
       ${g.online?`<h4>Account</h4><div id="acct"><p class="lead">Checking account…</p></div>`:''}
       <p class="note">${g.online?'Saved on the FRUIT MY server.':'Saved only in this browser. Clearing site data removes your progress.'} Mature fruit earns coins for up to 8 hours between collections. Tap Collect All when you return.</p>`, el=>{
       if(g.online)this.bindAccount(el.querySelector('#acct'));
@@ -446,6 +448,12 @@ export class Hud {
       el.querySelector('#rename').onclick=async()=>{if(await g.act('name',{name:el.querySelector('#farmerName').value})){this.closeSheet();sfx.ui('saved');this.toast('Name saved')}};
       el.querySelector('#emoteBtn').onclick = () => { g.emote(); this.closeSheet(); };
       el.querySelector('#charBtn').onclick = () => this.openCharacter();
+      const daily = el.querySelector('#dailyBtn');
+      if (daily) daily.onclick = async () => {
+        const m = await import('./daily.js'); const r = await g.social.daily(false).catch(e => ({error: e.message}));
+        if (!r || r.error) return this.toast(r?.error || 'Server unavailable.', 3000);
+        m.openDaily(this, r);
+      };
     }, 'profile');
   }
 

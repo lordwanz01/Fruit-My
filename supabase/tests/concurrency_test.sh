@@ -60,4 +60,9 @@ C0=$(psql -t -A -d "$DB" -c "select coins from public.player_state where user_id
 for i in 1 2 3; do psql -q -t -A -d "$DB" -c "$(gclaims $G1) select public.jetty('claim', jsonb_build_object('request', gen_random_uuid(), 'mission', 'catch'));" >/dev/null & done; wait
 r=$(psql -t -A -d "$DB" -c "select (coins-$C0)||'/'||(select count(*) from public.coin_transactions where user_id='$G1' and reason='jetty_mission') from public.player_state where user_id='$G1'")
 [ "$r" = "20/1" ] && echo "ok - Jeti mission reward claimed from 3 devices at once: paid once (20 coins)" || { echo "FAIL jetty double claim: $r"; exit 1; }
+# 9) Daily login reward claimed from three devices at once: paid once.
+C0=$(psql -t -A -d "$DB" -c "select coins from public.player_state where user_id='$G2'")
+for i in 1 2 3; do psql -q -t -A -d "$DB" -c "$(gclaims $G2) select public.daily_reward(true, gen_random_uuid());" >/dev/null & done; wait
+r=$(psql -t -A -d "$DB" -c "select (coins-$C0)||'/'||(select count(*) from public.coin_transactions where user_id='$G2' and reason='daily_login') from public.player_state where user_id='$G2'")
+[ "$r" = "50/1" ] && echo "ok - login reward claimed from 3 devices at once: paid once (50 coins)" || { echo "FAIL daily double claim: $r"; exit 1; }
 echo "CONCURRENCY PASSED"
