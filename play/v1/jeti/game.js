@@ -154,12 +154,30 @@ export function install(g,api=jetty){
      names.forEach((_,i)=>{if(tier(i)===data.level)prepare(i)});
      // A shadow of the right size circles in and closes on the float as the bite nears.
      fx.level=data.level;fx.wait=data.wait;fx.biteAt=performance.now()+data.wait;
+     // Pecks before the real bite: small taps on the float and short buzzes.
+     fx.nibbles=nibbles(data.wait).map(ms=>performance.now()+ms);
+     fx.nibbles.forEach(at=>setTimeout(()=>{
+       if(id!==session||phase!=='waiting')return;
+       sfx.fishing('nibble');buzz([22,80,22]);
+       $('output').textContent='Ikan sedang mematuk umpan…';
+     },at-performance.now()));
      setTimeout(()=>{if(id===session)bite(data)},data.wait);
    });
  }
+ // 2 to 4 pecks, spread over the wait, none in the last 0.7 s.
+ function nibbles(wait){
+   const out=[],count=2+Math.floor(Math.random()*3);
+   for(let tries=0;out.length<count&&tries<40;tries++){
+     const ms=1200+Math.random()*Math.max(0,wait-1900);
+     if(ms<wait-700&&out.every(o=>Math.abs(o-ms)>650))out.push(ms);
+   }
+   return out.sort((a,b)=>a-b);
+ }
  // The float dunks and a "!" appears: strike (SENTAP) in time or the fish swims off.
  function bite(data){
-   phase='bite';sfx.fishing('bite');buzz([70,40,70]);
+   phase='bite';sfx.fishing('bite');
+   // One long vibration: the fish has taken the bait, until SENTAP or the fish escapes.
+   buzz(STRIKE_MS+250);
    const id=session,world=$('.jWorld');
    const mark=document.createElement('div');mark.className='jBang';mark.textContent='!';
    const [bx,by]=fx.float||[300,420];
@@ -170,14 +188,14 @@ export function install(g,api=jetty){
    const hit=e=>{
      e?.preventDefault?.();
      if(done||id!==session)return;done=true;clearTimeout(strikeTimer);
-     mark.remove();buzz(35);fight(data);
+     mark.remove();haptics.stop();buzz(35);fight(data);
    };
    strike.onpointerdown=hit;
    strike.onkeydown=e=>{if([' ','Enter'].includes(e.key))hit(e)};
    strike.oncontextmenu=e=>e.preventDefault();
    strikeTimer=setTimeout(()=>{
      if(done||id!==session)return;done=true;
-     sfx.fishing('miss');buzz(160);
+     haptics.stop();sfx.fishing('miss');buzz(160);
      home('Terlalu lambat! Ikan lari. Sentap sebaik nampak tanda !');
    },STRIKE_MS);
  }

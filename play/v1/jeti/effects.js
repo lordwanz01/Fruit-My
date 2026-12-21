@@ -103,7 +103,10 @@ export function fishing(canvas,hero,poses){
    const bx=atWater?tx+(farX-tx)*f:tx+9+sin(t*3)*6;
    // Before the bite: little nibbles in the last moment; at the bite the float dunks.
    const left=fx.biteAt?(fx.biteAt-now):1e9;
-   const nibble=flight&&!bite&&f>=1&&left<900?Math.max(0,sin(t*24))*3.5:0;
+   let nibble=flight&&!bite&&f>=1&&left<900?Math.max(0,sin(t*24))*3.5:0;
+   if(flight&&!bite&&f>=1&&fx.nibbles)for(const at of fx.nibbles){
+     const d=now-at;if(d>=0&&d<320)nibble=Math.max(nibble,Math.abs(sin(d/320*Math.PI*2))*5.5*(1-d/320));
+   }
    const by=(atWater?ty+72+(farY-ty-72)*f-125*sin(f*Math.PI):ty+73+sin(t*2)*2)+nibble+(bite?9+sin(t*34)*2.5:0);
    fx.float=[bx,by];
    c.clearRect(0,0,400,740);

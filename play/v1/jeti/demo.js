@@ -11,7 +11,7 @@ export async function demo(action,args={}){
  }
  if(action==='cast'){
    const id=draw(Math.floor(Math.random()*200000));
-   cast={id,level:tier(id),token:Date.now(),wait:1200+Math.floor(Math.random()*1300)};
+   cast={id,level:tier(id),token:Date.now(),wait:4000+Math.floor(Math.random()*5000)};
    return cast;
  }
  const result={};
