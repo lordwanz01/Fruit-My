@@ -295,6 +295,13 @@ async function openProfile(p){await p.click('#btnProfile');await p.waitForSelect
   await openProfile(B);await B.waitForSelector('#adminBtn');await B.click('#adminBtn');await B.click('[data-t="server"]');await B.waitForSelector('#adMaint');
   await B.click('#adMaint');log('Maintenance off:',await toast(B));
   await C.waitForSelector('#loading.done',{timeout:30000});await C.waitForTimeout(500);log('C back in the game after maintenance:',!await C.$('.mt'));
+  // owner clears the global chat: C's open game empties at its next poll
+  await C.waitForFunction(()=>document.querySelectorAll('#chatMsgs .msg').length>0,null,{timeout:30000}).catch(()=>{});
+  log('C chat lines before clear:',await C.$$eval('#chatMsgs .msg',e=>e.length));
+  log('B admin chat info:',(await B.$eval('#adChat',e=>e.closest('.ad, .raw, div').innerText.match(/Sekarang dipaparkan:[^\n]*/)?.[0]||'-')));
+  await B.click('#adChat');log('B clear chat:',await toast(B));
+  await C.waitForFunction(()=>document.querySelectorAll('#chatMsgs .msg').length===0,null,{timeout:30000});
+  log('C chat after clear:',await C.$$eval('#chatMsgs .msg',e=>e.length),'lines | ticker',JSON.stringify(await C.textContent('#chatLast')));
   // ---- connection lost during a roll: the roll waits, then is sent once
   {const rolls=()=>C.evaluate(()=>import('./v1/src/online/backend.js').then(m=>m.api({type:'load'})).then(d=>d.state.rolls));
    const r0=await rolls();

@@ -3,7 +3,7 @@
 // refuses anyone not in private.admins. Nothing here can grant coins or items.
 import {icon} from './icons.js';
 import {sfx} from '../audio/sfx.js';
-import {openGarden} from './social.js';
+import {openGarden, chatRefresh} from './social.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
 const num = v => Number(v || 0).toLocaleString('en-US');
@@ -21,7 +21,7 @@ const reason = r => REASON[r] || r;
 const ACTION = {
   mute: 'Mute', unmute: 'Unmute', ban: 'Ban', unban: 'Unban', hide: 'Sorok mesej', announce: 'Pengumuman', clear_notice: 'Padam pengumuman',
   maintenance_on: 'Penyelenggaraan HIDUP', maintenance_off: 'Penyelenggaraan MATI', test_on: 'Tanda akaun ujian', test_off: 'Buang tanda ujian',
-  clear_errors: 'Padam senarai ralat', backup_now: 'Ambil sandaran', backup_download: 'Muat turun sandaran', restore: 'Pulihkan pemain',
+  clear_errors: 'Padam senarai ralat', backup_now: 'Ambil sandaran', backup_download: 'Muat turun sandaran', restore: 'Pulihkan pemain', clear_chat: 'Kosongkan chat global',
 };
 const TABS = [['overview', 'Ringkasan'], ['players', 'Pemain'], ['reports', 'Laporan'], ['coins', 'Transaksi'], ['log', 'Log'], ['errors', 'Ralat'], ['backup', 'Sandaran'], ['server', 'Server']];
 
@@ -250,6 +250,7 @@ ${esc(x.ua || '')}</pre></details>` : ''}
   // ------------------------------------------------------------ server
   async function server(body) {
     const st = await S.status().catch(() => null) || {};
+    const ci = await ask('chat_info') || {};
     const m = st.maintenance || {}, n = st.notice;
     body.innerHTML = `
       <h4>Pengumuman server</h4>
@@ -258,11 +259,21 @@ ${esc(x.ua || '')}</pre></details>` : ''}
       <textarea id="adText" class="ad-input" maxlength="200" rows="2" placeholder="Contoh: Event durian bermula malam ini jam 9!"></textarea>
       <div class="ad-acts"><select id="adMins" class="ad-input"><option value="30">30 minit</option><option value="60" selected>1 jam</option><option value="360">6 jam</option><option value="1440">1 hari</option><option value="10080">7 hari</option></select>
         <button class="pbtn gold" id="adSend">Hantar pengumuman</button></div>
+      <h4>Chat global</h4>
+      <p class="lead">Sekarang dipaparkan: <b>${num(ci.messages || 0)}</b> mesej · <b>${num(ci.announcements || 0)}</b> pengumuman${ci.clearedAt ? ` · Kali terakhir dikosongkan ${when(ci.clearedAt)}` : ''}</p>
+      <p class="lead">Kosongkan semua mesej dan pengumuman dari chat semua pemain. Mesej yang dilaporkan tetap disimpan dalam tab Laporan sebagai bukti.</p>
+      <div class="btnrow"><button class="pbtn red" id="adChat">Kosongkan chat global</button></div>
       <h4>Mod penyelenggaraan</h4>
       <p class="lead">Bila HIDUP, semua pemain kecuali anda melihat skrin penyelenggaraan dan tidak boleh bermain. Kebun tetap tumbuh. Game dibuka semula sendiri bila anda MATIKAN.</p>
       <p class="${m.on ? 'ad-warn' : 'lead'}">Status: <b>${m.on ? 'HIDUP' : 'MATI'}</b>${m.on && m.message ? ' · ' + esc(m.message) : ''}</p>
       ${m.on ? '' : '<input id="adMsg" class="ad-input" maxlength="200" placeholder="Mesej untuk pemain (pilihan), contoh: Kemas kini 15 minit">'}
       <div class="btnrow"><button class="pbtn ${m.on ? 'gold' : 'red'}" id="adMaint">${m.on ? 'Matikan penyelenggaraan' : 'Hidupkan penyelenggaraan'}</button></div>`;
+    body.querySelector('#adChat').onclick = async () => {
+      if (!confirm('Kosongkan chat global untuk semua pemain? Mesej yang dipadam tidak boleh dipulihkan.')) return;
+      const r = await ask('clear_chat'); if (!r) return;
+      sfx.ui('saved'); hud.toast(`Chat dikosongkan · ${num(r.deleted)} mesej dipadam${r.kept ? `, ${num(r.kept)} dilaporkan disimpan` : ''}`, 3200);
+      chatRefresh(true); openAdmin(hud, 'server');
+    };
     const clear = body.querySelector('#adClear');
     if (clear) clear.onclick = async () => { if (await ask('clear_notice')) { hud.toast('Pengumuman dipadam.'); openAdmin(hud, 'server'); } };
     body.querySelector('#adSend').onclick = async () => {
