@@ -60,6 +60,7 @@ export function companions(g){
    if(pal.hidden)return;
    lastInput=Date.now();if(sleeping)wake();
    clear();
+   g.checkAchievements?.();
    if(kind==='rare'){
      hop([{transform:'none'},{transform:'translateY(-45%) rotate(-8deg)'},{transform:'translateY(-55%) rotate(8deg)'},{transform:'translateY(-30%)'},{transform:'none'}],760);
      burst(colour||'#ffd65a',10,1.1);sfx.petCheer();

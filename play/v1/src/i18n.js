@@ -258,6 +258,8 @@ const MS = new Map(Object.entries({
   'Base × mutation': 'Asas × mutasi',
   'Pet bonus': 'Bonus pet',
   'Name your pet': 'Beri nama pet',
+  'Achievements': 'Pencapaian',
+  'Unlock this achievement first.': 'Buka pencapaian ini dahulu.',
   'Save name': 'Simpan nama',
   'Name saved': 'Nama disimpan',
   'Name removed': 'Nama dibuang',

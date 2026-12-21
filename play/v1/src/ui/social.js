@@ -10,6 +10,7 @@ import {RARITIES} from '../../../fruitmy/src/core/rarity.js';
 import {mutColor} from '../roll/RollPanel.js';
 import {icon} from './icons.js';
 import {petArt} from './pets.js';
+import {titleTag} from './achievements.js';
 import {sfx} from '../audio/sfx.js';
 import {t} from '../i18n.js';
 import {names as JETTY_NAMES, badges as JETTY_BADGES, medal as jettyMedal} from '../../jeti/catalog.js';
@@ -47,7 +48,7 @@ function playerRow(c, extra = '') {
   const pet = petOf(c.pet);
   return `<button class="row soc-player" data-pid="${c.publicId}">
     ${portrait(c)}
-    <span class="grow"><b>${raw(c.username)}</b>${c.online ? ' <i class="soc-on" title="Online"></i>' : ''}<br>
+    <span class="grow"><b>${raw(c.username)}</b>${c.online ? ' <i class="soc-on" title="Online"></i>' : ''}${titleTag(c.title)}<br>
       <small>ID ${c.publicId} · Level ${c.level} · ♥ ${c.likes}</small></span>
     ${pet ? `<span class="soc-pet">${petArt(pet)}</span>` : ''}${extra}</button>`;
 }
@@ -129,7 +130,7 @@ export async function openGarden(hud, publicId, back) {
   hud.openSheet(`
     <h2>${icon('visit')} ${raw(c.username)}${c.self ? ' <span class="soon">YOU</span>' : ''}</h2>
     <div class="soc-head">${portrait(c)}<div class="grow">
-      <div class="chips"><span class="chip">ID ${c.publicId}</span><span class="chip">Level ${c.level}</span>${c.online ? '<span class="chip on">Online</span>' : ''}${c.guest ? '<span class="chip">Guest</span>' : ''}</div>
+      ${titleTag(c.title)}<div class="chips"><span class="chip">ID ${c.publicId}</span><span class="chip">Level ${c.level}</span>${c.badges ? `<span class="chip">★ ${c.badges}</span>` : ''}${c.online ? '<span class="chip on">Online</span>' : ''}${c.guest ? '<span class="chip">Guest</span>' : ''}</div>
       <p class="lead">${pet ? `${pet.nick ? `${esc(pet.nick)} (${esc(pet.name)})` : esc(pet.name)}${pet.shiny ? ' ✦' : ''} is following this farmer.` : 'No pet equipped.'}</p></div>
       ${pet ? `<span class="soc-pet big">${petArt(pet)}</span>` : ''}</div>
     <div class="soc-badges" id="socBadges"></div>
@@ -195,7 +196,7 @@ export function startChat(g) {
     const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
     box.innerHTML = items.slice(-80).map(m => m.rare
       ? `<div class="msg announce" data-pid="${m.publicId}" style="--rc:${RARITIES[m.rarity].ui}">${annThumb(m)}<span><b>${raw(m.username)}</b> ${annText(m)}</span></div>`
-      : `<div class="msg" data-id="${m.id}" data-pid="${m.publicId}"><b>${raw(m.username)}</b>${raw(m.text)}</div>`).join('');
+      : `<div class="msg" data-id="${m.id}" data-pid="${m.publicId}">${titleTag(m.title)}<b>${raw(m.username)}</b>${raw(m.text)}</div>`).join('');
     if (atBottom || !open()) box.scrollTop = 1e6;
     const last = items[items.length - 1];
     if (!last) $('chatLast').textContent = '';
