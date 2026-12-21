@@ -1094,3 +1094,18 @@ textarea.ad-input{resize:vertical;margin-bottom:6px}
 .ad-chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
 .ad-chips .chip{font:inherit;font-size:11.5px;color:inherit;cursor:pointer}
 .ad-chips .chip[aria-pressed="true"]{background:var(--teal);color:#052b2b;border-color:var(--teal)}
+
+/* ---- connection pill (online mode) ---- */
+.nl{position:fixed;z-index:61;left:50%;top:calc(env(safe-area-inset-top,0px) + 62px);transform:translate(-50%,-8px);opacity:0;pointer-events:none;
+  display:flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;font-size:13px;font-weight:600;color:#fff;white-space:nowrap;
+  background:linear-gradient(#5a3d0a,#2a1c04);border:1.5px solid #ffd67e;box-shadow:0 4px 16px #0008;transition:opacity .25s,transform .25s}
+.nl.on{opacity:1;transform:translate(-50%,0)}
+.nl i{width:14px;height:14px;border-radius:50%;border:2px solid #ffd67e;border-top-color:transparent;animation:nlSpin .8s linear infinite}
+.nl.ok{background:linear-gradient(#13707a,#0b3f4b);border-color:#5ff0e0}
+.nl.ok i{border:0;width:10px;height:10px;background:#5ff0e0;animation:none}
+@keyframes nlSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.nl i{animation:none}}
+.ad-pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:10.5px;line-height:1.35;max-height:180px;overflow:auto;margin:6px 0 0;padding:8px;border-radius:8px;background:#0006;user-select:text;-webkit-user-select:text}
+.ad-rep summary{font-size:12px;color:#9fe9e4;cursor:pointer;margin-top:4px}
+.ad-tabs{grid-template-columns:repeat(4,1fr)}
+.ad-tabs button{padding-inline:4px}

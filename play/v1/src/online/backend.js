@@ -4,6 +4,8 @@
 // game_load / game_action / complete_tutorial_step, which check the signed-in
 // player, validate the request and change the database in one transaction.
 import {ONLINE} from './config.js';
+import {link} from './link.js';
+import {reportError, startErrorReports} from './errors.js';
 
 const LIB = './v1/vendor/supabase-js-2.120.1.umd.js';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -77,6 +79,7 @@ export async function startOnline(choose, progress = () => {}) {
     // Another tab logged out or switched account: reload into the right garden.
     if (event === 'SIGNED_OUT' || (s && s.user.id !== session.user.id)) location.replace(returnUrl());
   });
+  startErrorReports((fn, args) => Promise.resolve(sb.rpc(fn, args)));
   startHeartbeat();
   return {api, account, social, notice: explain(authError)};
 }
@@ -89,21 +92,42 @@ async function google(mode) {
   if (error) throw new Error(mode === 'link' ? 'Could not start Google linking. Is manual linking enabled?' : 'Could not start Google sign-in.');
 }
 
-// One RPC call. Network failures and 5xx are retried with the SAME request id,
-// which the server recognises, so a retry can never apply an action twice.
+// One RPC call. Retries always send the SAME request id, which the server
+// recognises, so a retry can never apply an action twice.
+// - No answer at all (offline, weak signal): wait for the connection, showing
+//   "Menyambung semula…", and send again, for up to 3 minutes.
+// - Server busy (5xx, 408): 3 tries, then an error.
+const NET_WAIT_MS = 180_000;
 async function call(fn, params) {
-  for (let attempt = 0; ; attempt++) {
-    const {data, error, status} = await sb.rpc(fn, params);
-    if (!error) return data;
-    const retry = !status || status >= 500 || status === 408;
-    if (attempt >= 2 || !retry) {
-      if (/maintenance/.test(error.message || '')) maintenance();
-      const e = new Error(/account_banned/.test(error.message || '') ? 'This account has been suspended.'
-        : /maintenance/.test(error.message || '') ? 'The server is under maintenance.'
-        : status === 401 ? 'Session expired. Reload to sign in again.' : 'Server unavailable. Try again.');
-      e.status = status; throw e;
+  let lost = 0, waiting = false;
+  try {
+    for (let attempt = 0; ; attempt++) {
+      const {data, error, status} = await Promise.resolve(sb.rpc(fn, params))
+        .catch(e => ({error: {message: String(e?.message || e)}, status: 0}));
+      if (!error) return data;
+      if (!status) {
+        lost ||= Date.now();
+        if (Date.now() - lost < NET_WAIT_MS) {
+          if (!waiting) { waiting = true; link.start(); }
+          await link.wait(Math.min(15_000, 1000 * 2 ** Math.min(attempt, 4)));
+          continue;
+        }
+      }
+      const retry = status >= 500 || status === 408;
+      if (attempt >= 2 || !retry) {
+        const msg = error.message || '';
+        if (/maintenance/.test(msg)) maintenance();
+        if (!status || status >= 500) reportError(status ? 'server' : 'network', `${fn}: HTTP ${status || 0} ${msg.slice(0, 120)}`);
+        const e = new Error(/account_banned/.test(msg) ? 'This account has been suspended.'
+          : /maintenance/.test(msg) ? 'The server is under maintenance.'
+          : !status ? 'No internet connection. Check your connection and try again.'
+          : status === 401 ? 'Session expired. Reload to sign in again.' : 'Server unavailable. Try again.');
+        e.status = status; throw e;
+      }
+      await sleep(500 * (attempt + 1));
     }
-    await sleep(500 * (attempt + 1));
+  } finally {
+    if (waiting) link.end();
   }
 }
 
