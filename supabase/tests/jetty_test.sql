@@ -14,7 +14,7 @@ begin
  assert r->'bag'='{}'::jsonb;
  foreach k in array array[0,22,24,29,1] loop
    r:=public.jetty('cast',jsonb_build_object('request',gen_random_uuid()));
-   a:=jsonb_build_object('request',gen_random_uuid(),'token',r->>'token','trace',case when k=1 then repeat('0',50) else repeat('01',25) end);
+   a:=jsonb_build_object('request',gen_random_uuid(),'token',r->>'token','trace',case when k=1 then repeat('0',50) when k=24 then '11001111001100001100001100001100111100111100111100' when k in (22,29) then '11001111001100000011000011001111110011110011000000' else repeat('01',25) end);
    assert public.jetty('finish',a) ? 'error';
    update private.jetty_player set hook_at=clock_timestamp()-interval '6 seconds',prize=k,
      difficulty=case when k=0 then 0 when k=24 then 4 else 6 end where uid=u;

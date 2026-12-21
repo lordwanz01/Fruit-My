@@ -1,22 +1,23 @@
-import {names,tiers,colors,tier,kg,art,step} from './catalog.js';
 import {jetty} from '../src/online/backend.js';
+import {names,tiers,colors,tier,kg,art,step,pose,icon,weights,pct,rare,centre,inside,halfWidth,need} from './catalog.js';
+import {fishing,cinematic} from './effects.js';
 import {sfx} from '../src/audio/sfx.js';
 
 export function install(g,api=jetty){
- const style=document.createElement('link');
- style.rel='stylesheet';style.href='./v1/jeti/style.css';document.head.append(style);
+ if(!document.querySelector('link[href="./v1/jeti/style.css"]')){const style=document.createElement('link');
+ style.rel='stylesheet';style.href='./v1/jeti/style.css';document.head.append(style);}
  const dock=document.querySelector('#hud .dock');
  const trigger=document.createElement('button');
- trigger.className='jEnter raw';trigger.innerHTML='🎣<span>Jeti</span>';
+ trigger.className='jEnter raw';trigger.innerHTML=icon('basket')+'<span>Jeti</span>';
  dock.append(trigger);dock.classList.add('hasJetty');
  const d=document.createElement('dialog');d.className='jetty raw';document.body.append(d);
  const $=selector=>d.querySelector(selector);
- let state,frame,session=0,busy=false,phase,holding=false;
+ let animator,release=0,poses,state,frame,session=0,busy=false,phase,holding=false;
  const button=(id,label)=>'<button id="j'+id+'">'+label+'</button>';
  const bind=(id,fn)=>$('#j'+id).onclick=fn;
  function close(){
    if(busy)return;
-   session++;cancelAnimationFrame(frame);d.close();d.replaceChildren();
+   session++;cancelAnimationFrame(frame);cancelAnimationFrame(animator);d.close();d.replaceChildren();
  }
  d.oncancel=e=>{e.preventDefault();close()};
  async function request(action,args,done){
@@ -40,18 +41,30 @@ export function install(g,api=jetty){
    request('load',{},()=>home());
  };
 
+ function animate(draw){
+   cancelAnimationFrame(animator);
+   function next(now){draw(now);animator=requestAnimationFrame(next)}
+   animator=requestAnimationFrame(next);
+ }
  function scene(){
-   cancelAnimationFrame(frame);holding=false;session++;
-   d.innerHTML='<div class="jWorld"><header>'+button('Back','←')+'<strong><small>'+ (g.online?'FRUIT MY':'DEMO') +'</small>Jeti Rimba</strong><b>🪙 '+Number(state.coins).toLocaleString('en-US')+'</b></header>'+
-   '<img class="jHero" src="'+g.icons.portrait()+'" alt="">'+
-   '<svg class="jRod" viewBox="0 0 400 740" preserveAspectRatio="none"><path d="M170 490 Q252 182 298 242" stroke="#713710" stroke-width="7"/><path d="M170 490 Q252 182 298 242" stroke="#ffcc69" stroke-width="3"/><path d="M298 242 L310 330" stroke="white" stroke-width="1.4"/></svg><i class="jFloat"></i>'+
-   '<main></main><footer></footer></div>';
+   cancelAnimationFrame(animator);cancelAnimationFrame(frame);holding=false;session++;
+   poses=[0,1,2].map(i=>pose(g,i));
+   poses.forEach(src=>{const img=new Image();img.src=src});
+   d.innerHTML='<div class="jWorld"><header>'+button('Back','<svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>')+'<strong><small>FRUIT MY</small>Jeti Rimba</strong><b>'+icon('coin')+Number(state.coins).toLocaleString('en-US')+'</b></header>'+
+     '<div class="jShade"></div><img class="jHero" src="'+poses[0]+'" alt=""><canvas></canvas><main></main><footer></footer></div>';
+   $('#jBack').ariaLabel='Kembali';
    bind('Back',close);
  }
+ const hook='<svg viewBox="0 0 42 44"><circle cx="31" cy="6" r="3"/><path d="M31 10v15a12 12 0 1 1-24 0v-8l6 6M28 14h6M28 18h6"/></svg>';
+ function shortcut(id,img,text){return button(id,icon(img)+'<small>'+text+'</small>')}
  function home(note='Tekan dan tahan untuk baling'){
    scene();phase='idle';
-   $('main').innerHTML=button('Index','📖<small>Koleksi</small>')+button('Rank','🏆<small>Ranking</small>');
-   $('footer').innerHTML='<output></output><div>'+button('Bag','🧺<small>Beg Ikan</small>')+button('Cast','BALING')+button('Sell','🪙<small>Jual</small>')+'</div>';
+   power=0;
+   const render=fishing($('canvas'),$('.jHero'),poses);
+   animate(now=>render(now,phase,power,holding,release));
+   $('main').innerHTML=shortcut('Index','book','Koleksi')+shortcut('Rank','cup','Ranking')+shortcut('Odds','gem','Peluang');
+   bind('Odds',()=>panel('Peluang'));
+   $('footer').innerHTML='<output></output><div>'+shortcut('Bag','basket','Beg Ikan')+button('Cast',hook+'BALING')+shortcut('Sell','purse','Jual')+'</div>';
    $('output').textContent=note;
    bind('Index',()=>panel('Koleksi'));bind('Bag',()=>panel('Beg Ikan'));bind('Sell',()=>panel('Jual'));
    bind('Rank',()=>request('rank',{},data=>panel('Ranking',data.rank)));
@@ -79,11 +92,8 @@ export function install(g,api=jetty){
  }
  function cast(){
    if(phase!=='charge'||busy)return;
-   scene();phase='waiting';
-   const y=392-Math.round(power*.99);
-   $('.jFloat').style.top=y/7.4+'%';
-   $('.jRod path:last-child').setAttribute('d','M298 242 L310 '+y);
-   $('.jFloat').animate([{transform:'translate(-90px,-90px)'},{transform:'translateY(-110px)'},{transform:'none'}],{duration:550});
+   phase='waiting';release=performance.now();cancelAnimationFrame(frame);
+   $('main').replaceChildren();
    $('footer').innerHTML='<output>Tunggu ikan makan umpan…</output>';
    request('cast',{},data=>{
      const id=session;
@@ -92,39 +102,64 @@ export function install(g,api=jetty){
  }
  function fight({token,level}){
    phase='fight';sfx.ui('saved');
-   const gap=25-level*2;
-   $('.jWorld').classList.add('jPull');
-   $('footer').innerHTML='<output>Ketegangan Tali</output><div class="jBar" style="--gap:'+gap+'%"><b></b></div><small>Tahan dan lepas untuk kekal dalam zon hijau</small><progress max="50"></progress>'+button('Pull','TARIK');
+   const world=$('.jWorld');world.classList.add('jPull');
+   world.style.setProperty('--tone',colors[level]);
+   $('footer').innerHTML='<div class="jMeter"><div class="jCaption"><b>'+tiers[level]+'</b><span>Ketegangan tali</span><strong>5.0s</strong></div><div class="jBar"><i></i><b></b></div><div class="jScore"><em></em></div><small>Tahan dan lepas untuk kekal dalam zon hijau</small></div>'+button('Pull',hook+'TARIK');
+   const bar=$('.jBar'),marker=$('.jBar b'),zone=$('.jBar i'),score=$('.jScore em'),timer=$('.jCaption strong');
+   zone.style.width=2*halfWidth(level)+'%';
    controls($('#jPull'),()=>holding=true,()=>holding=false);
-   let pos=50,trace='',next=performance.now()+100;
+   let pos=50,trace='',good=0,next=performance.now()+100;
    function tick(now){
      while(now>=next&&trace.length<50){
        trace+=holding?'1':'0';pos=step(pos,holding,level);next+=100;
+       if(inside(pos,level,trace.length))good++;
      }
-     $('.jBar b').style.left=pos+'%';$('progress').value=trace.length;
-     if(trace.length<50){frame=requestAnimationFrame(tick);return}
-     $('footer').innerHTML='<output>Memeriksa tangkapan…</output>';
+     const n=trace.length,k=Math.max(0,1-(next-now)/100);
+     const shown=pos+(step(pos,holding,level)-pos)*k;
+     marker.style.left=shown+'%';
+     const target=centre(level,n)*(1-k)+centre(level,n+1)*k;
+     zone.style.left=target+'%';
+     bar.classList.toggle('safe',Math.abs(shown-target)<=halfWidth(level));
+     score.style.width=Math.min(100,good*100/need(level))+'%';
+     timer.textContent=Math.max(0,(50-n-k)/10).toFixed(1)+'s';
+     if(n<50){frame=requestAnimationFrame(tick);return}
+     holding=false;
+   $('footer').innerHTML='<output>Memeriksa tangkapan…</output>';
      request('finish',{token,trace},result=>result.catch?reveal(result.catch):home('Ikan terlepas! Cuba lagi.'));
    }frame=requestAnimationFrame(tick);
  }
  function reveal(c,preview=false){
-   const i=c.id,t=tier(i);
+   const i=c.id,t=tier(i);cancelAnimationFrame(animator);
    sfx.ui('saved');
-   d.innerHTML='<button class="jReveal" data-tier="'+t+'" style="--tone:'+colors[t]+'"><strong>✦ '+tiers[t].toUpperCase()+' ✦</strong><i class="jSky"></i>'+art(i)+'<img src="'+g.icons.portrait()+'" alt=""><b>'+names[i]+'<small>'+(i<24?(preview?'Pratonton':kg(c.weight)):(preview?'Pratonton · ':'Eksklusif Jeti Rimba · ')+(i%2?'Pet':'Buah'))+'</small></b><span>Ketik untuk teruskan</span></button>';
-   $('.jReveal').onclick=()=>{if(preview){panel('Koleksi');$('section').scrollTop=preview.top}else home()};
+   d.innerHTML='<button class="jReveal" data-tier="'+t+'" style="--tone:'+colors[t]+'"><canvas></canvas><div class="jCrown"><small>✦ ★ ✦</small><strong>'+tiers[t].toUpperCase()+'</strong></div>'+art(i)+'<img class="jCheer" src="'+poses[2]+'" alt=""><b>'+names[i]+'<small>'+(i<24?(preview?'Pratonton':kg(c.weight)):(preview?'Pratonton · ':'Eksklusif Jeti Rimba · ')+(i%2?'Pet':'Buah'))+'</small></b><span>Ketik untuk teruskan</span></button>';
+   animate(cinematic($('canvas'),t,colors[t]));
+   $('.jReveal').onclick=()=>{if(preview){panel(preview.title);$('section').scrollTop=preview.top}else home()};
+ }
+ function odds(){
+   let html='<p class="jInfo">Peluang setiap balingan sebelum cabaran tarik. Ketik hadiah untuk pratonton.</p>';
+   for(const t of [5,6]){
+     const group=rare.filter(i=>tier(i)===t);
+     html+='<div class="jGroup" style="--tone:'+colors[t]+'"><h3>'+tiers[t]+' <b>'+pct(group.reduce((sum,i)=>sum+weights[i],0))+'</b></h3>';
+     for(const i of group){
+       html+='<article data-id="'+i+'">'+art(i)+'<div>'+names[i]+'<small>'+(i<24?'Ikan':i%2?'Pet eksklusif':'Buah eksklusif')+'</small></div><b>'+pct(weights[i])+'</b></article>';
+     }
+     html+='</div>';
+   }
+   return html;
  }
  function panel(title,rank){
    scene();phase='panel';
    const all=title==='Koleksi',sell=title==='Jual';
    const ids=names.map((_,i)=>i).filter(i=>all||(i<24&&state.bag[i]?.qty));
    let html='<h2>'+title+(all?' · '+Object.keys(state.bag).length+'/30':'')+'</h2>';
-   if(rank){
+   if(title==='Peluang')html+=odds();
+   else if(rank){
      html+='<p>Ikan paling berat · Sepanjang masa</p>';
      rank.forEach((r,n)=>html+='<div class="jRank">'+(n+1)+'. '+String(r.name).replace(/[^A-Za-z0-9 _-]/g,'')+' · '+names[r.id]+'<b>'+kg(r.weight)+'</b></div>');
      if(!rank.length)html+='<p>Belum ada rekod.</p>';
    }else{
      if(!ids.length)html+='<p>Beg ikan kosong.</p>';
-     if(sell&&ids.length)html+=button('Confirm','Jual semua ikan · 🪙 '+state.value);
+     if(sell&&ids.length)html+=button('Confirm','Jual semua ikan · '+state.value+' coin');
      if(all)html+='<small>Ketik kad untuk pratonton</small>';
      html+='<div class="jGrid">';
      for(const i of ids){
@@ -134,9 +169,9 @@ export function install(g,api=jetty){
    }
    $('.jWorld').innerHTML='<section>'+button('Return','← Jeti')+html+'</section>';
    bind('Return',()=>home());
-   if(all)d.querySelectorAll('article').forEach(card=>{
+   if(all||title==='Peluang')d.querySelectorAll('article').forEach(card=>{
      card.tabIndex=0;card.setAttribute('role','button');
-     card.onclick=()=>reveal({id:+card.dataset.id},{top:$('section').scrollTop});
+     card.onclick=()=>reveal({id:+card.dataset.id},{title,top:$('section').scrollTop});
      card.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();card.click()}};
    });
    if($('#jConfirm'))bind('Confirm',()=>request('sell',{version:state.version},r=>{

@@ -28,7 +28,7 @@ declare
  u uuid:=private.require_user(); j private.jetty_player%rowtype;
  req uuid:=(p_args->>'request')::uuid; result jsonb:='{}'; rows_json jsonb;
  n int; idx int; lvl int; wait_ms int; w int; price int; gain bigint; i int;
- pos int:=50; good int:=0; trace text:=p_args->>'trace';
+ pos numeric:=50; good int:=0; trace text:=p_args->>'trace';
 begin
  if p_action='ready' then
    return jsonb_build_object('ok',true,'after',(select coalesce(max(seq),0) from private.jetty_news));
@@ -78,10 +78,10 @@ begin
    update private.jetty_player set token=null where uid=u;
    idx:=j.prize; lvl:=j.difficulty;
    for i in 1..50 loop
-     pos:=greatest(0,least(100,pos+(case when substr(trace,i,1)='1' then 1 else -1 end)*(4+lvl)));
-     if abs(pos-50)<=25-lvl*2 then good:=good+1; end if;
+     pos:=greatest(0,least(100,pos+(case when substr(trace,i,1)='1' then 1 else -1 end)*(3+0.5*lvl)));
+     if abs(pos-50-round((4+2*lvl)*sin(i*(0.09+0.018*lvl))))<=16-1.5*lvl then good:=good+1; end if;
    end loop;
-   if good>=30 then
+   if good>=26+round(1.5*lvl) then
      w:=case when idx>=24 then 0 else 1+floor(random()*(array[60,300,170,30,10,180,95,250,620,980,2000,2400,1750,3300,650,4200,850,2500,1400,2000,8000,3100,2200,9500])[idx+1])::int end;
      price:=case when idx>=24 then 0 else (array[1,2,4,8,24,60,150])[lvl+1] end;
      insert into private.jetty_bag as b(uid,item,qty,best,worth) values(u,idx,1,w,price)

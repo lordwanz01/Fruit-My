@@ -1,4 +1,4 @@
-// IDs are permanent save keys. Pixel bounds are inside the two original collection illustrations.
+// IDs are permanent save keys. Render complete transparent assets.
 export const names = [
  'Puyu','Keli','Lampam','Sepat','Seluang','Belanak','Kerisi','Gelama',
  'Haruan','Baung','Patin','Siakap','Toman','Tenggiri','Sebarau','Kerapu',
@@ -7,17 +7,24 @@ export const names = [
  'Ocean Pearl Fruit','Golden Turtle','Poseidon Fruit','Thunder Shark','Abyss Fruit','Eclipse Leviathan'
 ];
 export const tiers=['Common','Uncommon','Rare','Epic','Legendary','Mythic','Secret'];
-export const colors=['#d4f3ff','#77ff9b','#63baff','#d49aff','#ffd157','#ff4552','#fff'];
+export const colors=['#d4f3ff','#77ff9b','#63baff','#d49aff','#ffd157','#ff4552','#ffffff'];
 export const tier=i=>i<20?i>>2:i<24?5+((i-20)>>1):4+((i-24)>>1);
 export const kg=w=>(w/100).toFixed(2)+' kg';
-export function art(i){
- const prize=i>=24, r=prize?(i-24)>>1:i>>2;
- const [y,h]=prize?[[299,254],[670,268],[1069,303]][r]:
- [[218,110],[426,102],[621,102],[821,102],[1021,101],[1225,165]][r];
- const x=prize?[96,521][i%2]:[32,277,521,762][i%4], w=prize?406:226;
- return '<span class="ja"><i style="aspect-ratio:'+w+'/'+h+';background-image:url(./v1/jeti/'+(prize?'prizes':'fish')+'.webp);background-size:'+102400/w+'% auto;background-position:'+100*x/(1024-w)+'% '+100*y/(1536-h)+'%"></i></span>';
+export const art=i=>'<span class="ja"><img alt="" src="./v1/jeti/art/'+i+'.webp"></span>';
+export const icon=id=>'<img class="jIcon" alt="" src="./v1/jeti/art/'+id+'.webp">';
+export const pose=(g,id)=>'./v1/jeti/art/'+(g.icons.portrait().includes('hero1')?'girl':'boy')+id+'.webp';
+export const rare=[20,21,26,27,22,23,28,29];
+// Integer weights per 200,000 casts. Demo draw and displayed rates share one source.
+export const weights=[...Array(4).fill(25000),...Array(4).fill(13500),...Array(4).fill(7500),...Array(4).fill(3000),
+ 750,750,750,750,300,300,50,50,140,70,40,20,20,10];
+export const pct=w=>Number((w/2000).toFixed(4))+'%';
+export function draw(value){
+ for(let i=0;i<weights.length;i++)if((value-=weights[i])<0)return i;
+ throw new RangeError('cast');
 }
-// Every 100 ms, holding reels in, releasing gives line. Server replays the same samples.
-export function step(position, held, difficulty){
- return Math.max(0,Math.min(100,position+(held?1:-1)*(4+difficulty)));
-}
+// 100 ms replay steps shared with the SQL function. A moving shoal pulls the target.
+export const halfWidth=l=>16-1.5*l;
+export const centre=(l,n)=>50+Math.round((4+2*l)*Math.sin(n*(.09+.018*l)));
+export const step=(p,held,l)=>Math.max(0,Math.min(100,p+(held?1:-1)*(3+.5*l)));
+export const inside=(p,l,n)=>Math.abs(p-centre(l,n))<=halfWidth(l);
+export const need=l=>26+Math.round(1.5*l);

@@ -14,7 +14,7 @@ Serve the repository root with `python -m http.server 8000`. Open `/play/jeti.ht
 
 ## Gameplay and provisional balancing
 
-- Hold BALING and release to set distance. Hold TARIK to increase tension and release to decrease. Keep at least 30 of 50 samples inside green over five seconds. The server chooses the prize, times the cast, replays inputs and computes weight and price. Input samples are client provided, so review automation resistance before competitive launch.
+- Hold BALING and release to set distance. Hold TARIK to increase tension and release to decrease. Over five seconds keep 26 to 35 of 50 samples in the moving green zone (32% down to 14% of the bar). The server chooses the prize, times the cast, replays inputs and computes weight and price. Input samples are client provided, so review automation resistance before competitive launch.
 - Fish probabilities by tier are 50%, 27%, 15%, 6%, 1.5%, 0.3%, 0.05%. Exclusive fruit 0.10% and pet 0.05%, each split 70/20/10 across Legendary, Mythic and Secret. All probabilities are per cast before skill checks. Weight units are hundredths of a kg. Fish sell for 1/2/4/8/24/60/150 coins per tier.
 - Stable catalog IDs 0–23 are fish, 24–29 are permanent Jeti collectibles. The sale button sells all fish only. Personal records survive sale. Exclusive fruit and pet rewards are shown in Koleksi only. Garden planting, hatching and equipping are unchanged. No rod upgrades or mutations.
 - Online rank shows each player's heaviest fish, top 20. Legendary+ announcements are toasts polled every 20 seconds. The demo shows personal records only. Auto Roll stops when entering the jetty.
