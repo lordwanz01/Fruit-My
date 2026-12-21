@@ -1,13 +1,28 @@
 // Draw rod, guides, mono line, reel and water in one coordinate system, every frame.
 const tau=Math.PI*2, sin=Math.sin, cos=Math.cos;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Canvas sharpness adapts to the phone: it starts at the screen's own density
+// (at most 2x) and steps down while frames take too long, so slower Android
+// phones keep a smooth lake. The level found is reused for the next visit.
+let quality=Math.min(devicePixelRatio||1,2);
 function surface(el){
- const ctx=el.getContext('2d'),ratio=Math.min(devicePixelRatio,2);
+ const ctx=el.getContext('2d');
  const resize=()=>{
-   el.width=Math.round(el.clientWidth*ratio);el.height=Math.round(el.clientHeight*ratio);
+   el.width=Math.round(el.clientWidth*quality);el.height=Math.round(el.clientHeight*quality);
    ctx.setTransform(el.width/400,0,0,el.height/740,0,0);
  };
  resize();
+ let slow=0,frames=0,last=0;
+ // Called once per frame with the frame time; lowers the density when the
+ // average frame is slower than ~45 fps for about a second.
+ ctx.pace=now=>{
+   const dt=last?now-last:16;last=now;
+   if(dt>200||document.hidden)return; // tab switch or a one-off stall
+   frames++;slow+=dt>22?1:0;
+   if(frames<60)return;
+   if(slow>30&&quality>1){quality=Math.max(1,+(quality-.35).toFixed(2));resize()}
+   frames=slow=0;
+ };
  return ctx;
 }
 function ellipse(c,x,y,w,h,color,stroke=0){
@@ -101,6 +116,7 @@ export function fishing(canvas,hero,poses){
  const c=surface(canvas),start=performance.now();
  let pull=0,previous=start,lastPose=0;
  return (now,phase,power,held,release,fx={})=>{
+   c.pace(now);
    const lvl=fx.level||0,bite=phase==='bite';
    const dt=Math.min(.05,(now-previous)/1000);previous=now;
    const t=(now-start)*.001, fight=phase==='fight',flight=phase==='waiting'||bite;
@@ -192,6 +208,7 @@ export function cinematic(canvas,l,tone){
    c.shadowBlur=0;c.globalAlpha=1;
  }
  return now=>{
+ c.pace(now);
    const t=reduced?1.3:(now-start)/1000;
    c.clearRect(0,0,400,740);
    c.save();c.translate(200,306);c.rotate(t*.19);

@@ -103,6 +103,9 @@ export function illustrated(g){
   if(document.hidden){g.roll.onHidden();audio.suspend()}else{audio.resume();g.roll.onVisible()}
  });
  tick();setInterval(tick,100);$('loading').classList.add('done');
+ // After the fade, take the loading screen out of rendering: its rotating rays
+ // and shimmer would otherwise keep the phone's GPU busy for the whole session.
+ setTimeout(()=>{if($('loading').classList.contains('done'))$('loading').classList.add('gone')},900);
  import('./ui/away.js').then(m=>m.startAway(g)).catch(console.error);
  if(location.hash==="#reveal")g.hud.openRollSettings();
  if(location.hash==="#pets")g.hud.kennel();

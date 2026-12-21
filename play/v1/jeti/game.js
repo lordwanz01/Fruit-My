@@ -13,16 +13,21 @@ const buzz=p=>haptics.buzz(p);
 const STRIKE_MS=850;
 
 export function install(g,api=jetty){
- if(!document.querySelector('link[href="./v1/jeti/style.css"]')){const style=document.createElement('link');
- style.rel='stylesheet';style.href='./v1/jeti/style.css';document.head.append(style);}
+ // The garden tiles stay hidden until the jetty stylesheet has loaded: without it
+ // their pictures (a leaping fish) would flash at full size on a slow connection.
+ let css=document.querySelector('link[href="./v1/jeti/style.css"]');
+ if(!css){css=document.createElement('link');css.rel='stylesheet';css.href='./v1/jeti/style.css';document.head.append(css)}
+ const styled=new Promise(ok=>{if(css.sheet)return ok();css.addEventListener('load',ok,{once:true});css.addEventListener('error',ok,{once:true})});
  // A floating world-map style tile above the bottom bar: the six-tile dock stays as it is.
  const bar=document.querySelector('#hud .bottom')||document.querySelector('#hud .dock')||document.body;
  const trigger=document.createElement('button');
  trigger.className='jEnter';trigger.type='button';
  trigger.innerHTML='<i class="jRing"></i><i class="jTile"></i><i class="jGleam"></i><i class="jSplash"></i><img class="jJump" alt="" src="./v1/jeti/art/16.webp"><span>'+t('Fishing')+'</span><b class="jAlert" hidden>!</b>';
  trigger.setAttribute('aria-label',t('Fishing'));
+ trigger.style.visibility='hidden';styled.then(()=>trigger.style.visibility='');
  bar.append(trigger);
  const d=document.createElement('dialog');d.className='jetty raw';document.body.append(d);
+ d.addEventListener('close',()=>document.body.classList.remove('jettyOpen'));
  const $=selector=>d.querySelector(selector);
  let animator,release=0,poses,state,frame,session=0,busy=false,phase,holding=false,fx={},strikeTimer=0;
  let locked=false,practice=null,biteTimer=0,wary=0;
@@ -78,12 +83,12 @@ export function install(g,api=jetty){
    await screen.run([job,dressPoses(g)]);
    if(failed||!data){screen.close();entering=false;g.hud.toast(failed||'Jeti tidak dapat dihubungi. Cuba lagi.',4000);return}
    state=data;try{localStorage.setItem(SEEN,mytDay())}catch{}
-   d.classList.add('jIn');d.showModal();home();
+   d.classList.add('jIn');d.showModal();document.body.classList.add('jettyOpen');home();
    screen.close();entering=false;then?.();
  }
  // Garden aquarium tile (left, mirroring the Mancing tile). Shown once something has been caught.
  const aqua=document.createElement('button');aqua.className='jAqua';aqua.type='button';aqua.hidden=true;
- aqua.setAttribute('aria-label','Akuarium');bar.append(aqua);
+ aqua.setAttribute('aria-label','Akuarium');aqua.style.visibility='hidden';styled.then(()=>aqua.style.visibility='');bar.append(aqua);
  function showTank(){
    const items=state?.aquarium||[],caught=state&&Object.keys(state.bag||{}).length>0;
    aqua.hidden=!caught;if(!caught)return;
