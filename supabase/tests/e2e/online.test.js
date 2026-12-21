@@ -128,6 +128,7 @@ async function openProfile(p){await p.click('#btnProfile');await p.waitForSelect
   log('Jeti missions:',(await B.$$eval('.jMission b',e=>e.map(x=>x.textContent))).join(' | '));
   await B.click('#jReturn');await B.waitForSelector('dialog.jetty[open] #jCast');
   log('Jeti loader gone:',await B.$('dialog.jLoad')===null);
+  await B.waitForTimeout(600);log('Jeti practice hidden for players:',!await B.$('#jPractice'));
   // Cast: pecks (short buzzes) during a 4-9 s wait, then one long buzz until SENTAP stops it.
   await B.evaluate(()=>{window.__vib=[];navigator.vibrate=p=>{window.__vib.push(p);return true}});
   const castJ=async()=>{const bx=await (await B.$('#jCast')).boundingBox();await B.mouse.move(bx.x+bx.width/2,bx.y+bx.height/2);
@@ -182,6 +183,23 @@ async function openProfile(p){await p.click('#btnProfile');await p.waitForSelect
   await openProfile(C);await C.waitForTimeout(800);log('C admin button:',!!await C.$('#adminBtn'),'| C admin call:',JSON.stringify(await C.evaluate(()=>import('./v1/src/online/backend.js').then(m=>m.social.admin('overview')))));
   await C.click('#sheetClose');
   await db("insert into private.admins(user_id) select id from auth.users where email is not null on conflict do nothing");await B.reload();await ready(B);
+  // Owner practice at the Jeti: pick a tier, fight it locally, no reward and no server call.
+  await B.click('#hud .jEnter',{force:true});await B.waitForSelector('dialog.jetty[open] #jPractice',{timeout:15000});
+  await B.click('#jPractice');await B.waitForSelector('.jPick button');log('Practice tiers:',(await B.$$eval('.jPick button',e=>e.map(x=>x.textContent))).join(','));
+  await B.screenshot({path:out+'/online-6-practice.png'});
+  await B.click('.jPick button[data-t="6"]');await B.waitForSelector('.jTrain');log('Practice banner:',await B.textContent('.jTrain'));
+  const calls0=(await db("select count(*)::int n from private.jetty_player where token is not null"))[0].n;
+  {const bx=await (await B.$('#jCast')).boundingBox();await B.mouse.move(bx.x+bx.width/2,bx.y+bx.height/2);await B.mouse.down();await B.waitForTimeout(450);await B.mouse.up();}
+  await B.waitForSelector('.jBang',{timeout:12000});
+  await B.$eval('#jStrike',e=>e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})));
+  await B.waitForSelector('.jArrow.left, .jArrow.right',{timeout:6000});await B.waitForTimeout(150);
+  log('Practice surge warning:',await B.textContent('.jCaption span'),'| arrow',await B.$eval('.jArrow',e=>e.className));
+  await B.screenshot({path:out+'/online-6-practice-surge.png'});
+  await B.waitForSelector('.jMeter .jBar.surge',{timeout:3000});await B.screenshot({path:out+'/online-6-practice-surging.png'});
+  await B.waitForSelector('dialog.jetty[open] #jCast',{timeout:12000});await B.waitForTimeout(300);
+  log('Practice result:',await B.textContent('.jetty footer output'),'| server casts open',calls0,'->',(await db("select count(*)::int n from private.jetty_player where token is not null"))[0].n);
+  await B.click('#jPractice');log('Practice ended:',await B.textContent('.jetty footer output'),'| banner gone',!await B.$('.jTrain'));
+  await B.click('#jBack');await B.waitForFunction(()=>!document.querySelector('dialog.jetty[open]'),null,{timeout:3000});
   await openProfile(B);await B.waitForSelector('#adminBtn',{timeout:5000});await B.click('#adminBtn');await B.waitForSelector('.ad-stat');await B.waitForTimeout(400);
   log('Admin overview:',(await B.$$eval('.ad-stat',e=>e.slice(0,4).map(x=>x.innerText.replace(/\s+/g,' ')))).join(' | '));
   await B.screenshot({path:out+'/online-6-admin.png'});
