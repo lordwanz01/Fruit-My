@@ -217,7 +217,7 @@ garden yang sama → Log out.
 - `config.js` diisi dengan URL + publishable key dev.
 - (Keputusan level, nama, ganjaran tutorial dan simpanan lama sudah dibuat — lihat bahagian 2 dan 7.)
 
-## 11. Phase 2B (belum dimulakan)
+## 11. Phase 2B (rancangan asal — kini siap, lihat bahagian 12)
 
 Port `roll`, `plant`, `removePlant`, `collect`, `sell`, `lock`, `unlock`, `hatch`, `equip` ke
 `game_action` (RNG `gen_random_bytes`, ledger syiling, kiraan pendapatan pecahan dalam milli-syiling,
