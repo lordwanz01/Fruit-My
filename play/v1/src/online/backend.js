@@ -149,3 +149,7 @@ export const social = {
     call('admin_moderate', {p_action: action, p_public_id: publicId ?? null, p_minutes: minutes ?? null,
       p_reason: reason ?? null, p_message_id: messageId ?? null}),
 };
+
+export function jetty(action, args={}) {
+  return call('jetty', {p_action:action, p_args:{...args,request:uuid()}});
+}

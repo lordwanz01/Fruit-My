@@ -1,0 +1,262 @@
+import {jetty} from '../src/online/backend.js';
+import {names,tiers,colors,tier,kg,art,step,pose,icon,weights,pct,rare,centre,inside,halfWidth,need} from './catalog.js';
+import {fishing,cinematic} from './effects.js';
+import {sfx} from '../src/audio/sfx.js';
+
+export function install(g,api=jetty){
+ if(!document.querySelector('link[href="./v1/jeti/style.css"]')){const style=document.createElement('link');
+ style.rel='stylesheet';style.href='./v1/jeti/style.css';document.head.append(style);}
+ const dock=document.querySelector('#hud .dock');
+ const trigger=document.createElement('button');
+ trigger.className='jEnter raw';trigger.innerHTML=icon('basket')+'<span>Jeti</span>';
+ dock.append(trigger);dock.classList.add('hasJetty');
+ const d=document.createElement('dialog');d.className='jetty raw';document.body.append(d);
+ const $=selector=>d.querySelector(selector);
+ let animator,release=0,poses,state,frame,session=0,busy=false,phase,holding=false;
+ let locked=false;
+ const warm=new Map();
+ function prepare(i){
+   if(!warm.has(i)){
+     const image=new Image();
+     image.src='./v1/jeti/art/'+i+'.webp';
+     image.decode?.().catch(()=>warm.delete(i));
+     warm.set(i,image);
+   }
+   return warm.get(i);
+ }
+ const button=(id,label)=>'<button id="j'+id+'">'+label+'</button>';
+ const bind=(id,fn)=>$('#j'+id).onclick=fn;
+ function close(){
+   if(busy||locked)return;
+   session++;cancelAnimationFrame(frame);cancelAnimationFrame(animator);d.close();d.replaceChildren();
+ }
+ d.oncancel=e=>{e.preventDefault();close()};
+ async function request(action,args,done){
+   if(busy)return;
+   busy=true;
+   try{
+     const data=await api(action,args);
+     busy=false;
+     if(data.error){if(state)home(data.error);else{close();g.hud.toast(data.error)}return}
+     if(data.bag)state=data;
+     done(data);
+   }catch(e){
+     busy=false;close();g.hud.toast('Jeti tidak dapat dihubungi. Cuba lagi.',4000);console.warn(e);
+   }
+ }
+ trigger.onclick=()=>{
+   if(d.open||busy)return;
+   if(g.roll.auto)g.roll.setAuto(false);
+   g.roll.setState('closed');
+   d.innerHTML='<div class="jNote">Menuju ke Jeti Rimba…</div>';d.showModal();
+   request('load',{},()=>home());
+ };
+
+ function animate(draw){
+   cancelAnimationFrame(animator);
+   function next(now){draw(now);animator=requestAnimationFrame(next)}
+   animator=requestAnimationFrame(next);
+ }
+ function scene(){
+   cancelAnimationFrame(animator);cancelAnimationFrame(frame);holding=false;session++;
+   poses=[0,1,2].map(i=>pose(g,i));
+   poses.forEach(src=>{const img=new Image();img.src=src});
+   d.innerHTML='<div class="jWorld"><header>'+button('Back','<svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>')+'<strong><small>FRUIT MY</small>Jeti Rimba</strong><b>'+icon('coin')+Number(state.coins).toLocaleString('en-US')+'</b></header>'+
+     '<div class="jShade"></div><img class="jHero" src="'+poses[0]+'" alt=""><canvas></canvas><main></main><footer></footer></div>';
+   $('#jBack').ariaLabel='Kembali';
+   bind('Back',close);
+ }
+ const hook='<svg viewBox="0 0 42 44"><circle cx="31" cy="6" r="3"/><path d="M31 10v15a12 12 0 1 1-24 0v-8l6 6M28 14h6M28 18h6"/></svg>';
+ function shortcut(id,img,text){return button(id,icon(img)+'<small>'+text+'</small>')}
+ function home(note='Tekan dan tahan untuk baling'){
+   scene();phase='idle';
+   power=0;
+   const render=fishing($('canvas'),$('.jHero'),poses);
+   animate(now=>render(now,phase,power,holding,release));
+   $('main').innerHTML=shortcut('Index','book','Koleksi')+shortcut('Rank','cup','Ranking')+shortcut('Odds','gem','Peluang');
+   bind('Odds',()=>panel('Peluang'));
+   $('footer').innerHTML='<output></output><div>'+shortcut('Bag','basket','Beg Ikan')+button('Cast',hook+'BALING')+shortcut('Sell','purse','Jual')+'</div>';
+   $('output').textContent=note;
+   bind('Index',()=>panel('Koleksi'));bind('Bag',()=>panel('Beg Ikan'));bind('Sell',()=>panel('Jual'));
+   bind('Rank',()=>request('rank',{},data=>panel('Ranking',data.rank)));
+   controls($('#jCast'),charge,cast);
+ }
+ function controls(el,down,up){
+   let key=null;
+   el.onpointerdown=e=>{if(key!==null||e.button!==0)return;key=e.pointerId;el.setPointerCapture(key);down()};
+   el.onlostpointercapture=el.onpointerup=el.onpointercancel=e=>{if(key===e.pointerId){key=null;up()}};
+   el.onkeydown=e=>{if(!e.repeat&&[' ','Enter'].includes(e.key)&&key===null){e.preventDefault();key='key';down()}};
+   el.onkeyup=()=>{if(key==='key'){key=null;up()}};
+   el.onblur=()=>{if(key!==null){key=null;up()}};
+   el.oncontextmenu=e=>e.preventDefault();
+ }
+ let t0,power;
+ function charge(){
+   if(busy||phase!=='idle')return;
+   sfx.fishing('arm');phase='charge';t0=performance.now();
+   function draw(){
+     power=Math.round(100-Math.abs(100-((performance.now()-t0)/9)%200));
+     $('output').textContent='Lepas untuk baling · '+power+'%';
+     $('#jCast').style.background='linear-gradient(90deg,#04ac64 '+power+'%,#154451 0)';
+     frame=requestAnimationFrame(draw);
+   }draw();
+ }
+ function cast(){
+   if(phase!=='charge'||busy)return;
+   sfx.fishing('cast');phase='waiting';release=performance.now();cancelAnimationFrame(frame);
+   $('main').replaceChildren();
+   $('footer').innerHTML='<output>Tunggu ikan makan umpan…</output>';
+   request('cast',{},data=>{
+     const id=session;
+     // Pre-decode only the possible rewards, never expose the server's winning ID.
+     names.forEach((_,i)=>{if(tier(i)===data.level)prepare(i)});
+     setTimeout(()=>{if(id===session)fight(data)},data.wait);
+   });
+ }
+ function fight({token,level}){
+   phase='fight';sfx.fishing('bite');
+   const world=$('.jWorld');world.classList.add('jPull');
+   world.style.setProperty('--tone',colors[level]);
+   $('footer').innerHTML='<div class="jMeter"><div class="jCaption"><b>'+tiers[level]+'</b><span>Ketegangan tali</span><strong>5.0s</strong></div><div class="jBar"><i></i><b></b></div><div class="jScore"><em></em></div><small>Tahan dan lepas untuk kekal dalam zon hijau</small></div>'+button('Pull',hook+'TARIK');
+   const bar=$('.jBar'),marker=$('.jBar b'),zone=$('.jBar i'),score=$('.jScore em'),timer=$('.jCaption strong');
+   zone.style.width=2*halfWidth(level)+'%';
+   let nextClick=0,lastNote=-1;
+   controls($('#jPull'),()=>{holding=true;nextClick=0},()=>holding=false);
+   let pos=50,trace='',good=0,next=performance.now()+100;
+   function tick(now){
+     while(now>=next&&trace.length<50&&good<need(level)){
+       trace+=holding?'1':'0';pos=step(pos,holding,level);next+=100;
+       if(inside(pos,level,trace.length))good++;
+     }
+     const n=trace.length,k=Math.max(0,1-(next-now)/100);
+     const shown=pos+(step(pos,holding,level)-pos)*k;
+     marker.style.left=shown+'%';
+     const target=centre(level,n)*(1-k)+centre(level,n+1)*k;
+     zone.style.left=target+'%';
+     bar.classList.toggle('safe',Math.abs(shown-target)<=halfWidth(level));
+     score.style.width=Math.min(100,good*100/need(level))+'%';
+     timer.textContent=Math.max(0,(50-n-k)/10).toFixed(1)+'s';
+     if(n<50&&good<need(level)){
+       if(holding&&now>=nextClick){
+         sfx.fishing('reel',pos);nextClick=now+112-.47*pos;
+       }
+       const note=Math.floor(6*good/need(level));
+       if(good>0&&note>lastNote){lastNote=note;sfx.fishing('bar',note)}
+       frame=requestAnimationFrame(tick);return;
+     }
+     holding=false;
+     phase='settle';
+     $('footer').innerHTML='<output>Menarik hasil…</output>';
+     request('finish',{token,trace},result=>{if(result.catch)reveal(result.catch);else{sfx.fishing('miss');home('Ikan terlepas! Cuba lagi.')}});
+   }frame=requestAnimationFrame(tick);
+ }
+ function reveal(c,preview=false){
+   const i=c.id,t=tier(i);cancelAnimationFrame(animator);
+   phase='result';locked=!preview;
+   d.innerHTML='<button class="jReveal" data-tier="'+t+'" style="--tone:'+colors[t]+'"><canvas></canvas><div class="jCrown"><small>✦ ★ ✦</small><strong>'+tiers[t].toUpperCase()+'</strong></div>'+art(i)+'<img class="jCheer" src="'+poses[2]+'" alt=""><b>'+names[i]+'<small>'+(i<24?(preview?'Pratonton':kg(c.weight)):(preview?'Pratonton · ':'Eksklusif Jeti Rimba · ')+(i%2?'Pet':'Buah'))+'</small></b><span class="jHint"></span></button>';
+   animate(cinematic($('canvas'),t,colors[t]));
+   const screen=$('.jReveal'),hint=$('.jHint');
+   const img=prepare(i);
+   $('.ja img').replaceWith(img);
+   function unlock(){
+     locked=false;screen.disabled=false;hint.textContent='Ketik untuk teruskan';
+   }
+   if(preview){
+     unlock();sfx.fishing('catch',t);
+   }else{
+     screen.disabled=true;
+     hint.textContent='Tunggu 3s';
+     const shown=()=>{
+       if(!screen.isConnected)return;
+       sfx.fishing('catch',t);
+       // Start after a painted image, not at the API response or at pointer release.
+       requestAnimationFrame(()=>requestAnimationFrame(()=>{
+         const until=performance.now()+3000;
+         function countdown(now){
+           if(!screen.isConnected)return;
+           if(now>=until){unlock();return}
+           const msg='Tunggu '+Math.ceil((until-now)/1000)+'s';
+           if(hint.textContent!==msg)hint.textContent=msg;
+           frame=requestAnimationFrame(countdown);
+         }
+         frame=requestAnimationFrame(countdown);
+       }));
+     };
+     if(img.complete)shown();
+     else{img.onload=img.onerror=()=>{img.onload=img.onerror=null;shown()}}
+   }
+   let armed=false;
+   screen.onpointerdown=()=>{armed=!locked};
+   screen.onclick=e=>{if(locked||(!preview&&e.detail&&!armed))return;if(preview){panel(preview.title);$('section').scrollTop=preview.top}else home()};
+ }
+ function odds(){
+   let html='<p class="jInfo">Peluang setiap balingan sebelum cabaran tarik. Ketik hadiah untuk pratonton.</p>';
+   for(const t of [5,6]){
+     const group=rare.filter(i=>tier(i)===t);
+     html+='<div class="jGroup" style="--tone:'+colors[t]+'"><h3>'+tiers[t]+' <b>'+pct(group.reduce((sum,i)=>sum+weights[i],0))+'</b></h3>';
+     for(const i of group){
+       html+='<article data-id="'+i+'">'+art(i)+'<div>'+names[i]+'<small>'+(i<24?'Ikan':i%2?'Pet eksklusif':'Buah eksklusif')+'</small></div><b>'+pct(weights[i])+'</b></article>';
+     }
+     html+='</div>';
+   }
+   return html;
+ }
+ function panel(title,rank){
+   scene();phase='panel';
+   const all=title==='Koleksi',sell=title==='Jual';
+   const ids=names.map((_,i)=>i).filter(i=>all||(i<24&&state.bag[i]?.qty));
+   let html='<h2>'+title+(all?' · '+Object.keys(state.bag).length+'/30':'')+'</h2>';
+   if(title==='Peluang')html+=odds();
+   else if(rank){
+     html+='<p>Ikan paling berat · Sepanjang masa</p>';
+     rank.forEach((r,n)=>html+='<div class="jRank">'+(n+1)+'. '+String(r.name).replace(/[^A-Za-z0-9 _-]/g,'')+' · '+names[r.id]+'<b>'+kg(r.weight)+'</b></div>');
+     if(!rank.length)html+='<p>Belum ada rekod.</p>';
+   }else{
+     if(!ids.length)html+='<p>Beg ikan kosong.</p>';
+     if(sell&&ids.length)html+=button('Confirm','Jual semua ikan · '+state.value+' coin');
+     if(all)html+='<small>Ketik kad untuk pratonton</small>';
+     html+='<div class="jGrid">';
+     for(const i of ids){
+       const item=state.bag[i],t=tier(i);
+       html+='<article data-id="'+i+'" style="--tone:'+colors[t]+'"><small>'+tiers[t]+'</small>'+art(i)+names[i]+'<small>'+(item?(i<24?'Rekod '+kg(item.best)+' · ':'')+'×'+item.qty:'Belum dapat')+'</small></article>';
+     }html+='</div>';
+   }
+   $('.jWorld').innerHTML='<section>'+button('Return','← Jeti')+html+'</section>';
+   bind('Return',()=>home());
+   if(all||title==='Peluang')d.querySelectorAll('article').forEach(card=>{
+     card.tabIndex=0;card.setAttribute('role','button');
+     card.onclick=()=>reveal({id:+card.dataset.id},{title,top:$('section').scrollTop});
+     card.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();card.click()}};
+   });
+   if($('#jConfirm'))bind('Confirm',()=>request('sell',{version:state.version},r=>{
+     if(g.online)g.reloadJettyBalance();
+     home('Ikan dijual · +'+r.gain+' coin');
+   }));
+ }
+}
+
+// On older servers keep the garden unchanged until the fishing migration is installed.
+export async function start(g){
+ const ready=await jetty('ready');
+ if(!ready?.ok)return;
+ install(g);
+ let after=ready.after;
+ const queue=[];
+ setInterval(()=>{
+   if(document.hidden||!queue.length)return;
+   const msg=queue.shift(),d=document.querySelector('dialog.jetty[open]');
+   if(!d)return g.hud.toast(msg,4000);
+   const note=document.createElement('div');note.className='jNews';note.textContent=msg;d.append(note);
+   setTimeout(()=>note.remove(),4000);
+ },4500);
+ setInterval(async()=>{
+   if(document.hidden)return;
+   try{
+     const data=await jetty('news',{after});
+     for(const row of data.news){
+       after=Math.max(after,row.seq);
+       queue.push('🎣 '+row.name+' mendapat '+tiers[tier(row.id)]+' '+names[row.id]+'!');
+     }
+   }catch{/* Try again on the next poll. */}
+ },20000);
+}

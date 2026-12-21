@@ -40,6 +40,7 @@ export async function connect(g,progress){
  const initial=await loadGarden(progress);
  apply(initial);
  let tail=Promise.resolve(),needsSync=false;
+ if(online)g.reloadJettyBalance=()=>{tail=tail.then(async()=>{try{apply(await loadGarden())}catch{await sync()}})};
  async function sync(){
   needsSync=true;
   document.getElementById('pTag').textContent='Syncing…';
