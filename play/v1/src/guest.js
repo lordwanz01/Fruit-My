@@ -317,8 +317,13 @@ function stack(fruit,mutation,count,at){
 }
 function start(){
  return {player:{username:'Fruit Farmer',level:1},coins:STARTER.coins,rolls:0,nextRoll:0,
- seeds:STARTER.seeds.map(s=>stack(s.fruit,s.mutation,s.qty,0)),pals:[],equipped:null,
+ seeds:STARTER.seeds.map(s=>stack(s.fruit,s.mutation,s.qty,0)),pals:[],petsFound:[],equipped:null,
  plots:Array.from({length:GARDEN.maxPlots},(_,i)=>({plot:i+1,unlocked:i<STARTER.plots,fruit:null,mutation:null,plantedAt:0,collectedAt:null}))};
+}
+// Pet album: every kind ever hatched, normal and Shiny apart (selling keeps it).
+function foundPet(s,id,shiny){
+ s.petsFound||=[];
+ if(!s.petsFound.some(f=>f.id===id&&f.shiny===shiny))s.petsFound.push({id,shiny});
 }
 function check(ok,msg='Action unavailable. Refresh your garden.'){if(!ok)throw new RangeError(msg)}
 function activeBonus(s){
@@ -400,7 +405,7 @@ function act(s,a,now){
   let x=rand()*100;
   const rarity=RARITY_ORDER.find(k=>(x-=PET_RARITY_ODDS[k])<0)||'common';
   const pet=PETS.find(d=>d.egg===a.egg&&d.rarity===rarity);check(pet);
-  s.coins-=EGGS[a.egg].price;s.nextHatch=now+HATCH_COOLDOWN_MS;s.pals.push({id:pet.id,shiny:rand()*100<SHINY.shiny});
+  s.coins-=EGGS[a.egg].price;s.nextHatch=now+HATCH_COOLDOWN_MS;const shiny=rand()*100<SHINY.shiny;s.pals.push({id:pet.id,shiny});foundPet(s,pet.id,shiny);
   if(s.equipped===null)equipPet(s,0,now);return {hatched:pet.name};
  }
  case 'equip':check(Number.isInteger(a.index)&&s.pals[a.index]);equipPet(s,a.index,now);break;
@@ -427,6 +432,7 @@ export async function guestAction(a){
   const result=()=>({now,revision:save.revision,state:save.state});
   if(a.type==='load'){
    save.state.player.level=levelForRolls(save.state.rolls); // level curve may have changed
+   save.state.pals.forEach(p=>foundPet(save.state,p.id,!!p.shiny)); // pet album (older saves)
    if(!raw)localStorage.setItem(guestKey,JSON.stringify(save));
    return result();
   }

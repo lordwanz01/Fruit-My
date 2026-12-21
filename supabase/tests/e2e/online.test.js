@@ -72,6 +72,11 @@ async function openProfile(p){await p.click('#btnProfile');await p.waitForSelect
  await A.screenshot({path:out+'/online-2b-sell-armed.png'});
  await A.click('#sheetBody [data-sell]');log('A pet sold toast:',await toast(A),'| coins',coinsBeforeSale,'->',await A.textContent('#coinVal'));
  log('A pets left:',await A.$$eval('#sheetBody .petOwned',e=>e.map(x=>x.innerText.replace(/\n+/g,' ')).join(' / ')).catch(()=>'-'));
+ // pet album: the sold pet stays in the album (server record)
+ await A.click('#sheetBody .albumLink');await A.waitForSelector('#sheetBody .albumEgg');
+ log('A pet album:',await A.$eval('#sheetBody .lead',e=>e.textContent.trim()),'| filled',await A.$$eval('#sheetBody .albumSlot[data-on=true]',e=>e.map(x=>x.querySelector('b').textContent).join(', ')),'| silhouettes',await A.$$eval('#sheetBody .albumSlot[data-on=false]',e=>e.length));
+ await A.screenshot({path:out+'/online-2b-album.png'});
+ await A.click('#sheetBody [data-back]');await A.waitForTimeout(300);await A.click('#sheetBody [data-egg="mine"]');await A.waitForTimeout(300);
  await A.click('#sheetBody .petOwned >> nth=0').catch(()=>{});await A.waitForTimeout(400);
  log('A equipped pet sell button disabled:',await A.$eval('#sheetBody [data-sell]',e=>e.disabled).catch(()=>'no button'));
  // name the equipped pet; it shows on the garden companion and to visitors
@@ -94,6 +99,9 @@ async function openProfile(p){await p.click('#btnProfile');await p.waitForSelect
  await openProfile(A);await A.screenshot({path:out+'/online-2-profile-guest.png'});
  await A.fill('#farmerName','Kak Durian');await A.click('#rename');log('A rename toast:',await toast(A));
  await A.click('#farmer');await A.waitForSelector('[data-gender="female"]');await A.click('[data-gender="female"]');await A.waitForTimeout(500);
+ await A.click('[data-outfit="blue"]');await A.waitForTimeout(700);
+ log('A outfit:',await A.$eval('[data-outfit][aria-pressed=true]',e=>e.innerText.trim()),'| farmer tinted',(await A.$eval('#farmer img',e=>e.src)).startsWith('blob:'));
+ await A.screenshot({path:out+'/online-2-outfit.png'});
  await A.reload();await ready(A);
  log('A after reload:',await A.textContent('#pName'),'| gender saved:',await A.evaluate(()=>document.querySelector('#farmer').classList.contains('boy')?'male':'female'));
  // tampering from the console: direct RPC with a forged action
@@ -142,6 +150,7 @@ async function openProfile(p){await p.click('#btnProfile');await p.waitForSelect
  log('C search "Kak":',(await C.$$eval('#socList .soc-player b',e=>e.map(x=>x.textContent))).join(', '));
  await C.click('#socList .soc-player');await C.waitForSelector('.soc-plots');
  log('C visit title:',await C.$eval('#sheetBody i.ttl',e=>e.textContent).catch(()=>'-'),'| badges',await C.$$eval('#sheetBody .chip',e=>e.map(x=>x.textContent).filter(x=>x.includes('★')).join('')));
+ log('C visit outfit:',await C.$eval('#sheetBody img.soc-face',e=>e.dataset.dress.split('|')[1]+' '+(e.src.startsWith('blob:')?'tinted':'original')).catch(()=>'-'));
  log('C visit pet line:',await C.$eval('#sheetBody .lead',e=>e.textContent.trim()).catch(()=>'-'));
  log('C visits:',await C.$eval('#sheetBody h2',e=>e.textContent.trim()),'| plots',await C.$$eval('.soc-plot',e=>e.length),'| like btn disabled? (guest)',await C.$eval('#socLike',e=>e.disabled));
  await C.click('#socLike');log('C guest like toast:',await toast(C));

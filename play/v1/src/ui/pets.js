@@ -19,13 +19,15 @@ function card(p,i){
 }
 export function nursery(h,tab='nature',scroll=0){
  const g=h.game,st=g.state,own=tab==='mine',egg=EGGS[tab];
+ if(tab==='album')return album(h,scroll);
  const pets=own?st.pals:PETS.filter(p=>p.egg===tab);
- const found=new Set(st.pals.map(p=>p.id));
+ const found=new Set(st.petsFound.map(p=>p.id));
  const tabs=Object.keys(EGGS).map(k=>`<button data-egg="${k}" aria-pressed="${tab===k}">${eggImg(k)}${EGGS[k].name}</button>`).join('');
  const owned=own?st.pals.map((p,i)=>`<button class="petOwned" data-index="${i}" data-tier-pet="${p.rarity}">${petArt(p)}<span>${p.nick?esc(p.nick)+' <em>'+p.name+'</em>':p.name}<small>${p.shiny?'✦ Shiny · ':''}${p.rarity}</small></span><strong>${i===st.equipped?'Equipped':'View'}</strong></button>`).join(''):'';
  h.openSheet(`<h2>Pet Nursery</h2><p class="lead">${amount(st.coins)} coins · ${found.size} / 14 discovered</p>
  ${st.pet?`<div class="activePet">✦ ${st.pet.name} · ${ability(st.pet.ability)}</div>`:''}
  <div class="nestTabs">${tabs}<button data-egg="mine" aria-pressed="${own}">My pets (${st.pals.length})</button></div>
+ <button class="albumLink" data-egg="album">${t('Pet album')} · ${st.petsFound.length} / 28 ›</button>
  ${own?owned||'<p class="lead">Hatch your first companion from either egg. Your first pet equips automatically.</p>':`
  <div class="nestInfo"><span>Tap a pet to preview</span><span>✦ Shiny ${SHINY.shiny}%</span></div>
  <div class="petGrid">${pets.map(p=>card(p,found.has(p.id))).join('')}</div>
@@ -73,6 +75,35 @@ async function hatchEgg(h,tab,btn,scroll){
   g.checkAchievements?.();
   detail(h,pet,tab,scroll,index,true);
  }finally{h.hatching=false;btn.disabled=false;holdHatch(btn)}
+}
+// Pet album: 7 pets per egg, normal and Shiny (28 slots). Pets never hatched show
+// as dark silhouettes. The record is kept by the server; selling keeps the slot.
+function album(h,scroll=0){
+ const g=h.game,st=g.state,has=(id,shiny)=>st.petsFound.some(f=>f.id===id&&!!f.shiny===shiny);
+ const slot=(p,shiny)=>{
+  const on=has(p.id,shiny);
+  return `<button class="albumSlot" data-on="${on}" data-tier-pet="${p.rarity}" ${on?`data-album="${p.id}" data-shiny="${shiny}"`:'disabled'}>
+  ${petArt({...p,shiny})}<b>${on?p.name:'???'}</b><small>${shiny?'✦ Shiny':p.rarity}</small></button>`;
+ };
+ const egg=k=>{
+  const list=PETS.filter(p=>p.egg===k),n=list.filter(p=>has(p.id,false)).length,sh=list.filter(p=>has(p.id,true)).length;
+  return `<section class="albumEgg${n===7?' done':''}"><h3>${eggImg(k)}<span>${EGGS[k].name}</span><em>${n} / 7${n===7?' ✓':''}</em></h3>
+  <div class="albumGrid">${list.map(p=>slot(p,false)).join('')}</div>
+  <h4>✦ Shiny <em>${sh} / 7</em></h4>
+  <div class="albumGrid shiny">${list.map(p=>slot(p,true)).join('')}</div></section>`;
+ };
+ h.openSheet(`<h2>${t('Pet album')}</h2>
+ <p class="lead">${t(st.petsFound.length+' / 28 found')} · ${t('Sold pets stay in your album.')}</p>
+ <div class="btnrow"><button class="pbtn alt" data-back>Back</button></div>
+ ${Object.keys(EGGS).map(egg).join('')}
+ <p class="note">${t('Complete an egg to unlock its album title in Achievements.')}</p>`,el=>{
+  el.scrollTop=scroll;
+  el.querySelector('[data-back]').onclick=()=>nursery(h,'nature');
+  el.querySelectorAll('[data-album]').forEach(b=>b.onclick=()=>{
+   const p={...PETS.find(x=>x.id===b.dataset.album),shiny:b.dataset.shiny==='true'};
+   detail(h,p,'album',el.scrollTop);
+  });
+ },'pets');
 }
 function detail(h,p,tab,scroll,index=-1,born=false){
  const g=h.game,preview=index<0,active=!preview&&g.state.equipped===index;

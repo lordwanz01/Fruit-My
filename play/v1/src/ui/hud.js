@@ -17,6 +17,7 @@ import { sfx, audio } from '../audio/sfx.js';
 import { fullscreen } from './fullscreen.js';
 import { t, lang, LANGS, setLang } from '../i18n.js';
 import { haptics } from '../haptics.js';
+import { OUTFITS, outfitOf, dressAttr, dressAsync, ORIGINAL_MAIN } from '../outfit.js';
 import { titleTag as titleTagFn } from './achievements.js';
 
 const $ = (id) => document.getElementById(id);
@@ -447,7 +448,7 @@ export class Hud {
       <progress max="${rollsForLevel(p.level+1)-rollsForLevel(p.level)}" value="${g.state.rolls-rollsForLevel(p.level)}" style="width:100%;accent-color:#47dfaa"></progress>
       <h4>Farmer name</h4>
       <input id="farmerName" aria-label="Farmer name" maxlength="16" style="box-sizing:border-box;width:100%;padding:12px;font:inherit;border-radius:12px;background:#102a42;color:white;border:1px solid #479798">
-      <div class="btnrow"><button class="pbtn" id="rename">Save name</button><button class="pbtn alt" id="charBtn">Character</button><button class="pbtn alt" id="emoteBtn">Emote</button></div>
+      <div class="btnrow"><button class="pbtn" id="rename">Save name</button><button class="pbtn alt" id="charBtn">Change look</button><button class="pbtn alt" id="emoteBtn">Emote</button></div>
       ${g.social ? '<div class="btnrow" id="dailyRow"><button class="pbtn gold" id="dailyBtn">Daily Reward</button><button class="pbtn alt" id="achBtn">Achievements</button></div>' : ''}
       ${g.online?`<h4>Account</h4><div id="acct"><p class="lead">Checking account…</p></div>`:''}
       <p class="note">${g.online?'Saved on the FRUIT MY server.':'Saved only in this browser. Clearing site data removes your progress.'} Mature fruit earns coins for up to 8 hours between collections. Tap Collect All when you return.</p>`, el=>{
@@ -497,13 +498,23 @@ export class Hud {
     this.openSheet(`
       <h2><span class="avatar" style="width:46px;height:46px"><img src="${$('avatarImg').src}" alt=""></span> ${esc(p.username)}</h2>
       <div class="chips"><button class="chip" data-gender="male" aria-pressed="${c.gender==='male'}">Male farmer</button><button class="chip" data-gender="female" aria-pressed="${c.gender==='female'}">Female farmer</button><span class="chip">${g.online?'Saved online':'Local'}</span></div>
-      <p class="lead">${g.flat?"Choose an emote to play with your pet. Wave calls your pet over.":"Tap a colour to customise your farmer."}</p>
-      ${g.flat ? '' : `<div class="swatches">${Object.entries(c.colors).map(([k, v]) => `<span title="${cap(k)}"><input type="color" data-part="${k}" value="${v}" aria-label="${cap(k)}">${cap(k)}</span>`).join('')}</div>`}
+      ${g.flat?'':`<p class="lead">Tap a colour to customise your farmer.</p>`}
+      ${g.flat ? `<h4>${t('Outfit colour')}</h4><div class="outfits">${OUTFITS.map(o=>`<button class="outfit" data-outfit="${o.id}" aria-pressed="${outfitOf(c.colors?.main).id===o.id}"><img alt="" ${dressAttr('./v1/assets/art/hero'+Number(c.gender==='female')+'.webp',o.hex)}><b>${lang==='en'?o.en:o.ms}</b></button>`).join('')}</div><p class="note">${t('Free. Change it any time. Friends see it when they visit.')}</p><h4>Emote</h4>` : `<div class="swatches">${Object.entries(c.colors).map(([k, v]) => `<span title="${cap(k)}"><input type="color" data-part="${k}" value="${v}" aria-label="${cap(k)}">${cap(k)}</span>`).join('')}</div>`}
       <div class="btnrow">${['wave', 'jump', 'spin', 'cheer'].map((e) => `<button class="pbtn alt" data-em="${e}">${cap(e)}</button>`).join('')}</div>`, (el) => {
       el.querySelectorAll('[data-part]').forEach(b=>b.onchange=async()=>{
         if(!await g.act('color',{part:b.dataset.part,value:b.value}))return;
         g.character.setColors(g.state.character.colors);
         this.setAvatar(g.icons.portrait(g.character.root,'style'+Date.now()));this.openCharacter();
+      });
+      el.querySelectorAll('[data-outfit]').forEach(b=>b.onclick=async()=>{
+        const o=OUTFITS.find(x=>x.id===b.dataset.outfit);
+        if(outfitOf(g.state.character.colors?.main).id===o.id)return;
+        b.disabled=true;
+        try{
+          if(!await g.act('color',{part:'main',value:o.hex||ORIGINAL_MAIN}))return;
+          await dressAsync('./v1/assets/art/hero'+Number(g.state.character.gender==='female')+'.webp',g.state.character.colors?.main);
+          sfx.ui('saved');haptics.buzz?.(15);g.drawFarmer();this.setAvatar(g.icons.portrait());this.openCharacter();
+        }finally{b.disabled=false}
       });
       el.querySelectorAll('[data-gender]').forEach(b=>b.onclick=async()=>{
         if(b.dataset.gender===g.state.character.gender||!await g.act('gender',{value:b.dataset.gender}))return;
