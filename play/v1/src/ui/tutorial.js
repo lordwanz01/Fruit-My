@@ -15,10 +15,12 @@ export const STEPS = [
   ['inventory', 'Open Seeds to plant, lock, sell or replay your seeds.'],
   ['eggs', 'Pets hatch from eggs and give one bonus. Open the Pet Nursery.'],
 ];
-const KEY = 'tutorial';
+// The local playtest keeps its old key; each online account gets its own, so a
+// browser that played the local playtest still shows the steps to a new account.
+const prefKey = g => (g.online ? 'tutorial.' + (g.state.player.publicId || 'online') : 'tutorial');
 
 export function tutorial(g) {
-  const s = g.state, saved = readPrefs(KEY);
+  const s = g.state, KEY = prefKey(g), saved = readPrefs(KEY);
   const fresh = s.rolls === 0 && s.coins === 0 && !s.pals.length;
   const done = new Set(g.online ? s.tutorial || [] : saved.done || []);
   if (!g.online && !saved.done && !fresh) return;           // existing local garden: no tutorial
@@ -80,7 +82,7 @@ export function tutorial(g) {
 // Only the gender is chosen here (the approved artwork has two farmers);
 // it can be changed later by tapping the farmer in the garden.
 export function chooseFarmer(g) {
-  const s = g.state, saved = readPrefs(KEY);
+  const s = g.state, KEY = prefKey(g), saved = readPrefs(KEY);
   const fresh = s.rolls === 0 && s.coins === 0 && !s.pals.length && !(s.tutorial || []).length
     && (!g.online || /^Farmer\d+$/.test(s.player.username));
   if (!fresh || saved.farmer || saved.hidden || saved.done) return Promise.resolve();
