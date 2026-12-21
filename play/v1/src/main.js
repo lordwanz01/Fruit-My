@@ -20,7 +20,7 @@ class Game {
       const {startOnline}=await import('./online/backend.js');
       document.querySelector('#loading .tagline').textContent='Online preview';
       const o=await startOnline(chooseAccount,t=>loadBar(.01,t));
-      useBackend(o.api);this.online=true;this.account=o.account;this.authNotice=o.notice;
+      useBackend(o.api);this.online=true;this.account=o.account;this.social=o.social;this.authNotice=o.notice;
       document.getElementById('testflag').innerHTML='<b>FRUIT MY</b> Online preview';
     }
     await connect(this,n=>loadBar(.01+n*.015,n?'Reconnecting… '+n+'/2':'Loading your saved garden…'));

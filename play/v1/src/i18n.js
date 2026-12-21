@@ -278,6 +278,78 @@ const MS = new Map(Object.entries({
   'Too many requests. Please wait a moment.': 'Terlalu banyak permintaan. Sila tunggu sebentar.',
   'Too many requests. Please slow down.': 'Terlalu banyak permintaan. Sila perlahan sedikit.',
   'Too many requests.': 'Terlalu banyak permintaan.',
+  // Phase 3 · social and chat
+  "Visit Gardens": "Lawat Kebun",
+  "Friends": "Kawan",
+  "Search": "Cari",
+  "Loading…": "Memuatkan…",
+  "Visitors can look around and leave a Garden Like. Nobody can collect, plant, remove or take anything from another garden.": "Pelawat boleh melihat dan memberi Suka Kebun. Tiada sesiapa boleh mengutip, menanam, mencabut atau mengambil apa-apa dari kebun orang lain.",
+  "Name or player ID": "Nama atau ID pemain",
+  "No players found.": "Tiada pemain dijumpai.",
+  "Nobody else is online right now.": "Tiada pemain lain dalam talian sekarang.",
+  "Friend requests": "Permintaan kawan",
+  "Waiting for reply": "Menunggu jawapan",
+  "Blocked": "Disekat",
+  "Accept": "Terima",
+  "Unblock": "Nyahsekat",
+  "Link a Google account in your Profile to add friends.": "Pautkan akaun Google di Profil anda untuk menambah kawan.",
+  "No friends yet. Visit a garden and tap Add friend.": "Belum ada kawan. Lawat kebun dan tekan Tambah kawan.",
+  "Friend added": "Kawan ditambah",
+  "Unblocked": "Sekatan dibuka",
+  "Empty": "Kosong",
+  "Growing": "Sedang tumbuh",
+  "Ready": "Masak",
+  "YOU": "ANDA",
+  "Remove friend": "Buang kawan",
+  "Request sent": "Permintaan dihantar",
+  "Accept friend": "Terima kawan",
+  "Add friend": "Tambah kawan",
+  "No pet equipped.": "Tiada pet dipakai.",
+  "Block": "Sekat",
+  "Garden liked": "Kebun disukai",
+  "Remove this friend?": "Buang kawan ini?",
+  "Friend request sent": "Permintaan kawan dihantar",
+  "Friend removed": "Kawan dibuang",
+  "Block this player? You will not see their chat messages and they cannot add you.": "Sekat pemain ini? Anda tidak akan nampak mesej chat mereka dan mereka tidak boleh menambah anda.",
+  "Player blocked": "Pemain disekat",
+  "Guest": "Guest",
+  "You are muted for now": "Anda dibisukan buat masa ini",
+  "Say something nice…": "Tulis sesuatu yang baik…",
+  "Link Google to chat (guests can read)": "Pautkan Google untuk chat (Guest boleh membaca)",
+  "Visit garden": "Lawat kebun",
+  "Report message": "Laporkan mesej",
+  "Block player": "Sekat pemain",
+  "Owner tools": "Alat pemilik",
+  "Hide message": "Sorok mesej",
+  "Mute 1 hour": "Bisukan 1 jam",
+  "Mute 1 day": "Bisukan 1 hari",
+  "Unmute": "Nyahbisu",
+  "Ban 7 days": "Sekat akaun 7 hari",
+  "Unban": "Buka sekatan akaun",
+  "Thanks. The message was reported.": "Terima kasih. Mesej itu telah dilaporkan.",
+  "Done": "Selesai",
+  "Type at least 2 letters of a name, or a player ID.": "Taip sekurang-kurangnya 2 huruf nama, atau ID pemain.",
+  "Player not found.": "Pemain tidak dijumpai.",
+  "You cannot like your own garden.": "Anda tidak boleh menyukai kebun sendiri.",
+  "Action unavailable.": "Tindakan tidak tersedia.",
+  "You already liked this garden today.": "Anda sudah menyukai kebun ini hari ini.",
+  "Link a Google account to leave Garden Likes.": "Pautkan akaun Google untuk memberi Suka Kebun.",
+  "Link a Google account to add friends.": "Pautkan akaun Google untuk menambah kawan.",
+  "Link a Google account to send chat messages.": "Pautkan akaun Google untuk menghantar mesej chat.",
+  "You are already friends.": "Anda sudah berkawan.",
+  "Friend request already sent.": "Permintaan kawan sudah dihantar.",
+  "Your friend list is full.": "Senarai kawan anda sudah penuh.",
+  "Too many friend requests waiting. Try again later.": "Terlalu banyak permintaan kawan sedang menunggu. Cuba lagi nanti.",
+  "Friend request not found.": "Permintaan kawan tidak dijumpai.",
+  "Type a message first.": "Taip mesej dahulu.",
+  "Message too long.": "Mesej terlalu panjang.",
+  "Links are not allowed in chat.": "Pautan tidak dibenarkan dalam chat.",
+  "That message is not allowed.": "Mesej itu tidak dibenarkan.",
+  "Slow down: wait a moment between messages.": "Perlahan sedikit: tunggu sebentar antara mesej.",
+  "You just sent that message.": "Anda baru sahaja menghantar mesej itu.",
+  "Too many reports. Try again later.": "Terlalu banyak laporan. Cuba lagi nanti.",
+  "Message not found.": "Mesej tidak dijumpai.",
+  "This account has been suspended.": "Akaun ini telah disekat.",
   'Missing request id. Refresh the game.': 'Permintaan tidak lengkap. Muat semula game.',
   'Unknown tutorial step.': 'Langkah tutorial tidak dikenali.',
   'Finish the previous tutorial step first.': 'Selesaikan langkah tutorial sebelumnya dahulu.',
@@ -306,6 +378,10 @@ const ability = s => s
   .replace(/^Growth time −/i, 'Masa tumbuh −').replace(/^Coins? \+/, 'Syiling +')
   .replace(/^Mutation luck \+/i, 'Tuah mutasi +').replace(/^Fruit luck \+/i, 'Tuah buah +');
 const PATTERNS = [
+  [/^You are muted for (\d+) more minute\(s\)\.$/, (_, n) => `Anda dibisukan selama ${n} minit lagi.`],
+  [/^♥ (Like garden|Liked today) ·$/, (_, w) => `♥ ${w === 'Like garden' ? 'Suka kebun' : 'Sudah disukai hari ini'} ·`],
+  [/^(.+) is following this farmer\.$/, (_, p) => `${p} mengikut petani ini.`],
+  [/^ID (\d+) · Level (\d+) · ♥ (\d+)$/, (_, i, l, n) => `ID ${i} · Level ${l} · ♥ ${n}`],
   [/^✦\s+(Seed obtained|Replay|Preview)\s+✦$/, (_, w) => `✦ \u00a0 ${MS.get(w)} \u00a0 ✦`],
   [/^Plot (\d+) 🔒$/, (_, n) => `Petak ${n} 🔒`],
   [/^Plot (\d+)$/, (_, n) => `Petak ${n}`],
@@ -371,12 +447,14 @@ export const t = s => (lang === 'en' ? s : translate(String(s)) ?? s);
 
 const ATTRS = ['aria-label', 'placeholder', 'title', 'alt'];
 const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'svg', 'use']);
-function textNode(n) { const v = translate(n.nodeValue); if (v != null) n.nodeValue = v; }
+// Text players wrote (names, chat) sits in .raw and is never translated.
+const isRaw = n => !!n.parentElement?.closest('.raw');
+function textNode(n) { if (isRaw(n)) return; const v = translate(n.nodeValue); if (v != null) n.nodeValue = v; }
 function element(el) {
-  if (SKIP.has(el.tagName)) return;
+  if (SKIP.has(el.tagName) || el.closest('.raw')) return;
   for (const a of ATTRS) { const v = el.getAttribute(a); if (v) { const x = translate(v); if (x != null) el.setAttribute(a, x); } }
   if (el.tagName === 'INPUT') return;
-  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {acceptNode: n => (n.nodeType === 1 && SKIP.has(n.tagName) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT)});
+  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {acceptNode: n => (n.nodeType === 1 && (SKIP.has(n.tagName) || n.classList.contains('raw')) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT)});
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {
     if (n.nodeType === 3) textNode(n);
     else for (const a of ATTRS) { const v = n.getAttribute(a); if (v) { const x = translate(v); if (x != null) n.setAttribute(a, x); } }

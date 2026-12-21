@@ -31,4 +31,21 @@ REV=$(psql -t -A -d "$DB" -c "select revision from public.player_state where use
 for i in 1 2; do psql -q -t -A -d "$DB" -c "$claims select coalesce(public.game_action('sell',$REV,'{\"key\":\"pisang|normal\",\"qty\":10}',gen_random_uuid())->>'code','sold');" >/dev/null & done; wait
 r=$(psql -t -A -d "$DB" -c "select coins||'/'||(select count from public.player_seeds where user_id='$U' and fruit_id='pisang' and mutation='normal')||'/'||(select count(*) from public.coin_transactions where user_id='$U') from public.player_state where user_id='$U'")
 [ "$r" = "1/0/1" ] && echo "ok - the same seeds sold from two devices at once: paid once (1 coin, 0 seeds, 1 ledger row)" || { echo "FAIL double sell: $r"; exit 1; }
+# 5) Phase 3: the same chat message sent from two devices at once is posted once.
+G1=00000000-0000-0000-0000-0000000000d2; G2=00000000-0000-0000-0000-0000000000d3
+gclaims() { echo "select set_config('request.jwt.claims','{\"sub\":\"$1\",\"role\":\"authenticated\",\"is_anonymous\":false}',false); set role authenticated;"; }
+psql -q -d "$DB" -c "insert into auth.users (id, is_anonymous) values ('$G1', false), ('$G2', false)"
+for u in $G1 $G2; do psql -q -t -A -d "$DB" -c "$(gclaims $u) select public.game_load()->>'revision';" >/dev/null; done
+for i in 1 2 3; do psql -q -t -A -d "$DB" -c "$(gclaims $G1) select public.chat_send('serentak');" >/dev/null & done; wait
+r=$(psql -t -A -d "$DB" -c "select count(*) from public.chat_messages where user_id='$G1'")
+[ "$r" = "1" ] && echo "ok - one chat message sent from 3 devices at once is posted once" || { echo "FAIL chat race: $r"; exit 1; }
+
+# 6) Two players send each other a friend request at the same moment: one friendship.
+P1=$(psql -t -A -d "$DB" -c "select public_id from public.player_profiles where user_id='$G1'")
+P2=$(psql -t -A -d "$DB" -c "select public_id from public.player_profiles where user_id='$G2'")
+psql -q -t -A -d "$DB" -c "$(gclaims $G1) select public.friend_action('request',$P2);" >/dev/null &
+psql -q -t -A -d "$DB" -c "$(gclaims $G2) select public.friend_action('request',$P1);" >/dev/null &
+wait
+r=$(psql -t -A -d "$DB" -c "select count(*)||'/'||max(status) from public.friendships where '$G1' in (user_lo,user_hi)")
+[ "$r" = "1/accepted" ] && echo "ok - two players asking each other at once become friends once" || { echo "FAIL friend race: $r"; exit 1; }
 echo "CONCURRENCY PASSED"
