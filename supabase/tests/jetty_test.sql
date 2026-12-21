@@ -3,26 +3,27 @@ begin;
 -- Plays a fight well (follows the target, eases off before the line snaps), like play/v1/jeti/catalog.js.
 create function pg_temp.win_trace(tok uuid, lvl int) returns text language plpgsql as $f$
 declare h text := replace(tok::text, '-', ''); cnt int := case when lvl < 2 then 0 else least(lvl - 1, 3) end;
-  seg int; k int; ss int[] := '{}'; sd int[] := '{}'; pos numeric := 50; ten int := 0; good int := 0; tr text := '';
+  seg int; k int; base int := case when lvl >= 4 then 80 else 50 end; ss int[] := '{}'; sd int[] := '{}'; pos numeric := 50; ten int := 0; good int := 0; tr text := '';
   off int; surge boolean; held boolean; tgt numeric; i int;
 begin
-  seg := 38 / greatest(cnt, 1);
+  seg := (base - 12) / greatest(cnt, 1);
   for k in 0 .. cnt - 1 loop
     ss := ss || (6 + k * seg + (position(substr(h, k + 1, 1) in '0123456789abcdef') - 1) % greatest(1, seg - 5));
     sd := sd || (case when (position(substr(h, k + 9, 1) in '0123456789abcdef') - 1) % 2 = 1 then -1 else 1 end);
   end loop;
-  for i in 1 .. 50 + 5 * cnt loop
-    exit when good >= 26 + round(1.5 * lvl);
+  for i in 1 .. base + 5 * cnt loop
+    exit when good >= case when lvl < 4 then 26 + round(1.5 * lvl) else 46 + 2 * (lvl - 4) end;
     off := 0; surge := false;
     for k in 1 .. cnt loop
       if i >= ss[k] and i < ss[k] + 5 then surge := true; off := sd[k] * (((8 + lvl) * (array[1,2,2,2,1])[i - ss[k] + 1]) / 2); end if;
     end loop;
     tgt := greatest(16, least(84, 50 + round((4 + 2 * lvl) * sin(i * (0.09 + 0.018 * lvl))) + off));
-    held := pos < tgt and ten + 6 + lvl + 4 < 100;
+    held := pos < tgt and ten + 10 + lvl < 100;
     tr := tr || case when held then '1' else '0' end;
     pos := greatest(0, least(100, pos + (case when held then 1 else -1 end) * (3 + 0.5 * lvl)));
-    ten := greatest(0, least(100, ten + case when held then 6 + lvl + case when surge then 4 else 0 end else -(9 + lvl) end));
-    if abs(pos - tgt) <= 16 - 1.5 * lvl then good := good + 1; end if;
+    ten := greatest(0, least(100, ten + case when held then (case when lvl < 4 then 6 else 5 end) + lvl
+      + case when surge then (case when lvl < 4 then 4 else 3 end) else 0 end else -(9 + lvl) end));
+    if abs(pos - tgt) <= (case when lvl < 4 then 16 - 1.5 * lvl else 15 - lvl end) then good := good + 1; end if;
   end loop;
   return tr;
 end $f$;
@@ -43,7 +44,7 @@ begin
    assert (r->>'wait')::int between 4000 and 8999, 'bite wait 4-9 s: '||r::text;
    a:=jsonb_build_object('request',gen_random_uuid(),'token',r->>'token','trace',case when k=0 then repeat('01',13) when k=1 then repeat('0',50) when k=24 then pg_temp.win_trace((r->>'token')::uuid,4) when k in (22,29) then pg_temp.win_trace((r->>'token')::uuid,6) else repeat('01',25) end);
    assert public.jetty('finish',a) ? 'error';
-   update private.jetty_player set hook_at=clock_timestamp()-(case when k=0 then 2.7 else 7 end)*interval '1 second',prize=k,
+   update private.jetty_player set hook_at=clock_timestamp()-(case when k=0 then 2.7 else 10 end)*interval '1 second',prize=k,
      difficulty=case when k=0 then 0 when k=24 then 4 else 6 end where uid=u;
    resp:=public.jetty('finish',a);
    assert (resp ? 'catch')=(k<>1);

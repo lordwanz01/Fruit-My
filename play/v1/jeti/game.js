@@ -241,7 +241,7 @@ export function install(g,api=jetty){
    phase='fight';
    const world=$('.jWorld');world.classList.add('jPull','jL'+level);
    world.style.setProperty('--tone',colors[level]);
-   const list=surges(level,token),total=ticks(list);
+   const list=surges(level,token),total=ticks(level,list);
    // The fish's zone (with a fish of this tier in it) moves; the golden float is yours:
    // hold TARIK to move it right, let go to drift left. Two labelled gauges below.
    const sample=level<5?level*4:20+(level-5)*2;
