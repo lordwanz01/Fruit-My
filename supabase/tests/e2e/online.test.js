@@ -18,7 +18,10 @@ async function openProfile(p){await p.click('#btnProfile');await p.waitForSelect
 (async()=>{
  const b=await chromium.launch();
  // ---- device A: new guest
- const A=await page(b);await A.goto(URL0);
+ const A=await page(b);
+ // this browser already finished/hid the LOCAL playtest tutorial: a new online account must still get the farmer choice
+ await A.context().addInitScript(()=>{if(!localStorage.getItem('guest_play_tutorial'))localStorage.setItem('guest_play_tutorial','{"done":["plant","grow"],"hidden":true,"farmer":true}')});
+ await A.goto(URL0);
  await A.waitForSelector('.ld-account button');await A.screenshot({path:out+'/online-1-choose.png'});
  await A.click('[data-c="guest"]');await ready(A);
  log('A tag:',await A.textContent('#pTag'),'| name:',await A.textContent('#pName'),'| coins:',await A.textContent('#coinVal'));
