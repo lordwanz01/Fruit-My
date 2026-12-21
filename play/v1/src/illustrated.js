@@ -8,6 +8,7 @@ import {icon,useIconFactory} from './ui/icons.js';
 import {Hud} from './ui/hud.js';
 import {RollPanel} from './roll/RollPanel.js';
 import {DEFAULT_SCENARIO,TEST_CHAT} from './dev/testData.js';
+import {t as tr} from './i18n.js';
 const art='./v1/assets/art/', fruit=id=>art+'f'+CATALOG.findIndex(f=>f.id===id)+'.webp';
 const $=id=>document.getElementById(id);
 const colours={normal:'#31fff6',gold:'#ffcb00',galaxy:'#9296ff',rainbow:'#ff70ee',toxic:'#81ff27',diamond:'#aaddff',void:'#ad59ff'};
@@ -88,7 +89,7 @@ export function illustrated(g){
      b.classList.toggle('rareGlow',Boolean(m&&tier.order>=4));
      b.innerHTML=(m||t?auraLayer(p.mutation)+'<img src="'+fruit(p.fruit)+'" alt="'+p.fruit+'">':'')+'<b></b>';
     }
-    const label=m?'+'+s.pending:t?Math.ceil(s.remainingSec)+'s':p.unlocked?'+ Plant':'Plot '+p.plot+' 🔒';
+    const label=m?'+'+s.pending:t?Math.ceil(s.remainingSec)+'s':tr(p.unlocked?'+ Plant':'Plot '+p.plot+' 🔒');
     if(b.lastChild.textContent!==label)b.lastChild.textContent=label;
   });
   if(ripened)sfx.mature();

@@ -233,3 +233,18 @@ Migrasi `20261223000000_harden_legacy_objects.sql` (sudah dijalankan pada projek
 - EXECUTE dibuang daripada `handle_new_user()` dan `rls_auto_enable()` (trigger masih berjalan
   seperti biasa; disahkan).
 - Tiada data diubah.
+
+---
+
+## 11. Pilih watak, Bahasa Malaysia (21/12/2026, diluluskan pemilik)
+
+- **Pilih petani**: kebun baharu memilih petani lelaki atau perempuan sekali sebelum tutorial
+  (`chooseFarmer` dalam `play/v1/src/ui/tutorial.js`). Boleh ditukar kemudian dengan menekan petani,
+  atau Profil → **Watak**.
+- **Butang warna disorok** dalam mod 2.5D kerana artwork watak belum menyokong warna. Data warna
+  tetap disimpan.
+- **Bahasa Malaysia** ialah bahasa lalai (`play/v1/src/i18n.js`); Tetapan → Bahasa boleh tukar
+  ke English. Nama buah, pet, telur, rarity, mutasi dan produk tidak diterjemah. Label butang
+  bawah (Seeds, Pets, Index, Visit, Ranks, Shop) dan penerangan buah ada dalam artwork/teks visual
+  dan perlu dikemas kini oleh bahagian visual.
+- Ujian pelayar kini menyekat sebarang permintaan ke Supabase sebenar.

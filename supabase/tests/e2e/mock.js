@@ -79,7 +79,8 @@ http.createServer((req,res)=>{
  const u=new URL(req.url,'http://x');
  if(u.pathname.endsWith('/play/v1/src/online/config.js')){
   const src=fs.readFileSync(path.join(ROOT,'play/v1/src/online/config.js'),'utf8')
-   .replace("supabaseUrl: '',","supabaseUrl: '"+API+"',").replace("supabaseKey: '',","supabaseKey: 'sb_publishable_test',");
+      // Always point the test at this mock, never at a real Supabase project.
+   .replace(/supabaseUrl: '[^']*',/,"supabaseUrl: '"+API+"',").replace(/supabaseKey: '[^']*',/,"supabaseKey: 'sb_publishable_test',");
   res.writeHead(200,{'content-type':'text/javascript'});return res.end(src);
  }
  let f=path.join(ROOT,decodeURIComponent(u.pathname));if(f.endsWith('/'))f+='index.html';

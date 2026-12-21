@@ -75,3 +75,32 @@ export function tutorial(g) {
   function stop() { clearInterval(ripe); el.remove(); }
   paint();
 }
+
+// New gardens choose a male or female farmer once, before the tutorial.
+// Only the gender is chosen here (the approved artwork has two farmers);
+// it can be changed later by tapping the farmer in the garden.
+export function chooseFarmer(g) {
+  const s = g.state, saved = readPrefs(KEY);
+  const fresh = s.rolls === 0 && s.coins === 0 && !s.pals.length && !(s.tutorial || []).length
+    && (!g.online || /^Farmer\d+$/.test(s.player.username));
+  if (!fresh || saved.farmer || saved.hidden || saved.done) return Promise.resolve();
+  return new Promise(resolve => {
+    const h = g.hud, close = h.closeSheet.bind(h);
+    let pick = s.character.gender || 'male';
+    const finish = () => { h.closeSheet = close; writePrefs(KEY, {...readPrefs(KEY), farmer: true}); resolve(); };
+    h.closeSheet = () => { close(); finish(); };
+    const card = (k, i) => `<button class="farmerPick" data-g="${k}" aria-pressed="${pick === k}"><img alt="" src="./v1/assets/art/hero${i}.webp"><b>${k === 'male' ? 'Male farmer' : 'Female farmer'}</b></button>`;
+    h.openSheet(`<h2>Choose your farmer</h2>
+      <div class="farmerPicks">${card('male', 0)}${card('female', 1)}</div>
+      <p class="note">You can change this later by tapping your farmer in the garden.</p>
+      <div class="btnrow"><button class="pbtn gold" id="farmerGo">Start farming</button></div>`, el => {
+      const btns = el.querySelectorAll('[data-g]');
+      btns.forEach(b => b.onclick = () => { pick = b.dataset.g; btns.forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
+      el.querySelector('#farmerGo').onclick = async e => {
+        e.currentTarget.disabled = true;
+        if (pick !== s.character.gender && await g.act('gender', {value: pick})) { g.drawFarmer(); g.hud.setAvatar(g.icons.portrait()); }
+        h.closeSheet();
+      };
+    }, 'farmer');
+  });
+}
