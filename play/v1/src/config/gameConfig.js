@@ -1,0 +1,149 @@
+// FRUIT MY V1 — approved gameplay values (single source of truth for the client).
+//
+// Keep this file free of UI and 3D code. In Phase 2 the SAME values will live in
+// Supabase tables / server functions, which become authoritative; the client will
+// only use this file for display (odds tables, prices, timers).
+//
+// Values below are copied 1:1 from the approved design brief. Do not change them
+// without updating the design document and the server configuration.
+
+export const RARITY_ORDER = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'secret'];
+
+// ---------------------------------------------------------------- fruit RNG
+/** Fruit rarity odds in PERCENT (sum = 100). Rarity first, then a random fruit in it. */
+export const FRUIT_RARITY_ODDS = {
+  common: 55.435, uncommon: 30, rare: 12, epic: 2.5, legendary: 0.05, mythic: 0.01, secret: 0.005,
+};
+
+/** Mutation odds in PERCENT (sum = 100) and income multiplier. Rolled independently. */
+export const MUTATIONS = {
+  normal:  { odds: 70,  income: 1 },
+  gold:    { odds: 15,  income: 1.5 },
+  rainbow: { odds: 7,   income: 2 },
+  diamond: { odds: 4,   income: 3 },
+  toxic:   { odds: 2,   income: 4 },
+  galaxy:  { odds: 1.5, income: 5 },
+  void:    { odds: 0.5, income: 10 },
+};
+export const MUTATION_ORDER = ['normal', 'gold', 'rainbow', 'diamond', 'toxic', 'galaxy', 'void'];
+
+// ---------------------------------------------------------------- rolling
+export const ROLL = {
+  cost: 0,                 // rolling is always free
+  cooldownMs: 3000,        // free cooldown
+  fastRollCooldownMs: 2000,// with the Fast Roll purchase
+  autoRollOffline: false,  // auto roll only during active gameplay
+  serverAuthoritative: true,
+};
+
+// ---------------------------------------------------------------- growth & income
+/** growthSec: time to maturity. coinsPer10s: base income once mature. */
+export const GROWTH = {
+  common:    { growthSec: 30,        coinsPer10s: 1 },
+  uncommon:  { growthSec: 60,        coinsPer10s: 3 },
+  rare:      { growthSec: 3 * 60,    coinsPer10s: 8 },
+  epic:      { growthSec: 15 * 60,   coinsPer10s: 20 },
+  legendary: { growthSec: 60 * 60,   coinsPer10s: 60 },
+  mythic:    { growthSec: 2 * 3600,  coinsPer10s: 150 },
+  secret:    { growthSec: 6 * 3600,  coinsPer10s: 300 },
+};
+export const INCOME_TICK_SEC = 10;
+export const OFFLINE_INCOME_CAP_SEC = 8 * 3600;
+
+// ---------------------------------------------------------------- garden
+export const GARDEN = {
+  startingPlots: 4,
+  maxPlots: 9,
+  /** coin price to unlock plot N */
+  unlockPrice: { 5: 10_000, 6: 50_000, 7: 250_000, 8: 1_000_000, 9: 100_000_000 },
+};
+
+// ---------------------------------------------------------------- seed inventory
+export const SEED_INVENTORY = {
+  maxStack: 999, // per fruit + mutation
+  autoSellOverflowOnly: true,
+};
+/** seeds per batch and coins per batch. Mutation never changes the price. */
+export const SEED_SELL = {
+  common:    { batch: 10, coins: 1 },
+  uncommon:  { batch: 5,  coins: 1 },
+  rare:      { batch: 2,  coins: 1 },
+  epic:      { batch: 1,  coins: 1 },
+  legendary: { batch: 1,  coins: 5 },
+  mythic:    { batch: 1,  coins: 15 },
+  secret:    { batch: 1,  coins: 50 },
+};
+
+// ---------------------------------------------------------------- pets
+export const EGGS = {
+  nature:    { name: 'Nature Egg',    price: 10 },
+  celestial: { name: 'Celestial Egg', price: 10 },
+};
+/** Pet rarity odds in PERCENT (same for both eggs, sum = 100). */
+export const PET_RARITY_ODDS = {
+  common: 50, uncommon: 28, rare: 14, epic: 6, legendary: 1.5, mythic: 0.45, secret: 0.05,
+};
+/** ability.type: coin | growth | mutationLuck | fruitLuck ; value in percent */
+export const PETS = [
+  { id: 'banana-monkey',        name: 'Banana Monkey',         egg: 'nature',    rarity: 'common',    ability: { type: 'coin',         value: 2 } },
+  { id: 'rambutan-hedgehog',    name: 'Rambutan Hedgehog',     egg: 'nature',    rarity: 'uncommon',  ability: { type: 'growth',       value: 10 } },
+  { id: 'pineapple-dino',       name: 'Pineapple Dino',        egg: 'nature',    rarity: 'rare',      ability: { type: 'coin',         value: 6 } },
+  { id: 'mangosteen-fox',       name: 'Mangosteen Fox',        egg: 'nature',    rarity: 'epic',      ability: { type: 'mutationLuck', value: 20 } },
+  { id: 'durian-dragon',        name: 'Durian Dragon',         egg: 'nature',    rarity: 'legendary', ability: { type: 'coin',         value: 15 } },
+  { id: 'pomegranate-phoenix',  name: 'Pomegranate Phoenix',   egg: 'nature',    rarity: 'mythic',    ability: { type: 'growth',       value: 35 } },
+  { id: 'starfruit-spirit',     name: 'Starfruit Spirit',      egg: 'nature',    rarity: 'secret',    ability: { type: 'fruitLuck',    value: 30 } },
+  { id: 'coconut-bunny',        name: 'Coconut Bunny',         egg: 'celestial', rarity: 'common',    ability: { type: 'growth',       value: 5 } },
+  { id: 'lychee-cat',           name: 'Lychee Cat',            egg: 'celestial', rarity: 'uncommon',  ability: { type: 'coin',         value: 4 } },
+  { id: 'watermelon-turtle',    name: 'Watermelon Turtle',     egg: 'celestial', rarity: 'rare',      ability: { type: 'growth',       value: 15 } },
+  { id: 'passionfruit-axolotl', name: 'Passionfruit Axolotl',  egg: 'celestial', rarity: 'epic',      ability: { type: 'coin',         value: 10 } },
+  { id: 'mango-pegasus',        name: 'Mango Pegasus',         egg: 'celestial', rarity: 'legendary', ability: { type: 'growth',       value: 25 } },
+  { id: 'matoa-lunar-dragon',   name: 'Matoa Lunar Dragon',    egg: 'celestial', rarity: 'mythic',    ability: { type: 'mutationLuck', value: 40 } },
+  { id: 'eclipse-sukang-spirit',name: 'Eclipse Sukang Spirit', egg: 'celestial', rarity: 'secret',    ability: { type: 'fruitLuck',    value: 30 } },
+];
+export const PET_RULES = { maxEquipped: 1, maxStack: 999, autoSell: false, upgrades: false, fusion: false };
+/** Fruit Luck boosts these rarities relatively, taking the difference from Common. */
+export const FRUIT_LUCK_TARGETS = ['epic', 'legendary', 'mythic', 'secret'];
+/** Mutation Luck boosts these mutations relatively, taking the difference from Normal. */
+export const MUTATION_LUCK_TARGETS = ['diamond', 'toxic', 'galaxy', 'void'];
+
+/** Shiny hatch odds in PERCENT. Cosmetic only. */
+export const SHINY = { normal: 100 - PET_RARITY_ODDS.secret, shiny: PET_RARITY_ODDS.secret };
+export const PET_SELL = {
+  common: 50, uncommon: 100, rare: 250, epic: 500, legendary: 1_000, mythic: 2_500, secret: 5_000,
+};
+
+// ---------------------------------------------------------------- starter account
+export const STARTER = {
+  plots: 4,
+  seeds: [{ fruit: 'pisang', mutation: 'normal', qty: 1 }],
+  coins: 0,
+  pets: [],
+  rolls: 0,
+};
+
+// ---------------------------------------------------------------- monetisation
+export const PRODUCTS = {
+  fastRoll: { name: 'Fast Roll',      price: 'RM4.90', type: 'one-time' },
+  vip:      { name: 'VIP Membership', price: 'RM8.90', type: 'subscription', periodDays: 30, maxLevel: 12 },
+};
+
+// ---------------------------------------------------------------- helpers (pure)
+export const incomePer10s = (rarity, mutation = 'normal') =>
+  GROWTH[rarity].coinsPer10s * (MUTATIONS[mutation]?.income ?? 1);
+
+// Active bonuses come exclusively from the equipped definition.
+export function petOdds(ability){
+ const fruit={...FRUIT_RARITY_ODDS};
+ const mutation=Object.fromEntries(MUTATION_ORDER.map(m=>[m,MUTATIONS[m].odds]));
+ const boost=(table,targets,source)=>{
+   for(const k of targets){
+     const extra=table[k]*ability.value/100;
+     table[k]+=extra;table[source]-=extra;
+   }
+ };
+ if(ability?.type==='fruitLuck')boost(fruit,FRUIT_LUCK_TARGETS,'common');
+ if(ability?.type==='mutationLuck')boost(mutation,MUTATION_LUCK_TARGETS,'normal');
+ return {fruit,mutation};
+}
+export const growSeconds=(rarity,a)=>GROWTH[rarity].growthSec*(100-(a?.type==='growth'?a.value:0))/100;
+export const petRate=(rarity,m,a)=>incomePer10s(rarity,m)*(100+(a?.type==='coin'?a.value:0))/100;

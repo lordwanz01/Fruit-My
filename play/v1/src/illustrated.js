@@ -1,0 +1,105 @@
+import {audio,sfx} from './audio/sfx.js';
+import {rollArt} from './roll/artCache.js';
+import {auraLayer,setAura} from './ui/aura.js';
+import {companions} from './companions.js';
+import {CATALOG} from '../../fruitmy/src/fruits/catalog.js';
+import {RARITIES} from '../../fruitmy/src/core/rarity.js';
+import {icon,useIconFactory} from './ui/icons.js';
+import {Hud} from './ui/hud.js';
+import {RollPanel} from './roll/RollPanel.js';
+import {DEFAULT_SCENARIO,TEST_CHAT} from './dev/testData.js';
+const art='./v1/assets/art/', fruit=id=>art+'f'+CATALOG.findIndex(f=>f.id===id)+'.webp';
+const $=id=>document.getElementById(id);
+const colours={normal:'#31fff6',gold:'#ffcb00',galaxy:'#9296ff',rainbow:'#ff70ee',toxic:'#81ff27',diamond:'#aaddff',void:'#ad59ff'};
+const aura={pisang:'#ffbe00',anggur:'#b64fff',rambutan:'#ff4884',tembikai:'#72f424',nanas:'#18bcff',betik:'#ff9b1f',manggis:'#cd56ff','belimbing-merah':'#fffcfa',durian:'#ffd329'};
+export function illustrated(g){
+ g.flat=true;
+ document.body.classList.add('flat');
+ const garden=document.createElement('main');garden.className='terrace';garden.setAttribute('aria-label','Your garden');
+ $('garden').replaceWith(garden);
+ garden.innerHTML='<button id="farmer" aria-label="Farmer"></button><button id="pal" aria-label="Companion"></button>';
+ document.querySelectorAll('[data-ic]').forEach(el=>el.innerHTML=icon(el.dataset.ic==='income'?'coin':el.dataset.ic));
+ g.icons={url:()=>null,fruit,portrait:()=>art+'hero'+Number(g.state.character.gender==='female')+'.webp'};
+ useIconFactory(g.icons);
+ const prepare=rollArt(CATALOG.map(f=>fruit(f.id)));
+ const pop=el=>el.animate([{transform:'translateY(0)'},{transform:'translateY(-22%) rotate(-8deg)'},{transform:'translateY(0)'}],{duration:550});
+ companions(g);
+ g.flatLoad=()=>{
+   g.drawFarmer();
+   g.showPal(g.state.pet);g.hud.setPlayer(g.state.player);g.hud.setAvatar(g.icons.portrait());g.hud.closeSheet()
+ };
+ g.flatStage={prepare:(r,expanded)=>prepare(fruit(r.fruit),expanded?r.mutation:'normal'),showIdle(){this.paint('pisang','normal')},show(r,mode){this.result=r;this.paint(r.fruit,r.mutation,mode)},paint(id,m,mode){
+   const el=$('rpStage');let img=$('prize');if(!img){img=document.createElement('img');img.id='prize';el.prepend(img)}
+   const item=CATALOG.find(f=>f.id===id);
+   const tone=RARITIES[item.rarity].led;
+   const glow=m==='normal'?tone:colours[m]||tone;
+   setAura(img,m);img.getAnimations().forEach(a=>a.cancel());
+   img.fetchPriority='high';
+   img.alt=item.name; img.draggable=false;
+   const animate=mode!=='instant'&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+   const show=()=>{
+    img.style.opacity='1';
+    if(!animate)return;
+    img.animate([{transform:'scale(.48) rotate(-20deg)'},{transform:'scale(1.08)',offset:.68},{transform:'none'}],{duration:300,easing:'ease-out'});
+   };
+   img.decoding='async';
+   img.onload=show;
+   img.onerror=()=>{img.style.opacity='0'};
+   img.src=fruit(id);
+   if(img.complete&&img.naturalWidth){img.onload=null;show()}
+   el.style.setProperty('--tone',tone);
+   el.style.setProperty('--glow',glow);
+   this.release();
+ },skip(){ $('prize')?.getAnimations().forEach(a=>a.finish()) },update(){},
+ grab(){this.angle=0},
+ release(){this.angle=0;$('rpStage').style.setProperty('--turn','0deg')},
+ rotateBy(dx){
+   this.angle=Math.max(-30,Math.min(30,this.angle+dx*.45));
+   $('rpStage').style.setProperty('--turn',this.angle+'deg');
+ }};
+ g.hud=new Hud(g);g.hud.setChat([{user:'FRUIT MY',text:'Guest playtest · Saved in this browser'}]);g.roll=new RollPanel(g);g.loadScenario(location.hash==='#festival'?'festival':DEFAULT_SCENARIO,true);
+ const buttons=[[130,429],[290,429],[61,358],[358,358],[56,264],[364,264],[105,191],[314,191],[210,165]].map(([x,y],i)=>{
+   const b=document.createElement('button');b.className='plotBtn';b.style.left=x/4.2+'%';b.style.top=y/6.3+'%';b.onclick=()=>g.hud.openPlot(i+1);garden.append(b);return b;
+ });
+ g.plots={celebrate:n=>pop(buttons[n-1]),burst:()=>{},screenPos(n){const r=buttons[n-1].getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}}};
+ g.size={width:innerWidth,height:innerHeight};
+ let lastPaint=-Infinity,lastState;
+ function tick(){
+  if(document.hidden)return;
+  const now=performance.now();
+  g.roll.tick(now,.1);
+  if(lastState===g.state&&now-lastPaint<450)return;
+  lastState=g.state;lastPaint=now;
+  let rate=0,total=0,ripened=false;
+  g.state.plots.forEach((p,i)=>{
+    const b=buttons[i],s=g.statusOf(p),m=s.state==='mature',t=s.state==='growing';
+    if(m){rate+=s.rate;total+=s.pending}
+    const key=[p.fruit,p.mutation,s.state,g.scenarioKey].join();
+    if(key!==b.dataset.key){
+     if(m&&b.dataset.mode==='growing')ripened=true;
+     b.dataset.key=key;b.dataset.mode=s.state;
+     const tier=RARITIES[s.rarity],festival=g.scenarioKey==='festival';
+     const colour=festival?aura[p.fruit]:tier?.led;
+     b.style.setProperty('--lit',(p.mutation!=='normal'&&colours[p.mutation])||colour||'#43eee6');
+     b.style.setProperty('--halo',p.mutation==='normal'?aura[p.fruit]||colour||'#43eee6':colours[p.mutation]||'#43eee6');
+     b.style.setProperty('--speed',(6.2-(tier?.order||0)*.55)+'s');
+     b.dataset.mutation=p.mutation||'';
+     b.classList.toggle('ripe',Boolean(m));
+     b.classList.toggle('rareGlow',Boolean(m&&tier.order>=4));
+     b.innerHTML=(m||t?auraLayer(p.mutation)+'<img src="'+fruit(p.fruit)+'" alt="'+p.fruit+'">':'')+'<b></b>';
+    }
+    const label=m?'+'+s.pending:t?Math.ceil(s.remainingSec)+'s':p.unlocked?'+ Plant':'Plot '+p.plot+' 🔒';
+    if(b.lastChild.textContent!==label)b.lastChild.textContent=label;
+  });
+  if(ripened)sfx.mature();
+  g.hud.setCoins(g.state.coins,rate);g.hud.setPending(total);g.hud.refreshPlot()
+ }
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){g.roll.onHidden();audio.suspend()}else{audio.resume();g.roll.onVisible()}
+ });
+ tick();setInterval(tick,100);$('loading').classList.add('done');
+ if(location.hash==="#reveal")g.hud.openRollSettings();
+ if(location.hash==="#pets")g.hud.kennel();
+ if(location.hash==="#mutation")g.hud.openSheet(g.hud.album(),el=>g.hud.bindAlbum(el,CATALOG.findIndex(f=>f.id==="mangga")),"index");
+ if(location.hash==="#void-laici")g.hud.openSheet(g.hud.album(),el=>g.hud.bindAlbum(el,CATALOG.findIndex(f=>f.id==="laici"),"void"),"index");
+}

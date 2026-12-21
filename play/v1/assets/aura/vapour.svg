@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 250">
+<defs>
+ <filter id="w" x="-35%" y="-40%" width="170%" height="180%">
+  <feTurbulence type="fractalNoise" baseFrequency=".017 .023" numOctaves="4" seed="17" result="n"/>
+  <feDisplacementMap in="SourceGraphic" in2="n" scale="64" xChannelSelector="R" yChannelSelector="B"/>
+  <feGaussianBlur stdDeviation="1.8"/>
+ </filter>
+ <linearGradient id="v" x2="0" y2="1"><stop stop-color="#9966ff" stop-opacity="0"/><stop offset=".42" stop-color="#b45bff" stop-opacity=".8"/><stop offset=".78" stop-color="#efbfff"/><stop offset="1" stop-color="#c173ff" stop-opacity="0"/></linearGradient>
+</defs>
+<g filter="url(#w)" fill="url(#v)">
+ <path d="M179 192C63 163 135 124 86 89S59 35 95 17C44 92 160 75 126 134Q112 168 179 192"/>
+ <path d="M219 194Q300 170 294 122C285 73 354 69 306 13C378 69 306 82 307 130Q314 176 219 194"/>
+ <path opacity=".55" d="M129 167C33 100 99 88 43 57C112 83 55 95 129 167M287 169C381 124 300 91 353 82C309 101 388 130 287 169"/>
+</g></svg>

@@ -1,0 +1,561 @@
+import {CINEMATIC} from '../roll/SpecialReveal.js';
+import {nursery,petArt} from './pets.js';
+import {setAura} from './aura.js';
+// FRUIT MY V1 — HUD controller: top bar, side buttons, bottom actions, chat, sheets
+// (Seeds, Pets, Index, Visit, Leaderboard, Shop, Settings, Roll settings, Profile, Plot),
+// toasts, rare-find banner and coin effects. Pure DOM; knows nothing about Three.js.
+import { icon, fruitImg } from './icons.js';
+import { fmtCoins, fmtTime, fmtPct, fmtRate } from './format.js';
+import {
+  petOdds, growSeconds, petRate, ROLL, MUTATIONS, MUTATION_ORDER, RARITY_ORDER, GROWTH, SEED_SELL, SEED_INVENTORY, EGGS, PET_RARITY_ODDS,
+  PETS, PET_SELL, PRODUCTS, GARDEN, SHINY,
+} from '../config/gameConfig.js';
+import { CATALOG, getFruitInfo } from '../../../fruitmy/src/fruits/catalog.js';
+import { RARITIES } from '../../../fruitmy/src/core/rarity.js';
+import { ROLL_SETTINGS, mutColor } from '../roll/RollPanel.js';
+import { sfx, audio } from '../audio/sfx.js';
+import { fullscreen } from './fullscreen.js';
+
+const $ = (id) => document.getElementById(id);
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
+const rchip = (r) => `<span class="chip r" style="--rc:${RARITIES[r].ui}">${RARITIES[r].label}</span>`;
+const mchip = (m) => `<span class="chip r" style="--rc:${mutColor(m)}">${cap(m)} ×${MUTATIONS[m].income}</span>`;
+const SOON = (phase = 'Phase 2') => `<span class="soon">COMING IN ${phase.toUpperCase()}</span>`;
+const tog = (id, label, desc, on) => `<button class="tog" role="switch" id="${id}" aria-checked="${on}"><span class="grow"><b>${label}</b><small>${desc}</small></span><i class="sw-t"></i></button>`;
+const sellText = (r) => { const s = SEED_SELL[r]; return s.batch > 1 ? `${s.batch} seeds = ${s.coins} coin` : `${s.coins} coin${s.coins > 1 ? 's' : ''} each`; };
+
+export class Hud {
+  constructor(game) {
+    this.game = game;
+    this.coinsShown = -1;
+    this.seedView = { rarity: 'all', mutation: 'all', sort: 'rarity', sel: null, qty: 1 };
+    this._bindStatic();
+  }
+  get roll() { return this.game.roll; }
+  fruitThumb(id, mut) { return this.game.icons?.fruit(id, mut) || ''; }
+
+  _bindStatic() {
+    const g = this.game;
+    const click = (el, fn) => { el.addEventListener('click', (e) => { sfx.unlock(); fn(e); }); };
+    click($('btnSettings'), () => { this.openSettings(); });
+    click($('btnProfile'), () => { this.openProfile(); });
+    document.querySelectorAll('.side .medal[data-panel]').forEach((b) => click(b, () => { this.openPanel(b.dataset.panel); }));
+    click($('btnCollect'), () => g.collectAll());
+    click($('btnRoll'), () => { if (this.roll.state === 'expanded') this.roll.manualRoll(); else { this.roll.open(); } });
+    click($('btnAuto'), () => { this.roll.setAuto(!this.roll.auto); });
+    click($('chatToggle'), () => {
+      const c = $('chat'); const open = !c.classList.contains('open');
+      c.classList.toggle('open', open); $('chatToggle').setAttribute('aria-expanded', open);
+      if (open) $('chatMsgs').scrollTop = 1e6;
+    });
+    // ignore the synthetic click that follows the tap which opened the sheet (ghost click)
+    // (compare the click's own timestamp: building a sheet can take a while on slow phones)
+    $('scrim').onclick = (e) => { if (e.timeStamp > this._openedAt + 450) {sfx.ui('close');this.closeSheet()} };
+    $('sheetClose').onclick = () => this.closeSheet();
+    $('chatForm').onsubmit = (e) => e.preventDefault();
+  }
+
+  // ------------------------------------------------------------ top bar
+  setPlayer(p) {
+    $('pName').textContent = p.username;
+    const tag = $('pTag');
+    tag.textContent='Guest · Local';document.querySelector('.avatar .lvl').textContent=p.level;
+    tag.className = p.guest ? '' : 'google';
+  }
+  setAvatar(url) { if (url) $('avatarImg').src = url; }
+  setCoins(n, ratePer10s) {
+    if (n !== this.coinsShown) {
+      $('coinVal').textContent = fmtCoins(n);
+      if (this.coinsShown >= 0 && n > this.coinsShown) { const c = $('coins'); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); }
+      this.coinsShown = n;
+    }
+    const r = '+' + fmtRate(ratePer10s);
+    if ($('coinRate').textContent !== r) $('coinRate').textContent = r;
+  }
+  setPending(total) {
+    const t = total > 0 ? `+${fmtCoins(total)}` : 'Nothing yet';
+    if ($('collectSub').textContent !== t) $('collectSub').textContent = t;
+    $('btnCollect').classList.toggle('ready', total > 0);
+  }
+
+  // ------------------------------------------------------------ roll controls (bottom bar)
+  setRollCooldown(p, leftMs, pending=false) {
+    const C = 2 * Math.PI * 46;
+    $('rollRing').style.strokeDasharray = leftMs > 0 ? `${(C * p).toFixed(1)} ${C.toFixed(1)}` : '0 999';
+    $('btnRoll').classList.toggle('cooling', leftMs > 0);
+    const sub = pending ? 'ROLLING' : leftMs > 0 ? (leftMs / 1000).toFixed(1) + 's' : 'FREE';
+    if ($('rollSub').textContent !== sub) $('rollSub').textContent = sub;
+  }
+  syncRoll() {
+    const on = this.roll?.auto;
+    $('btnAuto').setAttribute('aria-pressed', !!on);
+    $('autoSub').textContent = on ? 'ON · rolling' : 'OFF';
+  }
+
+  // ------------------------------------------------------------ chat
+  setChat(list) {
+    $('chatMsgs').innerHTML = list.map((m) => {
+      const cls = m.announce ? 'msg announce' : m.system ? 'msg system' : 'msg';
+      return `<div class="${cls}"><b>${esc(m.user)}</b>${esc(m.text)}<span class="tag">TEST</span></div>`;
+    }).join('');
+    const last = list[list.length - 1];
+    $('chatLast').innerHTML = `<b>${esc(last.user)}:</b> ${esc(last.text)}`;
+  }
+
+  // ------------------------------------------------------------ toasts, banner, coin fx
+  toast(text, ms = 2800) {
+    const t = $('toast');
+    t.textContent = text; t.classList.add('on');
+    clearTimeout(this._tt); this._tt = setTimeout(() => t.classList.remove('on'), ms);
+  }
+  /** Rare find while the Roll Panel is minimized/closed (never auto-expands the panel). */
+  rareBanner(res) {
+    const b = $('banner'), R = RARITIES[res.rarity], info = getFruitInfo(res.fruit);
+    b.className = 'banner enamel' + (res.rarity === 'secret' ? ' secret' : '');
+    b.style.setProperty('--rc', R.ui);
+    b.innerHTML = `${fruitImg(res.fruit,res.mutation)}<span class="t"><small>${R.label.toUpperCase()} SEED!</small><b>${esc(info.name)} · ${cap(res.mutation)}</b></span>`;
+    void b.offsetWidth; b.classList.add('on');
+    clearTimeout(this._bt); this._bt = setTimeout(() => b.classList.remove('on'), 3600);
+  }
+  /** Coins burst off a platform and fly into the coin balance. Shares a particle budget
+   *  with other bursts (Collect All) and never keeps more than ~28 coin sprites alive. */
+  flyCoins(from, amount, { delay = 0, budget = null, quiet = false } = {}) {
+    const fx = $('fx'), pill = $('coins'), dest = pill.querySelector('.ic').getBoundingClientRect();
+    const tx = dest.left + dest.width / 2, ty = dest.top + dest.height / 2;
+    let n = Math.min(7, 2 + Math.floor(Math.log10(amount + 1) * 1.6));
+    if (budget) { n = Math.max(1, Math.min(n, budget.left)); budget.left -= n; }
+    n = Math.max(0, Math.min(n, 28 - (this._liveCoins || 0)));
+    const img = this.game.icons?.url('coin');
+    for (let i = 0; i < n; i++) {
+      const el = document.createElement('div'); el.className = 'coinfly';
+      el.innerHTML = img ? `<img src="${img}" alt="">` : icon('coin');
+      fx.appendChild(el);
+      this._liveCoins = (this._liveCoins || 0) + 1;
+      const a = (i / n) * Math.PI * 2 + Math.random() * 0.6;
+      const sx = from.x, sy = from.y;
+      const mx = sx + Math.cos(a) * (36 + Math.random() * 26), my = sy - 34 - Math.random() * 46 + Math.sin(a) * 14;
+      const anim = el.animate([
+        { transform: `translate(${sx}px, ${sy}px) scale(.35) rotate(0deg)`, opacity: 0 },
+        { transform: `translate(${mx}px, ${my}px) scale(1.15) rotate(${(Math.random() - 0.5) * 120}deg)`, opacity: 1, offset: 0.32 },
+        { transform: `translate(${tx}px, ${ty}px) scale(.55) rotate(0deg)`, opacity: 1 },
+      ], { duration: 720 + i * 55, easing: 'cubic-bezier(.45,0,.55,1)', delay: delay + i * 45, fill: 'backwards' });
+      anim.onfinish = () => {
+        el.remove(); this._liveCoins--;
+        sfx.coin(i);
+        pill.classList.remove('bump'); void pill.offsetWidth; pill.classList.add('bump');
+      };
+    }
+    if (quiet && budget && budget.noNumbers) return;
+    const num = document.createElement('div'); num.className = 'popnum'; num.textContent = '+' + fmtCoins(amount);
+    fx.appendChild(num);
+    num.animate([
+      { transform: `translate(${from.x}px, ${from.y}px) translate(-50%,-50%) scale(.6)`, opacity: 0 },
+      { transform: `translate(${from.x}px, ${from.y - 34}px) translate(-50%,-50%) scale(1.15)`, opacity: 1, offset: 0.25 },
+      { transform: `translate(${from.x}px, ${from.y - 74}px) translate(-50%,-50%) scale(1)`, opacity: 0 },
+    ], { duration: 1100, easing: 'ease-out', delay, fill: 'backwards' }).onfinish = () => num.remove();
+  }
+  /** Collect All: golden sweep across the screen, glowing coin balance and a big total. */
+  goldenCollect(total) {
+    const fx = $('fx');
+    const sweep = document.createElement('div'); sweep.className = 'goldsweep'; fx.appendChild(sweep);
+    sweep.addEventListener('animationend', () => sweep.remove());
+    const big = document.createElement('div'); big.className = 'goldtotal';
+    big.innerHTML = `<small>COLLECT ALL</small><b>+${fmtCoins(total)}</b>`;
+    fx.appendChild(big);
+    big.addEventListener('animationend', () => big.remove());
+    const pill = $('coins'); pill.classList.remove('golden'); void pill.offsetWidth; pill.classList.add('golden');
+    clearTimeout(this._gT); this._gT = setTimeout(() => pill.classList.remove('golden'), 1800);
+    const btn = $('btnCollect'); btn.classList.remove('flash'); void btn.offsetWidth; btn.classList.add('flash');
+  }
+
+  // ------------------------------------------------------------ sheets
+  openSheet(html, onMount, key = null) {
+    $('sheetBody').innerHTML = html;
+    $('sheet').dataset.kind = key || '';
+    $('sheet').classList.add('on'); $('sheet').setAttribute('aria-hidden', 'false');
+    $('scrim').classList.add('on');
+    if (!this.sheetOpen) this._openedAt = performance.now();
+    this.sheetOpen = true; this.sheetKey = key;
+    onMount?.($('sheetBody'));
+  }
+  closeSheet() {
+    $('sheet').classList.remove('on'); $('sheet').setAttribute('aria-hidden', 'true');
+    $('scrim').classList.remove('on');
+    this.sheetOpen = false; this.plotCard = null; this.sheetKey = null;
+  }
+
+  kennel(){nursery(this)}
+  album(){
+    const list=CATALOG.map((f,i)=>`<button class="entry" data-fruit="${i}" style="--tone:${RARITIES[f.rarity].led}"><img loading="lazy" src="./v1/assets/art/f${i}.webp" alt=""><b>${esc(f.name)}</b><small>${RARITIES[f.rarity].label}</small></button>`).join('');
+    return `<div class="album"><div class="seg" id="sortFruit">${['all',...RARITY_ORDER].map(r=>`<button data-tier="${r}" class="${r==='all'?'on':''}">${r==='all'?'All 48':RARITIES[r].label}</button>`).join('')}</div><div id="fruitTiles">${list}</div></div>`;
+  }
+  bindAlbum(el,start,initial){
+    el.scrollTop=0;
+    const grid=el.querySelector('#fruitTiles'), tabs=el.querySelectorAll('[data-tier]');
+    let group=CATALOG.map((_,i)=>i);
+    for(const b of tabs)b.onclick=()=>{
+      tabs.forEach(t=>t.classList.toggle('on',t===b));
+      group=[];
+      Array.from(grid.children).forEach((cell,i)=>{
+        cell.hidden=b.dataset.tier!=='all'&&CATALOG[i].rarity!==b.dataset.tier;
+        if(!cell.hidden)group.push(i);
+      });
+    };
+    let chosen=initial??(start==null?"normal":"gold");
+    const inspect=i=>{
+      const f=CATALOG[i],tier=RARITIES[f.rarity],growth=GROWTH[f.rarity],idx=group.indexOf(i);
+      const restore=el.scrollTop;
+      const view=document.createElement('div');view.className='fruitLens';view.style.setProperty('--tone',tier.led);
+      view.innerHTML=`<h2>${esc(f.name)} ${rchip(f.rarity)}</h2><div class="specimen"><span class="catalogNo">#${String(i+1).padStart(2,"0")} / 48</span><img src="./v1/assets/art/f${i}.webp" alt="${esc(f.name)}"></div><div class="fxPick" aria-label="Aura preview">${MUTATION_ORDER.map(m=>`<button data-choice="${m}" style="--tint:${mutColor(m)}">${cap(m)}</button>`).join("")}</div><div class="fxSummary" aria-live="polite"></div><div class="stats"><div class="stat"><small>Grow time</small><b>${fmtTime(growSeconds(f.rarity,this.game.state.pet?.ability))}</b></div><div class="stat"><small>Coins / 10s</small><b data-rate aria-live="polite">${growth.coinsPer10s}</b></div></div><div class="btnrow"><button class="pbtn alt">Prev</button><button class="pbtn">Index</button><button class="pbtn alt">Next</button></div>`;
+      const choices=view.querySelectorAll('[data-choice]');
+      const show=m=>{
+        chosen=m;
+        choices.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.choice===m)));
+        view.querySelector('.fxSummary').textContent=cap(m)+' · '+fmtPct(petOdds(this.game.state.pet?.ability).mutation[m])+' · ×'+MUTATIONS[m].income;
+        setAura(view.querySelector('.specimen img'),chosen);
+        view.style.setProperty('--tone',chosen==='normal'?tier.led:mutColor(chosen));
+        view.querySelector('[data-rate]').textContent=petRate(f.rarity,chosen,this.game.state.pet?.ability).toLocaleString('en-US');
+      };
+      choices.forEach(b=>b.onclick=()=>show(b.dataset.choice));show(chosen);
+      const old=document.createDocumentFragment();while(el.firstChild)old.append(el.firstChild);
+      el.append(view);el.scrollTop=0;
+      const back=()=>{view.remove();el.append(old);el.scrollTop=restore};
+      const [prev,all,next]=view.querySelectorAll('.btnrow button');
+      prev.onclick=()=>{back();inspect(group[(idx+group.length-1)%group.length])};
+      all.onclick=back;
+      next.onclick=()=>{back();inspect(group[(idx+1)%group.length])};
+    };
+    grid.querySelectorAll('button').forEach(b=>b.onclick=()=>inspect(Number(b.dataset.fruit)));
+    if(start!=null)inspect(start);
+  }
+  openPanel(name) {
+    if(name==='pets') return this.kennel();
+    if (name === 'seeds') return this.openSeeds();
+    const g = this.game;
+    const bonus=g.state.pet?.ability,odds=petOdds(bonus);
+    const P = {
+      index: () => `
+        <h2>${icon('index')} Collection Index</h2>
+        ${this.album()}
+        <div class="stats">
+          <div class="stat"><small>Fruits</small><b>${CATALOG.length}</b></div>
+          <div class="stat"><small>Fruit + mutation</small><b>${CATALOG.length * MUTATION_ORDER.length}</b></div>
+          <div class="stat"><small>Pets</small><b>${PETS.length}</b></div>
+          <div class="stat"><small>Pet variations</small><b>${PETS.length * 2}</b></div>
+        </div>
+        <h4>Fruit rarity</h4>
+        <div class="list">${RARITY_ORDER.map((r) => `<div class="row">${rchip(r)}<span class="grow"><small>${CATALOG.filter((f) => f.rarity === r).length} fruits · grows ${fmtTime(growSeconds(r,bonus))} · ${fmtRate(petRate(r,'normal',bonus))}/10s</small></span><b>${fmtPct(odds.fruit[r])}</b></div>`).join('')}</div>
+        <h4>Mutations</h4>
+        <div class="list">${MUTATION_ORDER.map((m) => `<div class="row">${mchip(m)}<span class="grow"></span><b>${fmtPct(odds.mutation[m])}</b></div>`).join('')}</div>`,
+      visit: () => `
+        <h2>${icon('visit')} Visit Gardens ${SOON('Phase 3')}</h2>
+        <p class="lead">Visit friends and top players, see who is online and leave Garden Likes. Visitors can look around but can never collect or steal coins.</p>`,
+      leaderboard: () => `
+        <h2>${icon('trophy')} Leaderboard ${SOON('Phase 3')}</h2>
+        <div class="list">${['Best Garden (income rate)', 'Most Rolls', 'Rarest Collection', 'Pet Collector', 'Richest Player'].map((t, i) => `<div class="row"><b>${i + 1}</b><span class="grow">${t}</span></div>`).join('')}</div>
+        <p class="note">Rankings are unavailable in this guest playtest.</p>`,
+      shop: () => `
+        <h2>${icon('shop')} Shop ${SOON('a later phase')}</h2>
+        <div class="list">
+          <div class="row">${icon('roll')}<span class="grow"><b>${PRODUCTS.fastRoll.name}</b><br><small>Permanent ${ROLL.fastRollCooldownMs / 1000}-second roll cooldown · one-time</small></span><b>${PRODUCTS.fastRoll.price}</b></div>
+          <div class="row">${icon('sparkle')}<span class="grow"><b>${PRODUCTS.vip.name}</b><br><small>${PRODUCTS.vip.periodDays} days · cosmetic rewards · VIP level up to ${PRODUCTS.vip.maxLevel}</small></span><b>${PRODUCTS.vip.price}</b></div>
+        </div>
+        <p class="note">No paid coins, no paid luck and no paid exclusive rarities. Purchases are disabled in this guest playtest.</p>`,
+    };
+    this.openSheet(P[name](),name==='index'?el=>this.bindAlbum(el):null,name);
+  }
+
+  // ------------------------------------------------------------ seed inventory
+  // Layout: fixed header (title + close) · compact filter dropdowns · 3-column grid that
+  // scrolls on its own · fixed detail/action bar. Nothing overlaps the fruit cards.
+  openSeeds() {
+    const g = this.game, v = this.seedView;
+    const all = [...g.state.seeds.values()].filter((s) => s.count > 0);
+    let list = all.filter((s) => (v.rarity === 'all' || s.rarity === v.rarity) && (v.mutation === 'all' || s.mutation === v.mutation));
+    const ro = (s) => RARITIES[s.rarity].order, mo = (s) => MUTATION_ORDER.indexOf(s.mutation);
+    const sorters = {
+      rarity: (a, b) => ro(b) - ro(a) || mo(b) - mo(a) || a.name.localeCompare(b.name),
+      name: (a, b) => a.name.localeCompare(b.name) || mo(a) - mo(b),
+      amount: (a, b) => b.count - a.count || ro(b) - ro(a),
+      newest: (a, b) => b.at - a.at,
+    };
+    list.sort(sorters[v.sort]);
+    const total = all.reduce((n, s) => n + s.count, 0);
+    const sel = v.sel && g.state.seeds.get(v.sel);
+    if (!sel || sel.count <= 0) v.sel = null;
+    const empty = g.state.plots.find((p) => p.unlocked && !p.fruit);
+    const s = v.sel && g.state.seeds.get(v.sel);
+    if (s) v.qty = Math.max(1, Math.min(v.qty, s.count));
+    const opt = (val, label, cur) => `<option value="${val}"${cur === val ? ' selected' : ''}>${label}</option>`;
+    const dotR = v.rarity === 'all' ? 'transparent' : RARITIES[v.rarity].ui, dotM = v.mutation === 'all' ? 'transparent' : mutColor(v.mutation);
+    const html = `
+      <header class="inv-head">
+        <h2>${icon('seeds')} Seed Inventory <span class="soon">Local</span></h2>
+        <p class="inv-sub">${total.toLocaleString('en-US')} seeds · ${all.length} stacks · max ${SEED_INVENTORY.maxStack} per fruit + mutation</p>
+      </header>
+      <div class="inv-filters">
+        <label class="dd" style="--dot:${dotR}"><i></i><select id="fRarity" aria-label="Rarity filter">${opt('all', 'All rarities', v.rarity)}${RARITY_ORDER.map((r) => opt(r, RARITIES[r].label, v.rarity)).join('')}</select></label>
+        <label class="dd" style="--dot:${dotM}"><i></i><select id="fMut" aria-label="Mutation filter">${opt('all', 'All mutations', v.mutation)}${MUTATION_ORDER.map((m) => opt(m, cap(m), v.mutation)).join('')}</select></label>
+        <label class="dd sort"><select id="fSort" aria-label="Sort">${[['rarity', 'Rarity'], ['name', 'Name'], ['amount', 'Amount'], ['newest', 'Newest']].map(([k, l]) => opt(k, '↕ ' + l, v.sort)).join('')}</select></label>
+      </div>
+      <div class="inv-grid" id="invGrid">${list.length ? `<div class="seeds three">${list.map((x) => this._seedCard(x, v.sel === x.key)).join('')}</div>`
+        : `<div class="empty-note">${all.length ? 'No seeds match these filters.' : 'No seeds yet. Tap ROLL for free seeds!'}</div>`}</div>
+      <div class="inv-detail">${s ? `
+        <div class="inv-sel">
+          ${fruitImg(s.fruit, s.mutation, 'big')}
+          <div class="grow"><b>${esc(s.name)} ${s.locked ? `<span class="lockchip">${icon('lock')} Locked</span>` : ''}</b>
+            <div class="chips">${rchip(s.rarity)}${mchip(s.mutation)}</div>
+            <small>Sell: ${sellText(s.rarity)} · whole batches only</small></div>
+          <div class="qtysel"><button id="qMinus" aria-label="Less">−</button><b id="qVal">${v.qty}</b><button id="qPlus" aria-label="More">+</button></div>
+        </div>
+        ${CINEMATIC.has(s.rarity) ? `<button id="sAnimation" style="--rimFx:${RARITIES[s.rarity].ui}"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2L18 10L4 18Z"/></svg>Animation</button>` : ''}
+        <div class="btnrow">
+          <button class="pbtn" id="sPlant" ${empty && !s.locked ? '' : 'disabled'}>${icon('plus')} ${s.locked ? 'Locked' : empty ? `Plant · plot ${empty.plot}` : 'No empty plot'}</button>
+          <button class="pbtn alt" id="sLock">${icon('lock')} ${s.locked ? 'Unlock' : 'Lock'}</button>
+          <button class="pbtn gold" id="sSell" ${s.locked?"disabled":""}>${icon('coin')} Sell ×${v.qty}</button>
+        </div>` : `<p class="inv-hint">Tap a seed to plant, lock or sell it. Locked seeds are protected from selling and planting.</p>`}</div>`;
+    this.openSheet(html, (el) => {
+      const set = (k) => (e) => { v[k] = e.target.value; sfx.click(); this.openSeeds(); };
+      el.querySelector('#fRarity').onchange = set('rarity');
+      el.querySelector('#fMut').onchange = set('mutation');
+      el.querySelector('#fSort').onchange = set('sort');
+      el.querySelectorAll('.seed').forEach((b) => { b.onclick = () => { v.sel = v.sel === b.dataset.k ? null : b.dataset.k; v.qty = 1; this.openSeeds(); }; });
+      if (s) {
+        const animation=el.querySelector('#sAnimation');
+        if(animation)animation.onclick=()=>this.roll.replay(s.key);
+        el.querySelector('#qMinus').onclick = () => { v.qty = Math.max(1, v.qty - 1); el.querySelector('#qVal').textContent = v.qty; this._qtyLabel(el); };
+        el.querySelector('#qPlus').onclick = () => { v.qty = Math.min(s.count, v.qty + 1); el.querySelector('#qVal').textContent = v.qty; this._qtyLabel(el); };
+        el.querySelector('#sSell').onclick=async()=>{
+          const {batch,coins}=SEED_SELL[s.rarity];
+          if(s.locked||v.qty>s.count||v.qty<1)return;
+          if(v.qty%batch)return this.toast('Select a multiple of '+batch+' seeds');
+          const d=await g.act('sell',{qty:v.qty,key:s.key});if(!d)return;const gain=d.gain;
+          v.qty=1;v.sel=null;sfx.ui('sell');this.openSeeds();this.toast('Sold for '+gain+(gain===1?' coin':' coins'));
+        };
+        el.querySelector('#sLock').onclick = async () => { if(!await g.act('lock',{key:s.key,value:!s.locked}))return; sfx.ui(s.locked?'unlock':'lock');this.openSeeds(); };
+        el.querySelector('#sPlant').onclick = async () => { if (empty && await g.plantSeed(empty.plot, s.key)) this.closeSheet(); };
+      }
+    }, 'seeds');
+  }
+  _seedCard(x, selected, extra = '') {
+    return `<button class="seed${selected ? ' sel' : ''}${x.locked ? ' locked' : ''}" data-k="${x.key}" style="--rc:${RARITIES[x.rarity].ui};--mc:${mutColor(x.mutation)}" ${x.locked && extra ? 'disabled' : ''}>
+      ${x.locked ? `<span class="lk" title="Locked">${icon('lock')}</span>` : ''}<span class="qty">×${x.count}</span>
+      ${fruitImg(x.fruit, x.mutation)}<b>${esc(x.name)}</b><small>${cap(x.mutation)}${extra}</small>
+    </button>`;
+  }
+  _qtyLabel(el) { const b = el.querySelector('.pbtn.gold'); if (b) b.innerHTML = `${icon('coin')} Sell ×${this.seedView.qty}`; }
+  refreshSeeds(seed) {
+    if (this.sheetKey !== 'seeds') return;
+    const v=this.seedView;
+    // Existing stacks keep their DOM, scroll position and selection when order is stable.
+    if(seed && seed.count>1 && v.sel!==seed.key && ['name','rarity'].includes(v.sort)){
+      const qty=$('invGrid')?.querySelector('[data-k="'+seed.key+'"] .qty');
+      if(qty)qty.textContent='×'+seed.count;
+      const all=[...this.game.state.seeds.values()].filter(s=>s.count>0);
+      const total=all.reduce((n,s)=>n+s.count,0);
+      $('sheetBody').querySelector('.inv-sub').textContent=total.toLocaleString('en-US')+' seeds · '+all.length+' stacks · max '+SEED_INVENTORY.maxStack+' per fruit + mutation';
+      return;
+    }
+    const y = $('invGrid')?.scrollTop || 0;
+    this.openSeeds();
+    const gEl = $('invGrid'); if (gEl) gEl.scrollTop = y;
+  }
+
+  // ------------------------------------------------------------ settings
+  openSettings() {
+    const g = this.game;
+    const fsOk = fullscreen.supported;
+    this.openSheet(`
+      <h2>${icon('settings')} Settings</h2>
+      <h4>Audio</h4>
+      <div class="list">
+        ${tog('musTog', 'Music', 'Original FRUIT MY garden theme', audio.music)}
+        ${tog('sfxTog', 'Sound Effects', 'Buttons, coins, planting and rare-find sounds', audio.sfx)}
+      </div>
+      <h4>Display</h4>
+      <div class="list">
+        ${tog('fsTog', 'Fullscreen', fsOk ? 'Hide the browser bars for a full game view' : 'Not supported by this browser · add the page to your Home Screen instead', fullscreen.active)}
+      </div>
+      <div class="btnrow">
+        <button class="pbtn alt" id="rollSet">${icon('roll')} Roll settings</button>
+      </div>
+
+
+
+      <p class="note">Audio choices are saved on this device. Tap a plot, your farmer or your pet for details.</p>`, (el) => {
+      el.querySelector('#musTog').onclick = (e) => { audio.setMusic(!audio.music); e.currentTarget.setAttribute('aria-checked', audio.music); };
+      el.querySelector('#sfxTog').onclick = (e) => { audio.setSfx(!audio.sfx); e.currentTarget.setAttribute('aria-checked', audio.sfx); if(audio.sfx)sfx.ui('on'); };
+      el.querySelector('#fsTog').onclick = async (e) => {
+        const b = e.currentTarget;
+        const r = await fullscreen.toggle();
+        if (!r.ok) this.toast(r.reason === 'unsupported' ? 'Fullscreen is not supported in this browser. Tip: add FRUIT MY to your Home Screen.' : 'Fullscreen was blocked by the browser. The game keeps running normally.', 3200);
+        setTimeout(() => b.setAttribute('aria-checked', fullscreen.active), 150);
+      };
+      el.querySelector('#rollSet').onclick = () => this.openRollSettings();
+
+    }, 'settings');
+  }
+  syncFullscreen() { const b = document.getElementById('fsTog'); if (b) b.setAttribute('aria-checked', fullscreen.active); }
+
+  openRollSettings() {
+    const r = this.roll;
+    this.openSheet(`
+      <h2>${icon('roll')} Roll settings</h2>
+      <div class="list">${ROLL_SETTINGS.map(([k, l, d]) => tog('rs-' + k, l, d, !!r.settings[k])).join('')}</div>
+      <p class="note">Rolling is always free · cooldown ${ROLL.cooldownMs / 1000}s (Fast Roll ${ROLL.fastRollCooldownMs / 1000}s). Auto Roll keeps going while the panel is minimized or closed, and stops if your seed storage is full. Legendary, Mythic and Secret reveals pause Auto Roll until you tap to dismiss them.</p>
+      <h4>Preview reveal animations <span class="soon">TEST</span></h4>
+      <p class="lead">Tap a rarity to preview its animation. No seed is added.</p>
+      <div class="pv">${RARITY_ORDER.map((k) => `<button data-r="${k}" style="--rc:${RARITIES[k].ui}">${RARITIES[k].label}</button>`).join('')}</div>`, (el) => {
+      ROLL_SETTINGS.forEach(([k]) => {
+        const b = el.querySelector('#rs-' + k);
+        b.onclick = () => { r.setSetting(k, !r.settings[k]); b.setAttribute('aria-checked', !!r.settings[k]); };
+      });
+      el.querySelectorAll('.pv button').forEach((b) => { b.onclick = () => { if(!CINEMATIC.has(b.dataset.r))this.closeSheet(); r.preview(b.dataset.r); }; });
+    }, 'roll');
+  }
+
+  openProfile() {
+    const g = this.game, p = g.state.player, c = g.state.character;
+    this.openSheet(`
+      <h2><span class="avatar" style="width:46px;height:46px"><img src="${$('avatarImg').src}" alt=""></span> ${esc(p.username)}</h2>
+      <div class="chips"><span class="chip">Guest · This browser</span><span class="chip">Level ${p.level}</span></div>
+      <div class="stats">
+        <div class="stat"><small>Coins</small><b>${icon('coin')}${fmtCoins(g.state.coins)}</b></div>
+        <div class="stat"><small>Plots</small><b>${g.state.plots.filter((x) => x.unlocked).length} / ${GARDEN.maxPlots}</b></div>
+        <div class="stat"><small>Rolls</small><b>${g.state.rolls}</b></div>
+      </div>
+      <p class="lead">${50-g.state.rolls%50} rolls to level ${p.level+1}</p>
+      <progress max="50" value="${g.state.rolls%50}" style="width:100%;accent-color:#47dfaa"></progress>
+      <h4>Farmer name</h4>
+      <input id="farmerName" aria-label="Farmer name" maxlength="16" style="box-sizing:border-box;width:100%;padding:12px;font:inherit;border-radius:12px;background:#102a42;color:white;border:1px solid #479798">
+      <div class="btnrow"><button class="pbtn" id="rename">Save name</button><button class="pbtn alt" id="emoteBtn">Emote</button></div>
+      <p class="note">Saved only in this browser. Clearing site data removes your progress. Mature fruit earns coins for up to 8 hours between collections. Tap Collect All when you return.</p>`, el=>{
+      el.querySelector('#farmerName').value=p.username;
+      el.querySelector('#rename').onclick=async()=>{if(await g.act('name',{name:el.querySelector('#farmerName').value})){this.closeSheet();sfx.ui('saved');this.toast('Name saved')}};
+      el.querySelector('#emoteBtn').onclick = () => { g.emote(); this.closeSheet(); };
+    }, 'profile');
+  }
+
+  // ------------------------------------------------------------ character + pet info (tap them in the garden)
+  openCharacter() {
+    const g = this.game, p = g.state.player, c = g.state.character;
+    this.openSheet(`
+      <h2><span class="avatar" style="width:46px;height:46px"><img src="${$('avatarImg').src}" alt=""></span> ${esc(p.username)}</h2>
+      <div class="chips"><span class="chip">${c.gender === 'male' ? 'Male' : 'Female'} farmer</span><span class="chip">Local</span></div>
+      <p class="lead">${g.flat?"Choose an emote to play with your pet. Wave calls your pet over.":"Tap a colour to customise your farmer."}</p>
+      <div class="swatches">${Object.entries(c.colors).map(([k, v]) => `<span title="${cap(k)}"><input type="color" data-part="${k}" value="${v}" aria-label="${cap(k)}">${cap(k)}</span>`).join('')}</div>
+      <div class="btnrow">${['wave', 'jump', 'spin', 'cheer'].map((e) => `<button class="pbtn alt" data-em="${e}">${cap(e)}</button>`).join('')}</div>`, (el) => {
+      el.querySelectorAll('[data-part]').forEach(b=>b.onchange=async()=>{
+        c.colors[b.dataset.part]=b.value;g.character.setColors(c.colors);
+        this.setAvatar(g.icons.portrait(g.character.root,'style'+Date.now()));this.openCharacter();
+      });
+      el.querySelectorAll('[data-em]').forEach((b) => { b.onclick = () => { this.closeSheet();setTimeout(()=>{g.character.emote(b.dataset.em);if(!g.flat&&b.dataset.em==='wave')g.pet?.come()},240); }; });
+    }, 'character');
+  }
+  openPet() {
+    const g = this.game, pet = g.state.pet; if (!pet) return;
+    const def = PETS.find((x) => x.id === pet.id), R = RARITIES[pet.rarity];
+    const ab = def?.ability, abText = !ab ? '' : ab.type === 'coin' ? `Coin +${ab.value}%` : ab.type === 'growth' ? `Growth time −${ab.value}%` : ab.type === 'mutationLuck' ? `Mutation Luck +${ab.value}%` : `Fruit Luck +${ab.value}%`;
+    this.openSheet(`
+      <h2>${icon('pets')} ${esc(pet.name)}</h2>
+      <div class="petFocus" data-tier-pet="${pet.rarity}">${petArt(pet)}</div>
+      <div class="chips">${rchip(pet.rarity)}<span class="chip">${def?.egg === 'celestial' ? 'Celestial Egg' : 'Nature Egg'}</span>${pet.shiny ? '<span class="chip shiny">SHINY</span>' : ''}<span class="chip">Equipped</span></div>
+      <div class="stats">
+        <div class="stat"><small>Ability</small><b>${abText}</b></div>
+        <div class="stat"><small>Hatch chance</small><b>${fmtPct(PET_RARITY_ODDS[pet.rarity])}</b></div>
+        <div class="stat"><small>Sell price</small><b>${icon('coin')}${fmtCoins(PET_SELL[pet.rarity])}</b></div>
+      </div>
+      <p class="lead">Ability active while equipped. Shiny changes appearance only.</p>
+      <div class="btnrow"><button class="pbtn" id="callPet">Call pet</button><button class="pbtn alt" id="myPets">My pets</button></div>`, el=>{
+        el.querySelector('#callPet').onclick=()=>{this.closeSheet();setTimeout(()=>{g.character.emote('wave');if(!g.flat)g.pet?.come()},240)};
+        el.querySelector('#myPets').onclick=()=>this.kennel();
+      }, 'pet');
+  }
+
+  // ------------------------------------------------------------ plot card
+  confirmRemoval(n,d) {
+    const g=this.game, name=esc(getFruitInfo(d.fruit).name);
+    const key=d.fruit+'|'+d.mutation;
+    this.plotCard=null;
+    this.openSheet(`<h2>Clear plot ${n}?</h2>
+      <p class="lead">${name} · ${cap(d.mutation)} will return to Seeds. Ready coins will be collected automatically. The plot stays unlocked.</p>
+      <p class="note">Growth starts over when you replant.</p>
+      <div class="btnrow"><button class="pbtn alt" id="keepPlant">Cancel</button><button class="pbtn" id="returnPlant">Remove plant</button></div>`,el=>{
+      el.scrollTop=0;
+      const keep=el.querySelector('#keepPlant'),remove=el.querySelector('#returnPlant');
+      keep.onclick=()=>this.openPlot(n);
+      remove.onclick=async()=>{
+        remove.disabled=keep.disabled=true;
+        try {
+          const result=await g.act('removePlant',{plot:n,key,plantedAt:d.plantedAt});
+          if(!result)return;
+          sfx.ui("uproot");
+          if(remove.isConnected && this.sheetOpen)this.openPlot(n);
+          this.toast('Seed returned'+(result.gain?' · +'+fmtCoins(result.gain)+' coins':''));
+        } finally {remove.disabled=keep.disabled=false}
+      };
+    },'remove-plant');
+  }
+  openPlot(n) {
+    this.plotCard = n;
+    this._plotHtml = null;
+    this.openSheet('<div id="plotCard"></div>', null, 'plot');
+    this.plotCard = n;
+    $('sheetBody').scrollTop=0;
+    this.refreshPlot(true);
+  }
+  refreshPlot(force) {
+    const n = this.plotCard; if (!n) return;
+    const g = this.game, d = g.state.plots[n - 1], st = g.statusOf(d);
+    const el = $('plotCard'); if (!el) return;
+    let html = '';
+    if (!d.unlocked) {
+      const price = GARDEN.unlockPrice[n];
+      const next = g.state.plots.find((p) => !p.unlocked)?.plot === n;
+      const afford = g.state.coins >= price;
+      html = `<h2>${icon('lock')} Plot ${n} <span class="soon">LOCKED</span></h2>
+        <p class="lead">${next ? 'This is the next plot you can unlock.' : `Unlock plot ${g.state.plots.find((p) => !p.unlocked).plot} first.`} Each new plot holds one more fruit.</p>
+        <div class="stats"><div class="stat"><small>Unlock price</small><b>${icon('coin')} ${fmtCoins(price)}</b></div><div class="stat"><small>Your coins</small><b class="${afford ? '' : 'short'}">${fmtCoins(g.state.coins)}</b></div></div>
+        <div class="btnrow"><button class="pbtn gold" id="unlockBtn" ${next && afford ? '' : 'disabled'}>${icon('lock')} ${!next ? 'Locked' : afford ? `Unlock for ${fmtCoins(price)}` : `Need ${fmtCoins(price - g.state.coins)} more`}</button></div>
+        <p class="note">Unlocks are permanent.</p>`;
+    } else if (st.state === 'empty') {
+      const seeds = [...g.state.seeds.values()].filter((s) => s.count > 0)
+        .sort((a, b) => RARITIES[b.rarity].order - RARITIES[a.rarity].order || MUTATION_ORDER.indexOf(b.mutation) - MUTATION_ORDER.indexOf(a.mutation));
+      html = `<h2>${icon('plus')} Plot ${n} · Plant a seed</h2>
+        <p class="lead">Choose a seed from your inventory. Growth starts right away; income starts when the fruit is mature.</p>
+        ${seeds.length ? `<div class="seeds three">${seeds.map((x) => this._seedCard(x, false, ` · ${fmtTime(growSeconds(x.rarity,g.state.pet?.ability))}`)).join('')}</div>` : `<div class="empty-note">No seeds yet. Tap ROLL to get free seeds.</div>`}`;
+    } else {
+      const info = getFruitInfo(d.fruit);
+      const mut = d.mutation || 'normal';
+      const head = `<h2>${fruitImg(d.fruit, mut, 'ico')} ${esc(info.name)}</h2><div class="chips">${rchip(info.rarity)}${mchip(mut)}<span class="chip">Plot ${n}</span></div><p class="lead">${esc(info.lore)}</p>`;
+      if (st.state === 'growing') {
+        const stage = st.progress < 0.3 ? 'Seed' : 'Growing';
+        html = `${head}<div class="stats">
+          <div class="stat"><small>${stage}</small><b>${Math.floor(st.progress * 100)}%</b></div>
+          <div class="stat"><small>Ready in</small><b>${fmtTime(st.remainingSec)}</b></div>
+          <div class="stat"><small>Income when mature</small><b>${fmtRate(st.rate)} / 10s</b></div></div>
+          <p class="note">Income starts only after the fruit is mature.</p>
+          <div class="btnrow"><button class="pbtn alt" id="removePlant">Remove plant</button></div>`;
+      } else {
+        html = `${head}<div class="stats">
+          <div class="stat"><small>Income</small><b>${fmtRate(st.rate)} / 10s</b></div>
+          <div class="stat"><small>Ready to collect</small><b>${icon('coin')}${fmtCoins(st.pending)}</b></div>
+          <div class="stat"><small>Base × mutation</small><b>${GROWTH[info.rarity].coinsPer10s} × ${MUTATIONS[mut].income}</b></div></div>
+          <div class="btnrow">
+            <button class="pbtn gold" id="collectOne" ${st.pending > 0 ? '' : 'disabled'}>${icon('coin')} Collect</button>
+            <button class="pbtn alt" id="removePlant">Remove plant</button>
+          </div>
+          <p class="note">Collecting never removes the fruit. Pending income is capped at 8 hours.</p>`;
+      }
+    }
+    if (!force && html === this._plotHtml) return;
+    this._plotHtml = html;
+    el.innerHTML = html;
+    el.querySelector('#removePlant')?.addEventListener('click',()=>this.confirmRemoval(n,d));
+    el.querySelector('#collectOne')?.addEventListener('click', () => g.collectPlot(n));
+    el.querySelector('#unlockBtn')?.addEventListener('click', async () => { if (await g.unlockPlot(n)) this.refreshPlot(true); });
+    el.querySelectorAll('.seed').forEach((b) => { b.onclick = async () => { if(await g.plantSeed(n, b.dataset.k)) this.closeSheet(); }; });
+  }
+}
+
+function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }

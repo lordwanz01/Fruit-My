@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 240">
+<defs>
+<radialGradient id="dust"><stop stop-color="white"/><stop offset=".14" stop-color="#ffe6ff"/><stop offset=".25" stop-color="#d089ff" stop-opacity=".7"/><stop offset="1" stop-color="#9525ff" stop-opacity="0"/></radialGradient>
+<g id="spark"><circle r="9" fill="url(#dust)"/><path d="M0 -6Q.5 -.4 4 0Q.4 .4 0 6Q-.5 .4 -4 0Q-.5 -.4 0 -6" fill="#fff4fc"/></g>
+<g id="plume"><use href="#spark" x="80" y="130"/><use href="#spark" x="123" y="74" transform="translate(62 37) scale(.5)"/><path d="M83 92h.1M114 121h.1M107 165h.1M51 145h.1M142 44h.1M89 65h.1M113 176h.1M58 123h.1M135 146h.1M108 109h.1M82 157h.1" stroke="#ffdcff" stroke-width="1.8" stroke-linecap="round"/></g>
+</defs><use href="#plume"/><use href="#plume" transform="translate(402 -17) scale(-1 1)"/><use href="#spark" x="273" y="165"/></svg>

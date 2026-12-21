@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0c2a36">
+<title>FRUIT MY — Kebun Rimba</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Ccircle cx=%2232%22 cy=%2236%22 r=%2222%22 fill=%22%23ffb02e%22/%3E%3Cpath d=%22M33 15c4-8 14-10 20-7-3 7-12 11-20 7z%22 fill=%22%2333d17a%22/%3E%3Cellipse cx=%2232%22 cy=%2236%22 rx=%2230%22 ry=%228%22 fill=%22none%22 stroke=%22%235ff0e0%22 stroke-width=%223%22 transform=%22rotate(-16 32 36)%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./v1/style.css">
+</head>
+<body data-roll="closed">
+<!-- FRUIT MY emblem (original): a ripe tropical fruit orb with a circuit-leaf, wrapped in a seed-orbit ring -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="fmOrb" cx="36%" cy="30%" r="80%">
+      <stop offset="0" stop-color="#fff6b0"/><stop offset=".28" stop-color="#ffd23f"/><stop offset=".62" stop-color="#ff9a2e"/><stop offset="1" stop-color="#e0483a"/>
+    </radialGradient>
+    <radialGradient id="fmBlush" cx="22%" cy="82%" r="60%"><stop offset="0" stop-color="#7fe36a" stop-opacity=".95"/><stop offset="1" stop-color="#7fe36a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="fmLeaf" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0f9f6a"/><stop offset=".6" stop-color="#3fe08a"/><stop offset="1" stop-color="#b6ff8a"/></linearGradient>
+    <linearGradient id="fmRing" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5ff0e0" stop-opacity=".2"/><stop offset=".5" stop-color="#bffcf4"/><stop offset="1" stop-color="#5ff0e0" stop-opacity=".2"/></linearGradient>
+    <filter id="fmGlow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <clipPath id="fmClip"><circle cx="120" cy="134" r="76"/></clipPath>
+    <symbol id="fm-emblem" viewBox="0 0 240 240">
+      <!-- ring, back half -->
+      <g transform="rotate(-16 120 134)"><path d="M12 134 A108 30 0 0 1 228 134" fill="none" stroke="#5ff0e0" stroke-opacity=".45" stroke-width="5"/></g>
+      <!-- fruit orb -->
+      <circle cx="120" cy="138" r="78" fill="#7a2a1a" opacity=".35"/>
+      <circle cx="120" cy="134" r="76" fill="url(#fmOrb)"/>
+      <circle cx="120" cy="134" r="76" fill="url(#fmBlush)"/>
+      <g clip-path="url(#fmClip)" fill="none" stroke="#fff8d0" stroke-opacity=".55" stroke-width="2.2" stroke-linecap="round">
+        <path d="M70 176 L96 150 L132 150 L152 130"/><path d="M118 196 L118 172 L146 172"/><path d="M168 104 L150 104 L138 92"/>
+        <circle cx="152" cy="130" r="3.6" fill="#fff8d0"/><circle cx="146" cy="172" r="3.6" fill="#fff8d0"/><circle cx="138" cy="92" r="3.6" fill="#fff8d0"/>
+      </g>
+      <ellipse cx="92" cy="98" rx="26" ry="16" transform="rotate(-30 92 98)" fill="#fff" opacity=".55"/>
+      <ellipse cx="78" cy="122" rx="6" ry="9" transform="rotate(-20 78 122)" fill="#fff" opacity=".35"/>
+      <!-- stem + leaf -->
+      <path d="M121 62 C121 50 124 42 130 34" stroke="#6b3b1d" stroke-width="7" stroke-linecap="round" fill="none"/>
+      <g>
+        <animateTransform attributeName="transform" type="rotate" values="-5 126 50;6 126 50;-5 126 50" dur="3.2s" repeatCount="indefinite"/>
+        <path d="M126 50 C140 20 178 12 200 22 C188 48 158 62 126 50 Z" fill="url(#fmLeaf)"/>
+        <path d="M128 49 C150 40 170 30 196 24" stroke="#e8ffd0" stroke-opacity=".8" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        <circle cx="160" cy="36" r="3" fill="#e8ffd0"/>
+      </g>
+      <!-- ring, front half with travelling lights + orbiting seeds -->
+      <g transform="rotate(-16 120 134)">
+        <path id="fmOrbit" d="M12 134 A108 30 0 1 0 228 134 A108 30 0 1 0 12 134" fill="none" stroke="none"/>
+        <path d="M228 134 A108 30 0 0 1 12 134" fill="none" stroke="url(#fmRing)" stroke-width="6" stroke-linecap="round" filter="url(#fmGlow)"/>
+        <path d="M228 134 A108 30 0 0 1 12 134" fill="none" stroke="#fff" stroke-width="2.2" stroke-dasharray="6 26" stroke-linecap="round">
+          <animate attributeName="stroke-dashoffset" from="0" to="-64" dur="1.6s" repeatCount="indefinite"/>
+        </path>
+        <circle r="7" fill="#ffe27a" filter="url(#fmGlow)"><animateMotion dur="4.8s" repeatCount="indefinite"><mpath href="#fmOrbit"/></animateMotion></circle>
+        <circle r="5" fill="#5ff0e0" filter="url(#fmGlow)"><animateMotion dur="4.8s" begin="-2.4s" repeatCount="indefinite"><mpath href="#fmOrbit"/></animateMotion></circle>
+      </g>
+    </symbol>
+  </defs>
+</svg>
+<main id="garden" aria-label="Your garden"></main>
+<div class="vignette"></div>
+<div id="labels" class="labels"></div>
+
+<div class="hud" id="hud">
+  <!-- TOP BAR: profile · coins + garden income · settings -->
+  <header class="top">
+    <button class="profile" id="btnProfile" aria-label="Profile">
+      <span class="avatar"><img id="avatarImg" alt=""><i class="lvl">1</i></span>
+      <span class="pinfo"><b id="pName">Player</b><small id="pTag">Connecting…</small></span>
+    </button>
+    <div class="topright">
+      <div class="pill coins" id="coins" aria-label="Coins">
+        <i class="ic" data-ic="coin"></i><b id="coinVal">0</b>
+      </div>
+      <div class="pill income" id="income" aria-label="Garden income">
+        <i class="ic" data-ic="income"></i><b id="coinRate">0</b><small>/10s</small>
+      </div>
+      <button class="medal sm" id="btnSettings" aria-label="Settings"><i class="ic" data-ic="settings"></i></button>
+    </div>
+  </header>
+  <div class="testflag" id="testflag"><b>FRUIT MY</b> Guest playtest</div>
+
+  <!-- SIDE BUTTONS -->
+
+  <!-- BOTTOM: chat · mini roll bar · Collect All / Roll / Auto Roll -->
+  <footer class="bottom">
+    <div class="row2">
+      <div class="chat" id="chat">
+        <button class="chatbar" id="chatToggle" aria-expanded="false" aria-label="Global Chat">
+          <i class="ic" data-ic="chat"></i>
+          <span class="last" id="chatLast"></span>
+          <span class="chev"></span>
+        </button>
+        <div class="chatbody">
+          <div class="msgs" id="chatMsgs"></div>
+          <form class="chatin" id="chatForm">
+            <input id="chatInput" maxlength="120" placeholder="Chat unavailable in Guest mode" disabled>
+            <button type="submit" class="send" disabled aria-label="Send"><svg class="ico"><use href="#i-send"/></svg></button>
+          </form>
+        </div>
+      </div>
+
+      <div class="rollmini" id="rollMini" data-state="closed">
+        <button class="rm-info" id="rmInfo" aria-label="Open roll panel">
+          <span class="rm-thumb"><img id="rmImg" alt=""></span>
+          <span class="rm-text"><b id="rmName">No seed yet</b><small id="rmSub"></small></span>
+        </button>
+        <span class="rm-auto" id="rmAuto">AUTO OFF</span>
+        <button class="rm-btn rm-roll" id="rmRoll" aria-label="Roll"><i class="ic" data-ic="roll"></i></button>
+        <button class="rm-btn" id="rmExpand" aria-label="Expand roll panel"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+        <button class="rm-btn x" id="rmClose" aria-label="Close roll bar"><svg class="ico"><use href="#i-close"/></svg></button>
+        <i class="rm-bar"><i id="rmBar"></i></i>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="act collect" id="btnCollect">
+        <i class="ic" data-ic="collect"></i>
+        <span class="t"><b>Collect All</b><small id="collectSub">+0</small></span>
+      </button>
+      <button class="rollbtn" id="btnRoll" aria-label="Open Seed Roll">
+        <svg class="cd" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/><circle class="v" id="rollRing" cx="50" cy="50" r="46"/></svg>
+        <span class="core"><i class="ic" data-ic="roll"></i><b>ROLL</b><small id="rollSub">FREE</small></span>
+      </button>
+      <button class="act auto" id="btnAuto" aria-pressed="false">
+        <i class="ic" data-ic="auto"></i>
+        <span class="t"><b>Auto Roll</b><small id="autoSub">OFF</small></span>
+      </button>
+    </div>
+  <div class="dock">  <nav class="side left" aria-label="Inventory">
+    <button class="medal" data-panel="seeds"  style="--m1:#57e39a;--m2:#0f7a55"><i class="ic" data-ic="seeds"></i><span>Seeds</span></button>
+    <button class="medal" data-panel="pets"   style="--m1:#ff9cc6;--m2:#b0306f"><i class="ic" data-ic="pets"></i><span>Pets</span></button>
+    <button class="medal" data-panel="index"  style="--m1:#ffc36e;--m2:#b5600f"><i class="ic" data-ic="index"></i><span>Index</span></button>
+  </nav>
+  <nav class="side right" aria-label="Social">
+    <button class="medal" data-panel="visit"       style="--m1:#6fe7ec;--m2:#0b7d95"><i class="ic" data-ic="visit"></i><span>Visit</span></button>
+    <button class="medal" data-panel="leaderboard" style="--m1:#ffdc6e;--m2:#b07a00"><i class="ic" data-ic="trophy"></i><span>Ranks</span></button>
+    <button class="medal" data-panel="shop"        style="--m1:#b79bff;--m2:#5b2fcf"><i class="ic" data-ic="shop"></i><span>Shop</span></button>
+
+  </nav></div></footer>
+</div>
+
+<!-- SEED ROLL PANEL (floating, the garden stays visible) -->
+<section class="rollpanel" id="rollPanel" data-state="closed" aria-label="Seed Roll" aria-hidden="true">
+  <div class="rp-card">
+    <header class="rp-head">
+      <i class="ic" data-ic="roll"></i>
+      <b>Seed Roll</b><span class="tchip">Guest</span>
+      <span class="sp"></span>
+      <button class="hbtn" id="rpSettings" aria-label="Roll settings"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+      <button class="hbtn" id="rpMin" aria-label="Minimize"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button class="hbtn" id="rpClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </header>
+    <div class="rp-stage" id="rpStage">
+      <div class="rp-frame"></div>
+      <div class="rp-banner" id="rpBanner"></div>
+      <div class="rp-hint" id="rpHint">Tap to skip</div>
+      <div class="rp-empty on" id="rpEmpty">Tap <b>ROLL</b> for a free seed</div>
+    </div>
+    <div class="rp-info">
+      <div class="rp-title"><h3 id="rpName">Ready to roll</h3><div class="chips" id="rpChips"></div></div>
+      <div class="rp-stats">
+        <div class="big"><small>Chance</small><b id="rpChance">—</b></div>
+        <div><small>Rarity</small><b id="rpRarityPct">—</b></div>
+        <div><small>Mutation</small><b id="rpMutPct">—</b></div>
+      </div>
+      <p class="rp-added" id="rpAdded"></p>
+    </div>
+    <div class="rp-cd"><i class="track"><i id="rpCdBar"></i></i><span id="rpCdText">Ready to roll</span></div>
+    <div class="rp-actions">
+      <button class="rp-roll" id="rpRoll"><i class="ic" data-ic="roll"></i><span><b>ROLL</b><small id="rpRollSub">Free</small></span></button>
+      <button class="rp-auto" id="rpAuto" aria-pressed="false"><i class="ic" data-ic="auto"></i><span><b>Auto</b><small id="rpAutoSub">OFF</small></span></button>
+    </div>
+  </div>
+</section>
+
+<!-- SHEETS / PANELS -->
+<div class="scrim" id="scrim"></div>
+<section class="sheet" id="sheet" aria-hidden="true">
+  <div class="grab"></div>
+  <button class="hbtn close" id="sheetClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="sheet-body" id="sheetBody"></div>
+</section>
+
+<div class="banner" id="banner"></div>
+<div id="fx" class="fx"></div>
+<div class="toast" id="toast"></div>
+
+<div class="loading" id="loading">
+  <div class="ld-rays"></div>
+  <div class="ld-motes"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="brand">
+    <svg class="emblem" viewBox="0 0 240 240" role="img" aria-label="FRUIT MY"><use href="#fm-emblem"/></svg>
+    <div class="logo" aria-hidden="true"><span class="w1"><i>F</i><i>R</i><i>U</i><i>I</i><i>T</i></span><span class="w2"><i>M</i><i>Y</i></span></div>
+    <div class="tagline">Guest playtest</div>
+  </div>
+  <div class="vine"><i id="loadBar"><b></b></i></div>
+  <p id="loadText">Growing your garden…</p>
+  <p class="ld-tip" id="loadTip">Every seed you roll is free.</p>
+</div>
+<script>
+  // rotating loading tips (stops when the garden is ready)
+  (function () {
+    var tips = ['Every seed you roll is free.', 'Collecting coins never removes your fruit.', 'Rarer fruits earn more coins every 10 seconds.', 'Mutations multiply a fruit\u2019s income.', 'Tap your farmer or pet to say hello.'];
+    var i = 0, el = document.getElementById('loadTip');
+    var t = setInterval(function () {
+      if (document.getElementById('loading').classList.contains('done')) return clearInterval(t);
+      i = (i + 1) % tips.length; el.classList.remove('in'); void el.offsetWidth; el.textContent = tips[i]; el.classList.add('in');
+    }, 2600);
+  })();
+</script>
+
+<noscript>FRUIT MY needs JavaScript and a modern browser.</noscript>
+<script type="module" src="./v1/src/main.js"></script>
+</body>
+</html>

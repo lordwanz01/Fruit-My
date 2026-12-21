@@ -1,0 +1,73 @@
+import {PETS,EGGS,PET_RARITY_ODDS,SHINY} from '../config/gameConfig.js';
+import {fmtPct} from './format.js';
+import {sfx} from '../audio/sfx.js';
+const base='./v1/assets/pets/';
+const amount=n=>n.toLocaleString('en-US');
+const ability=({type,value})=>({growth:'Growth time −',coin:'Coins +',mutationLuck:'Mutation luck +',fruitLuck:'Fruit luck +'})[type]+value+'%';
+export const petArt=p=>`<span class="petArt" data-tier-pet="${p.rarity}" data-shiny="${!!p.shiny}"><i aria-hidden="true"></i><img alt="" src="${base+p.id}.webp"></span>`;
+const scope={coin:'Mature fruit income. Fractional coins carry over.',growth:'Speeds up remaining growth while equipped.',mutationLuck:'Boosts Diamond, Toxic, Galaxy and Void on seed rolls.',fruitLuck:'Boosts Epic through Secret on seed rolls.'};
+const eggImg=k=>`<img alt="" src="${base+k}.webp">`;
+function card(p,i){
+ return `<button class="petTile" data-pet="${p.id}" data-tier-pet="${p.rarity}">
+ <small>${p.rarity}</small><b>${p.name}</b>${petArt(p)}<em>${fmtPct(PET_RARITY_ODDS[p.rarity])}</em>
+ ${i?' <span class="found">✓</span>':''}</button>`;
+}
+export function nursery(h,tab='nature',scroll=0){
+ const g=h.game,st=g.state,own=tab==='mine',egg=EGGS[tab];
+ const pets=own?st.pals:PETS.filter(p=>p.egg===tab);
+ const found=new Set(st.pals.map(p=>p.id));
+ const tabs=Object.keys(EGGS).map(k=>`<button data-egg="${k}" aria-pressed="${tab===k}">${eggImg(k)}${EGGS[k].name}</button>`).join('');
+ const owned=own?st.pals.map((p,i)=>`<button class="petOwned" data-index="${i}" data-tier-pet="${p.rarity}">${petArt(p)}<span>${p.name}<small>${p.shiny?'✦ Shiny · ':''}${p.rarity}</small></span><strong>${i===st.equipped?'Equipped':'View'}</strong></button>`).join(''):'';
+ h.openSheet(`<h2>Pet Nursery</h2><p class="lead">${amount(st.coins)} coins · ${found.size} / 14 discovered</p>
+ ${st.pet?`<div class="activePet">✦ ${st.pet.name} · ${ability(st.pet.ability)}</div>`:''}
+ <div class="nestTabs">${tabs}<button data-egg="mine" aria-pressed="${own}">My pets (${st.pals.length})</button></div>
+ ${own?owned||'<p class="lead">Hatch your first companion from either egg. Your first pet equips automatically.</p>':`
+ <div class="nestInfo"><span>Tap a pet to preview</span><span>✦ Shiny ${SHINY.shiny}%</span></div>
+ <div class="petGrid">${pets.map(p=>card(p,found.has(p.id))).join('')}</div>
+ <div class="hatchBar"><button class="pbtn" data-hatch>Hatch ${egg.name} · ${amount(egg.price)} coins</button></div>`}
+ `,el=>{
+ el.scrollTop=scroll;
+ el.querySelectorAll('[data-egg]').forEach(b=>b.onclick=()=>nursery(h,b.dataset.egg));
+ el.querySelectorAll('[data-pet]').forEach(b=>b.onclick=()=>detail(h,PETS.find(p=>p.id===b.dataset.pet),tab,el.scrollTop));
+ el.querySelectorAll('[data-index]').forEach(b=>b.onclick=()=>detail(h,st.pals[+b.dataset.index],tab,el.scrollTop,+b.dataset.index));
+ const hatch=el.querySelector('[data-hatch]');
+ if(hatch)hatch.onclick=async()=>{
+  if(h.hatching)return;
+  if(g.state.coins<egg.price)return sfx.error(),h.toast('Need '+amount(egg.price-g.state.coins)+' more coins');
+  h.hatching=true;hatch.disabled=true;
+  try{
+   const result=await g.act('hatch',{egg:tab});
+   if(!result)return;
+   sfx.hatch(result.state.pals.at(-1)?.shiny,matchMedia('(prefers-reduced-motion: reduce)').matches);
+   if(!h.sheetOpen||!hatch.isConnected)return h.toast('Hatched '+result.hatched+'!');
+   const index=result.state.pals.length-1;
+   detail(h,result.state.pals[index],tab,el.scrollTop,index,true);
+  }finally{h.hatching=false;hatch.disabled=false}
+ };
+ },'pets');
+}
+function detail(h,p,tab,scroll,index=-1,born=false){
+ const g=h.game,preview=index<0,active=!preview&&g.state.equipped===index;
+ h.openSheet(`<h2>${born?'New companion':p.name}</h2>
+ <div class="petFocus ${born?'newborn':''}" data-tier-pet="${p.rarity}">
+ <small>${p.rarity} · ${fmtPct(PET_RARITY_ODDS[p.rarity])}</small>
+ ${petArt(p)}${born?eggImg(p.egg):''}
+ <b>${born?p.name:EGGS[p.egg].name}${p.shiny?' · ✦ Shiny':''}</b></div>
+ <p class="lead">${active?'Active':'When equipped'} · ${ability(p.ability)}<br>${scope[p.ability.type]}<br>Shiny · ${SHINY.shiny}% per hatch, same as Secret. White aura only.</p>
+ <div class="btnrow"><button class="pbtn alt" data-back>Back</button>
+ ${preview?'<button class="pbtn" aria-pressed="false" data-glow>Try Shiny</button>':`<button class="pbtn" data-equip>${active?'Call pet':'Equip'}</button>`}</div>`,el=>{
+ el.scrollTop=0;
+ el.querySelector('[data-back]').onclick=()=>nursery(h,tab,scroll);
+ if(preview){
+  const b=el.querySelector('[data-glow]'),art=el.querySelector('.petArt');
+  b.onclick=()=>{const on=art.dataset.shiny!=='true';art.dataset.shiny=String(on);b.setAttribute('aria-pressed',String(on));b.textContent=on?'Show original':'Try Shiny'};
+ }else{
+  const b=el.querySelector('[data-equip]');
+  b.onclick=async()=>{
+   if(active){sfx.ui('pet');h.closeSheet();g.character.emote('wave');if(!g.flat)g.pet?.come();return}
+   b.disabled=true;
+   try{if(await g.act('equip',{index})){sfx.ui('equip');if(b.isConnected)h.closeSheet();h.toast(p.name+' equipped')}}finally{b.disabled=false}
+  };
+ }
+ },'pet-preview');
+}

@@ -1,0 +1,406 @@
+// FRUIT MY — official fruit list (48). Names and rarities are fixed by design.
+// `id` is a stable slug for code/DB integration; `name` is the display name.
+const CATALOG = [
+  // COMMON (10)
+  { id: 'pisang',          name: 'Pisang',          rarity: 'common',    lore: 'A sunny triple-hand of bananas, freckle-tipped and ready to peel.' },
+  { id: 'betik',           name: 'Betik',           rarity: 'common',    lore: 'Halved to show off its sunset flesh and glossy black seed pearls.' },
+  { id: 'tembikai',        name: 'Tembikai',        rarity: 'common',    lore: 'A plump striped melon with a curly tendril — summer in a sphere.' },
+  { id: 'nanas',           name: 'Nanas',           rarity: 'common',    lore: 'Golden diamond scales crowned with a spray of teal leaves.' },
+  { id: 'oren',            name: 'Oren',            rarity: 'common',    lore: 'Juicy dimpled citrus with a single glossy leaf.' },
+  { id: 'epal',            name: 'Epal',            rarity: 'common',    lore: 'Candy-red with a sunlit blush around its stem.' },
+  { id: 'anggur',          name: 'Anggur',          rarity: 'common',    lore: 'A dusky violet cluster under a broad vine leaf.' },
+  { id: 'mangga',          name: 'Mangga',          rarity: 'common',    lore: 'The classic curved mango, ripening green to flame.' },
+  { id: 'kelapa',          name: 'Kelapa',          rarity: 'common',    lore: 'Young green coconut, freshly opened — straw included.' },
+  { id: 'jambu-batu',      name: 'Jambu Batu',      rarity: 'common',    lore: 'Pebbly lime-green guava with a tiny crown at its base.' },
+  // UNCOMMON (12)
+  { id: 'rambutan',        name: 'Rambutan',        rarity: 'uncommon',  lore: 'Ruby shell wrapped in soft hair that fades to lime at the tips.' },
+  { id: 'langsat',         name: 'Langsat',         rarity: 'uncommon',  lore: 'A pale golden string of little ovals hanging from one stalk.' },
+  { id: 'manggis',         name: 'Manggis',         rarity: 'uncommon',  lore: 'The Queen: royal plum skin under a chunky jade calyx.' },
+  { id: 'nangka',          name: 'Nangka',          rarity: 'uncommon',  lore: 'A heavy jackfruit studded with hundreds of tiny pyramids.' },
+  { id: 'ciku',            name: 'Ciku',            rarity: 'uncommon',  lore: 'Suede-brown outside, honey-caramel inside.' },
+  { id: 'salak',           name: 'Salak',           rarity: 'uncommon',  lore: 'Snake-scaled teardrop in burnished mahogany.' },
+  { id: 'laici',           name: 'Laici',           rarity: 'uncommon',  lore: 'A crinkled pink shell beside its peeled, pearl-white twin.' },
+  { id: 'kedondong',       name: 'Kedondong',       rarity: 'uncommon',  lore: 'Twin glossy green ovals, crisp and tangy.' },
+  { id: 'mata-kucing',     name: 'Mata Kucing',     rarity: 'uncommon',  lore: 'One peeled berry stares back — the cat’s eye.' },
+  { id: 'limau-bali',      name: 'Limau Bali',      rarity: 'uncommon',  lore: 'A giant pear-shaped pomelo in soft chartreuse.' },
+  { id: 'dokong',          name: 'Dokong',          rarity: 'uncommon',  lore: 'A tight, bright-yellow bouquet of round berries.' },
+  { id: 'duku',            name: 'Duku',            rarity: 'uncommon',  lore: 'Fewer, fatter, velvet-tan globes on a stout stalk.' },
+  // RARE (10)
+  { id: 'pulasan',         name: 'Pulasan',         rarity: 'rare',      lore: 'Wine-dark shell bristling with stubby knobs; chrome growth collar.' },
+  { id: 'kuini',           name: 'Kuini',           rarity: 'rare',      lore: 'Perfumed olive mango freckled with pale lenticels.' },
+  { id: 'bacang',          name: 'Bacang',          rarity: 'rare',      lore: 'The broad-shouldered horse mango, forest green with a rust blush.' },
+  { id: 'binjai',          name: 'Binjai',          rarity: 'rare',      lore: 'Sliced open to reveal snow-white flesh around a golden stone.' },
+  { id: 'durian-belanda',  name: 'Durian Belanda',  rarity: 'rare',      lore: 'Heart-shaped soursop with soft curling spines.' },
+  { id: 'markisa',         name: 'Markisa',         rarity: 'rare',      lore: 'Wrinkled amethyst shell; its half spills golden seeded pulp.' },
+  { id: 'cermai',          name: 'Cermai',          rarity: 'rare',      lore: 'Ribbed jade lanterns clustered tight along a twig.' },
+  { id: 'kundang',         name: 'Kundang',         rarity: 'rare',      lore: 'Glossy apricot-orange plum-mangoes in a little trio.' },
+  { id: 'rambai',          name: 'Rambai',          rarity: 'rare',      lore: 'A long pendant chain of sandy-gold berries.' },
+  { id: 'sentul',          name: 'Sentul',          rarity: 'rare',      lore: 'Velvety amber globe with a star-shaped calyx.' },
+  // EPIC (6)
+  { id: 'tarap',           name: 'Tarap',           rarity: 'epic',      lore: 'Soft-spiked and luminous: every nub glows like a lime lantern.' },
+  { id: 'bambangan',       name: 'Bambangan',       rarity: 'epic',      lore: 'Bronze skin cracked with molten amber veins.' },
+  { id: 'dabai',           name: 'Dabai',           rarity: 'epic',      lore: 'Obsidian olives, each holding a violet spark within.' },
+  { id: 'tampoi',          name: 'Tampoi',          rarity: 'epic',      lore: 'Golden globes stitched with seams of warm light.' },
+  { id: 'marang',          name: 'Marang',          rarity: 'epic',      lore: 'A shaggy emerald giant with teal-glowing tendrils.' },
+  { id: 'cempedak',        name: 'Cempedak',        rarity: 'epic',      lore: 'Long honeycomb fruit whose seams shine like circuitry.' },
+  // LEGENDARY (4)
+  { id: 'durian',          name: 'Durian',          rarity: 'legendary', lore: 'The King of Fruits — gilded thorns and a jewelled crown.' },
+  { id: 'buah-tin',        name: 'Buah Tin',        rarity: 'legendary', lore: 'A royal fig and its rose-gold heart, under a golden leaf.' },
+  { id: 'buah-zaitun',     name: 'Buah Zaitun',     rarity: 'legendary', lore: 'An olive branch forged in gold — the fruit of peace.' },
+  { id: 'delima',          name: 'Delima',          rarity: 'legendary', lore: 'Split to reveal a treasury of ruby arils beneath a gold crown.' },
+  // MYTHIC (4)
+  { id: 'matoa',           name: 'Matoa',           rarity: 'mythic',    lore: 'A celestial cluster orbited by a crimson ring.' },
+  { id: 'nam-nam',         name: 'Nam Nam',         rarity: 'mythic',    lore: 'Three crescent pods etched with glowing runes — a moon emblem.' },
+  { id: 'keranji',         name: 'Keranji',         rarity: 'mythic',    lore: 'Black velvet pods; one cracks open around an ember core.' },
+  { id: 'buah-mentega',    name: 'Buah Mentega',    rarity: 'mythic',    lore: 'Crimson velvet laced with gold filigree, crowned and haloed.' },
+  // SECRET (2)
+  { id: 'belimbing-merah', name: 'Belimbing Merah', rarity: 'secret',    lore: 'A blood-red star with a floating slice of starlight.' },
+  { id: 'durian-sukang',   name: 'Durian Sukang',   rarity: 'secret',    lore: 'The obsidian king, split open to reveal glowing crimson flesh.' },
+].map((f, i) => ({ ...f, index: i + 1, mutation: 'normal' }));
+
+const byId = new Map(CATALOG.map((f) => [f.id, f]));
+const getFruitInfo = (id) => byId.get(id);
+
+// FRUIT MY V1 — approved gameplay values (single source of truth for the client).
+//
+// Keep this file free of UI and 3D code. In Phase 2 the SAME values will live in
+// Supabase tables / server functions, which become authoritative; the client will
+// only use this file for display (odds tables, prices, timers).
+//
+// Values below are copied 1:1 from the approved design brief. Do not change them
+// without updating the design document and the server configuration.
+
+const RARITY_ORDER = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'secret'];
+
+// ---------------------------------------------------------------- fruit RNG
+/** Fruit rarity odds in PERCENT (sum = 100). Rarity first, then a random fruit in it. */
+const FRUIT_RARITY_ODDS = {
+  common: 55.435, uncommon: 30, rare: 12, epic: 2.5, legendary: 0.05, mythic: 0.01, secret: 0.005,
+};
+
+/** Mutation odds in PERCENT (sum = 100) and income multiplier. Rolled independently. */
+const MUTATIONS = {
+  normal:  { odds: 70,  income: 1 },
+  gold:    { odds: 15,  income: 1.5 },
+  rainbow: { odds: 7,   income: 2 },
+  diamond: { odds: 4,   income: 3 },
+  toxic:   { odds: 2,   income: 4 },
+  galaxy:  { odds: 1.5, income: 5 },
+  void:    { odds: 0.5, income: 10 },
+};
+const MUTATION_ORDER = ['normal', 'gold', 'rainbow', 'diamond', 'toxic', 'galaxy', 'void'];
+
+// ---------------------------------------------------------------- rolling
+const ROLL = {
+  cost: 0,                 // rolling is always free
+  cooldownMs: 3000,        // free cooldown
+  fastRollCooldownMs: 2000,// with the Fast Roll purchase
+  autoRollOffline: false,  // auto roll only during active gameplay
+  serverAuthoritative: true,
+};
+
+// ---------------------------------------------------------------- growth & income
+/** growthSec: time to maturity. coinsPer10s: base income once mature. */
+const GROWTH = {
+  common:    { growthSec: 30,        coinsPer10s: 1 },
+  uncommon:  { growthSec: 60,        coinsPer10s: 3 },
+  rare:      { growthSec: 3 * 60,    coinsPer10s: 8 },
+  epic:      { growthSec: 15 * 60,   coinsPer10s: 20 },
+  legendary: { growthSec: 60 * 60,   coinsPer10s: 60 },
+  mythic:    { growthSec: 2 * 3600,  coinsPer10s: 150 },
+  secret:    { growthSec: 6 * 3600,  coinsPer10s: 300 },
+};
+const INCOME_TICK_SEC = 10;
+const OFFLINE_INCOME_CAP_SEC = 8 * 3600;
+
+// ---------------------------------------------------------------- garden
+const GARDEN = {
+  startingPlots: 4,
+  maxPlots: 9,
+  /** coin price to unlock plot N */
+  unlockPrice: { 5: 10_000, 6: 50_000, 7: 250_000, 8: 1_000_000, 9: 100_000_000 },
+};
+
+// ---------------------------------------------------------------- seed inventory
+const SEED_INVENTORY = {
+  maxStack: 999, // per fruit + mutation
+  autoSellOverflowOnly: true,
+};
+/** seeds per batch and coins per batch. Mutation never changes the price. */
+const SEED_SELL = {
+  common:    { batch: 10, coins: 1 },
+  uncommon:  { batch: 5,  coins: 1 },
+  rare:      { batch: 2,  coins: 1 },
+  epic:      { batch: 1,  coins: 1 },
+  legendary: { batch: 1,  coins: 5 },
+  mythic:    { batch: 1,  coins: 15 },
+  secret:    { batch: 1,  coins: 50 },
+};
+
+// ---------------------------------------------------------------- pets
+const EGGS = {
+  nature:    { name: 'Nature Egg',    price: 10 },
+  celestial: { name: 'Celestial Egg', price: 10 },
+};
+/** Pet rarity odds in PERCENT (same for both eggs, sum = 100). */
+const PET_RARITY_ODDS = {
+  common: 50, uncommon: 28, rare: 14, epic: 6, legendary: 1.5, mythic: 0.45, secret: 0.05,
+};
+/** ability.type: coin | growth | mutationLuck | fruitLuck ; value in percent */
+const PETS = [
+  { id: 'banana-monkey',        name: 'Banana Monkey',         egg: 'nature',    rarity: 'common',    ability: { type: 'coin',         value: 2 } },
+  { id: 'rambutan-hedgehog',    name: 'Rambutan Hedgehog',     egg: 'nature',    rarity: 'uncommon',  ability: { type: 'growth',       value: 10 } },
+  { id: 'pineapple-dino',       name: 'Pineapple Dino',        egg: 'nature',    rarity: 'rare',      ability: { type: 'coin',         value: 6 } },
+  { id: 'mangosteen-fox',       name: 'Mangosteen Fox',        egg: 'nature',    rarity: 'epic',      ability: { type: 'mutationLuck', value: 20 } },
+  { id: 'durian-dragon',        name: 'Durian Dragon',         egg: 'nature',    rarity: 'legendary', ability: { type: 'coin',         value: 15 } },
+  { id: 'pomegranate-phoenix',  name: 'Pomegranate Phoenix',   egg: 'nature',    rarity: 'mythic',    ability: { type: 'growth',       value: 35 } },
+  { id: 'starfruit-spirit',     name: 'Starfruit Spirit',      egg: 'nature',    rarity: 'secret',    ability: { type: 'fruitLuck',    value: 30 } },
+  { id: 'coconut-bunny',        name: 'Coconut Bunny',         egg: 'celestial', rarity: 'common',    ability: { type: 'growth',       value: 5 } },
+  { id: 'lychee-cat',           name: 'Lychee Cat',            egg: 'celestial', rarity: 'uncommon',  ability: { type: 'coin',         value: 4 } },
+  { id: 'watermelon-turtle',    name: 'Watermelon Turtle',     egg: 'celestial', rarity: 'rare',      ability: { type: 'growth',       value: 15 } },
+  { id: 'passionfruit-axolotl', name: 'Passionfruit Axolotl',  egg: 'celestial', rarity: 'epic',      ability: { type: 'coin',         value: 10 } },
+  { id: 'mango-pegasus',        name: 'Mango Pegasus',         egg: 'celestial', rarity: 'legendary', ability: { type: 'growth',       value: 25 } },
+  { id: 'matoa-lunar-dragon',   name: 'Matoa Lunar Dragon',    egg: 'celestial', rarity: 'mythic',    ability: { type: 'mutationLuck', value: 40 } },
+  { id: 'eclipse-sukang-spirit',name: 'Eclipse Sukang Spirit', egg: 'celestial', rarity: 'secret',    ability: { type: 'fruitLuck',    value: 30 } },
+];
+const PET_RULES = { maxEquipped: 1, maxStack: 999, autoSell: false, upgrades: false, fusion: false };
+/** Fruit Luck boosts these rarities relatively, taking the difference from Common. */
+const FRUIT_LUCK_TARGETS = ['epic', 'legendary', 'mythic', 'secret'];
+/** Mutation Luck boosts these mutations relatively, taking the difference from Normal. */
+const MUTATION_LUCK_TARGETS = ['diamond', 'toxic', 'galaxy', 'void'];
+
+/** Shiny hatch odds in PERCENT. Cosmetic only. */
+const SHINY = { normal: 100 - PET_RARITY_ODDS.secret, shiny: PET_RARITY_ODDS.secret };
+const PET_SELL = {
+  common: 50, uncommon: 100, rare: 250, epic: 500, legendary: 1_000, mythic: 2_500, secret: 5_000,
+};
+
+// ---------------------------------------------------------------- starter account
+const STARTER = {
+  plots: 4,
+  seeds: [{ fruit: 'pisang', mutation: 'normal', qty: 1 }],
+  coins: 0,
+  pets: [],
+  rolls: 0,
+};
+
+// ---------------------------------------------------------------- monetisation
+const PRODUCTS = {
+  fastRoll: { name: 'Fast Roll',      price: 'RM4.90', type: 'one-time' },
+  vip:      { name: 'VIP Membership', price: 'RM8.90', type: 'subscription', periodDays: 30, maxLevel: 12 },
+};
+
+// ---------------------------------------------------------------- helpers (pure)
+const incomePer10s = (rarity, mutation = 'normal') =>
+  GROWTH[rarity].coinsPer10s * (MUTATIONS[mutation]?.income ?? 1);
+
+// Active bonuses come exclusively from the equipped definition.
+function petOdds(ability){
+ const fruit={...FRUIT_RARITY_ODDS};
+ const mutation=Object.fromEntries(MUTATION_ORDER.map(m=>[m,MUTATIONS[m].odds]));
+ const boost=(table,targets,source)=>{
+   for(const k of targets){
+     const extra=table[k]*ability.value/100;
+     table[k]+=extra;table[source]-=extra;
+   }
+ };
+ if(ability?.type==='fruitLuck')boost(fruit,FRUIT_LUCK_TARGETS,'common');
+ if(ability?.type==='mutationLuck')boost(mutation,MUTATION_LUCK_TARGETS,'normal');
+ return {fruit,mutation};
+}
+const growSeconds=(rarity,a)=>GROWTH[rarity].growthSec*(100-(a?.type==='growth'?a.value:0))/100;
+const petRate=(rarity,m,a)=>incomePer10s(rarity,m)*(100+(a?.type==='coin'?a.value:0))/100;
+
+// Shared prediction and server accounting. A checkpoint freezes only elapsed
+// time at the previous rate. Equipping never pays or resets the offline cap.
+
+
+const tickMs=INCOME_TICK_SEC*1000,capMs=OFFLINE_INCOME_CAP_SEC*1000;
+const unit=tickMs*1000; // one whole coin, in milli-coins times milliseconds
+
+function plotStatus(plot,now){
+ if(!plot?.fruit)return {state:'empty'};
+ const rarity=getFruitInfo(plot.fruit).rarity;
+ const c=plot.cycle||{};
+ const duration=c.duration??growSeconds(rarity)*1000;
+ const rate=c.rate??petRate(rarity,plot.mutation);
+ const matureAt=c.matureAt??plot.plantedAt+duration;
+ if(now<matureAt)return {state:'growing',rarity,rate,matureAt,duration,
+  progress:Math.max(0,1-(matureAt-now)/duration),remainingSec:(matureAt-now)/1000};
+ const from=Math.max(matureAt,plot.collectedAt??0);
+ const elapsed=Math.max(0,Math.min(now-from,capMs));
+ const ticks=Math.floor(elapsed/tickMs);
+ const at=from+elapsed;
+ const boundary=from+ticks*tickMs;
+ const prev=c.at??from, perMs=Math.round(rate*1000);
+ let earned=c.earned??0, partial=c.partial??0;
+ if(boundary>prev){
+  earned+=partial+(boundary-prev)*perMs;
+  partial=(at-boundary)*perMs;
+ }else partial+=Math.max(0,at-prev)*perMs;
+ return {state:'mature',rarity,rate,matureAt,duration,from,at,earned,partial,ticks,pending:Math.floor(earned/unit)};
+}
+function setPlotAbility(plot,now,a){
+ if(!plot.fruit)return;
+ const s=plotStatus(plot,now);
+ const duration=growSeconds(s.rarity,a)*1000;
+ const rate=petRate(s.rarity,plot.mutation,a);
+ const matureAt=s.state==='growing'&&duration!==s.duration
+   ?now+(s.matureAt-now)*duration/s.duration:s.matureAt;
+ plot.cycle={duration,rate,matureAt,at:s.at,earned:s.earned,partial:s.partial};
+}
+function collectPlot(plot,now){
+ const s=plotStatus(plot,now);
+ if(s.state!=='mature'||!s.pending)return 0;
+ const capped=now-s.from>=capMs;
+ plot.collectedAt=capped?now:s.from+s.ticks*tickMs;
+ plot.cycle={duration:s.duration,rate:s.rate,matureAt:s.matureAt,at:capped?now:s.at,
+  earned:s.earned%unit,partial:s.partial};
+ return s.pending;
+}
+
+
+
+
+const BY_RARITY = Object.fromEntries(RARITY_ORDER.map((r) => [r, CATALOG.filter((f) => f.rarity === r).map((f) => f.id)]));
+
+/** Uniform float in [0, 1) from the browser's crypto RNG. */
+function rand() {
+  const a = new Uint32Array(2); crypto.getRandomValues(a);
+  return (a[0] * 2 ** 21 + (a[1] >>> 11)) / 2 ** 53;
+}
+function pick(table, order) {
+  const total = order.reduce((s, k) => s + table(k), 0);
+  let x = rand() * total;
+  for (const k of order) { x -= table(k); if (x < 0) return k; }
+  return order[0];
+}
+
+/** Probability (0..1) of rolling exactly this fruit with exactly this mutation. */
+function comboChance(fruitRarity, mutation, odds=petOdds()) {
+  const perFruit = odds.fruit[fruitRarity] / 100 / BY_RARITY[fruitRarity].length;
+  return perFruit * (odds.mutation[mutation] / 100);
+}
+const fruitsInRarity = (r) => BY_RARITY[r];
+
+/** TEST roll. `force` lets the settings preview a specific rarity reveal (labelled as a preview). */
+function testRoll({ ability, forceRarity = null, forceMutation = null } = {}) {
+  const odds=petOdds(ability);
+  const rarity = forceRarity || pick((r) => odds.fruit[r], RARITY_ORDER);
+  const list = BY_RARITY[rarity];
+  const fruit = list[Math.floor(rand() * list.length)];
+  const mutation = forceMutation || pick((m) => odds.mutation[m], MUTATION_ORDER);
+  return { __TEST__: true, preview: !!(forceRarity || forceMutation), fruit, rarity, mutation, rarityPct:odds.fruit[rarity],mutationPct:odds.mutation[mutation],chance: comboChance(rarity, mutation, odds), at: Date.now() };
+}
+
+function stack(fruit,mutation,count,at){
+ const {rarity,name}=getFruitInfo(fruit);
+ return {key:fruit+'|'+mutation,fruit,mutation,count,at,rarity,name,locked:false};
+}
+function start(){
+ return {player:{username:'Fruit Farmer',level:1},coins:STARTER.coins,rolls:0,nextRoll:0,
+ seeds:STARTER.seeds.map(s=>stack(s.fruit,s.mutation,s.qty,0)),pals:[],equipped:null,
+ plots:Array.from({length:GARDEN.maxPlots},(_,i)=>({plot:i+1,unlocked:i<STARTER.plots,fruit:null,mutation:null,plantedAt:0,collectedAt:null}))};
+}
+function check(ok,msg='Action unavailable. Refresh your garden.'){if(!ok)throw new RangeError(msg)}
+function activeBonus(s){
+ const id=s.pals[s.equipped]?.id;
+ return PETS.find(p=>p.id===id)?.ability;
+}
+function equipPet(s,index,now){
+ s.equipped=index;
+ const ability=activeBonus(s);
+ for(const plot of s.plots)setPlotAbility(plot,now,ability);
+}
+function act(s,a,now){
+ const e=s.seeds.find(x=>x.key===a.key),p=s.plots.find(x=>x.plot===a.plot);
+ switch(a.type){
+ case 'color':check(['hair','eyes','skin','main','secondary','shoes','backpack'].includes(a.part)&&typeof a.value==='string'&&/^#[a-f0-9]{6}$/i.test(a.value));s.colors??={};s.colors[a.part]=a.value;break;
+ case 'name':{
+  check(typeof a.name==='string'&&/^[\p{L}\p{N} _-]{3,16}$/u.test(a.name.trim()),'Use 3–16 letters, numbers, spaces, _ or -.');
+  s.player.username=a.name.trim();break;
+ }
+ case 'roll':{
+  check(now>=s.nextRoll,'Roll cooling down');
+  const r=testRoll({ability:activeBonus(s)});delete r.__TEST__;
+  let item=s.seeds.find(x=>x.fruit===r.fruit&&x.mutation===r.mutation);
+  if(!item)s.seeds.push(item=stack(r.fruit,r.mutation,0,now));
+  s.nextRoll=now+ROLL.cooldownMs;
+  if(item.count>=SEED_INVENTORY.maxStack)return {full:true};
+  item.at=now;r.count=++item.count;s.rolls++;s.player.level=1+Math.floor(s.rolls/50);
+  return {roll:r};
+ }
+ case 'plant':
+  check(p?.unlocked&&!p.fruit&&e?.count>0&&!e.locked,'Select an empty plot and an unlocked seed.');
+  e.count--;Object.assign(p,{fruit:e.fruit,mutation:e.mutation,plantedAt:now,collectedAt:null});setPlotAbility(p,now,activeBonus(s));break;
+ case 'removePlant':{
+  check(p?.unlocked && p.fruit && p.plantedAt===a.plantedAt && a.key===p.fruit+'|'+p.mutation,'This plot has changed. Open it again.');
+  check(e && e.count<SEED_INVENTORY.maxStack,'Seed stack full. Make room before removing this plant.');
+  const gain=collectPlot(p,now);delete p.cycle;
+  s.coins+=gain;
+  e.count++;e.at=now;
+  Object.assign(p,{fruit:null,mutation:null,plantedAt:0,collectedAt:null});
+  return {gain};
+ }
+ case 'lock':check(e&&typeof a.value==='boolean');e.locked=a.value;break;
+ case 'sell':{
+  check(e&&!e.locked&&Number.isSafeInteger(a.qty)&&a.qty>0&&a.qty<=e.count);
+  const {batch,coins}=SEED_SELL[e.rarity];check(a.qty%batch===0);
+  e.count-=a.qty;const gain=a.qty/batch*coins;s.coins+=gain;return {gain};
+ }
+ case 'unlock':{
+  check(p&&!p.unlocked&&s.plots.find(x=>!x.unlocked)===p);
+  const cost=GARDEN.unlockPrice[p.plot];check(s.coins>=cost,'Not enough coins');
+  p.unlocked=true;s.coins-=cost;break;
+ }
+ case 'collect':{
+  check(a.plot===0||p?.unlocked);
+  const gains=[];
+  for(const d of p?[p]:s.plots){
+   if(!d.fruit)continue;
+   const amount=collectPlot(d,now);
+   if(amount){s.coins+=amount;gains.push({plot:d.plot,amount})}
+  }
+  check(gains.length,'No coins ready yet');return {gains};
+ }
+ case 'hatch':{
+  check(typeof a.egg==='string'&&Object.hasOwn(EGGS,a.egg));
+  check(s.coins>=EGGS[a.egg].price,'Not enough coins');
+  check(s.pals.length<999,'Nursery full');
+  let x=rand()*100;
+  const rarity=RARITY_ORDER.find(k=>(x-=PET_RARITY_ODDS[k])<0)||'common';
+  const pet=PETS.find(d=>d.egg===a.egg&&d.rarity===rarity);check(pet);
+  s.coins-=EGGS[a.egg].price;s.pals.push({id:pet.id,shiny:rand()*100<SHINY.shiny});
+  if(s.equipped===null)equipPet(s,0,now);return {hatched:pet.name};
+ }
+ case 'equip':check(Number.isInteger(a.index)&&s.pals[a.index]);equipPet(s,a.index,now);break;
+ default:check(false);
+ }
+ return {};
+}
+
+
+const guestKey='fruitmy.play.guest.v1';
+export async function guestAction(a){
+ function transaction(){
+  const raw=localStorage.getItem(guestKey);
+  const save=raw?JSON.parse(raw):{revision:0,state:start()};
+  const now=Date.now();
+  const result=()=>({now,revision:save.revision,state:save.state});
+  if(a.type==='load'){
+   if(!raw)localStorage.setItem(guestKey,JSON.stringify(save));
+   return result();
+  }
+  if(save.revision!==a.revision)return {...result(),error:'Garden updated in another tab. Try again.'};
+  let extra;
+  try{extra=act(save.state,a,now)}
+  catch(err){
+   if(err instanceof RangeError)return {error:err.message};
+   throw err;
+  }
+  save.revision++;
+  localStorage.setItem(guestKey,JSON.stringify(save));
+  return {...result(),...extra};
+ }
+ return globalThis.navigator?.locks? navigator.locks.request(guestKey,transaction):transaction();
+}

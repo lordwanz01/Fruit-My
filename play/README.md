@@ -1,0 +1,1 @@
+FRUIT MY • Guest playtest\n\nProgress is stored locally in this browser. This playtest is separate from account saves and online rankings.\n
