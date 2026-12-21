@@ -135,15 +135,13 @@ async function openProfile(p){await p.click('#btnProfile');await p.waitForSelect
   const castJ=async()=>{const bx=await (await B.$('#jCast')).boundingBox();await B.mouse.move(bx.x+bx.width/2,bx.y+bx.height/2);
     await B.mouse.down();await B.waitForTimeout(450);await B.mouse.up();};
   const say=()=>B.textContent('.jetty footer output').catch(()=>'');
-  // 1. Strike too early: the fish is scared off.
+  // 1. Strike too early: the fish grows wary (the bite comes 2 s later), the cast goes on, no rest.
+  const castAt=Date.now();
   await castJ();await B.waitForSelector('#jStrike.jWait');await B.waitForTimeout(900);
   await B.$eval('#jStrike',e=>e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})));
-  await B.waitForSelector('dialog.jetty[open] #jCast');
-  log('Jeti early strike:',await say());
-  await castJ();log('Jeti cast again at once:',await say());
-  for(let i=0;i<20&&(await say()).includes('Rehat');i++){await B.waitForTimeout(1000);await castJ()}
-  // 2. A proper cast: pecks, the long buzz, SENTAP stops it.
-  const castAt=Date.now();
+  await B.waitForTimeout(200);
+  log('Jeti early strike:',await say(),'| still waiting',!!await B.$('#jStrike.jWait'));
+  // 2. The same cast: pecks, the long buzz, SENTAP stops it.
   await B.waitForSelector('.jBang',{timeout:12000});
   const biteMs=Date.now()-castAt,pecks=await B.evaluate(()=>window.__vib.filter(v=>Array.isArray(v)&&v[0]===22).length);
   log('Jeti bite after',(biteMs/1000).toFixed(1)+'s | pecks',pecks,'| long buzz',await B.evaluate(()=>window.__vib.some(v=>v>=1000)),'| text',await say());
@@ -155,6 +153,7 @@ async function openProfile(p){await p.click('#btnProfile');await p.waitForSelect
    log('Jeti TARIK while holding:',await B.$eval('.jLineTxt',e=>e.textContent).catch(()=>'(gone)'),'| red fill',await B.$eval('.jStrain',e=>e.style.height).catch(()=>'(gone)'));
    await B.waitForSelector('dialog.jetty[open] #jCast',{timeout:6000});await B.mouse.up();}
   log('Jeti after holding:',await say(),'| BALING',await B.$eval('#jCast',e=>e.textContent.trim()));
+  await castJ();await B.waitForTimeout(300);log('Jeti cast again at once (no rest):',await say(),'| waiting',!!await B.$('#jStrike.jWait'));
   // 4. A real catch (a simple bot holds TARIK while the float is left of the fish zone).
   //    Every fish already has a tiny best weight, so the catch is a new record.
   const bUid=(await q("select uid from private.jetty_player order by hook_at desc nulls last limit 1"))[0].uid;

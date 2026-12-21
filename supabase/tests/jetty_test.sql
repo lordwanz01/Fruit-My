@@ -105,11 +105,16 @@ begin
  update private.jetty_player set hook_at=clock_timestamp()-interval '3.1 seconds',prize=0,difficulty=0 where uid=u;
  resp:=public.jetty('finish',jsonb_build_object('request',gen_random_uuid(),'token',r->>'token','trace',repeat('01',15)));
  assert resp->>'combo'='10' and resp->>'bonus'='1', resp::text;
- -- the rod rests 3 s after a fight
- assert public.jetty('cast',jsonb_build_object('request',gen_random_uuid()))->>'error' like 'Tunggu%';
- update private.jetty_player set hook_at=clock_timestamp()-interval '5.1 seconds' where uid=u;
+ -- no rest after a fight: cast again at once; but not again while that cast waits for its bite
+ r:=public.jetty('cast',jsonb_build_object('request',gen_random_uuid()));
+ assert not r ? 'error';
+ -- casting again while it waits for the bite resumes the same cast (no reroll)
+ resp:=public.jetty('cast',jsonb_build_object('request',gen_random_uuid()));
+ assert resp->>'token'=r->>'token' and resp->>'level'=r->>'level' and resp->>'resumed'='true' and (resp->>'wait')::int<=(r->>'wait')::int, resp::text;
+ update private.jetty_player set hook_at=clock_timestamp()-interval '0.1 seconds' where uid=u;
  assert not public.jetty('cast',jsonb_build_object('request',gen_random_uuid())) ? 'error';
- update private.jetty_player set token=null where uid=u;
+ assert (select combo from private.jetty_player where uid=u)=0;  -- that cast was abandoned
+ update private.jetty_player set token=null,combo=10 where uid=u;
  -- next day: missions and the cap start again
  update private.jetty_player set day=day-1 where uid=u;
  r:=public.jetty('load',jsonb_build_object('request',gen_random_uuid()));
@@ -129,8 +134,11 @@ begin
  assert r->'aquarium'->0->>'id'='22' and r->'aquarium'->1->>'id'='0' and (r->'aquarium'->0->>'best')::int>0, r->>'aquarium';
  assert public.jetty('tank',jsonb_build_object('publicId',(select public_id from public.player_profiles where user_id=u)::text))->'aquarium'=r->'aquarium';
  assert public.jetty('tank','{"publicId":"999999999"}')->'aquarium'='[]'::jsonb;
- assert jsonb_array_length(public.jetty('aquarium',jsonb_build_object('request',gen_random_uuid(),'items','[]'::jsonb))->'aquarium')=0;
- raise notice 'ok - jetty: 3 s rest after a fight; aquarium of up to 3 caught items, public by id';
+ -- nothing chosen: the 3 rarest catches are shown (Secret 22 heaviest first, Secret 29, Legendary 24)
+ r:=public.jetty('aquarium',jsonb_build_object('request',gen_random_uuid(),'items','[]'::jsonb));
+ assert (select jsonb_agg(x->'id') from jsonb_array_elements(r->'aquarium') x)='[22,29,24]'::jsonb, r->>'aquarium';
+ assert public.jetty('tank',jsonb_build_object('publicId',(select public_id from public.player_profiles where user_id=u)::text))->'aquarium'=r->'aquarium';
+ raise notice 'ok - jetty: no rest between casts (a cast before the bite resumes it); aquarium of up to 3 caught items or the 3 rarest, public by id';
  raise notice 'ok - jetty daily: missions once per day, combo milestones with cap, abandoned cast resets combo, badges';
  raise notice 'ok - jetty: bite comes after 4 to 9 seconds';
  raise notice 'ok - jetty: server prize, replayed trace, catch, sale to coins, rank, news, global chat';

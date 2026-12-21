@@ -24,7 +24,7 @@ export function install(g,api=jetty){
  const d=document.createElement('dialog');d.className='jetty raw';document.body.append(d);
  const $=selector=>d.querySelector(selector);
  let animator,release=0,poses,state,frame,session=0,busy=false,phase,holding=false,fx={},strikeTimer=0;
- let locked=false,castReadyAt=0,practice=null,rested=false,coolTimer=0;
+ let locked=false,practice=null,biteTimer=0,wary=0;
  const warm=new Map();
  function prepare(i){
    if(!warm.has(i)){
@@ -150,16 +150,6 @@ export function install(g,api=jetty){
    $('header b').insertAdjacentHTML('beforeend','<button type="button" id="jMoreCoins" aria-label="Jual ikan untuk tambah coin"></button>');
    bind('MoreCoins',()=>{if(phase==='idle')panel('Jual')});
    controls($('#jCast'),charge,cast);
-   // After every cast (caught, lost, snapped or scared) the rod rests 3 s; the server checks it too.
-   if(rested){rested=false;castReadyAt=Math.max(castReadyAt,performance.now()+3000)}
-   clearInterval(coolTimer);
-   const castBtn=$('#jCast'),label=castBtn.innerHTML;
-   const cool=()=>{
-     const left=castReadyAt-performance.now();
-     if(!castBtn.isConnected||left<=0){clearInterval(coolTimer);castBtn.classList.remove('jCool');if(castBtn.isConnected)castBtn.innerHTML=label;return}
-     castBtn.classList.add('jCool');castBtn.innerHTML=hook+'TUNGGU '+Math.ceil(left/1000)+'s';
-   };
-   if(castReadyAt>performance.now()){cool();coolTimer=setInterval(cool,200)}
  }
  function controls(el,down,up){
    let key=null;
@@ -174,9 +164,6 @@ export function install(g,api=jetty){
  let t0,power;
  function charge(){
    if(busy||phase!=='idle')return;
-   // After a scared or lost fish the server needs a short pause before the next cast.
-   const left=castReadyAt-performance.now();
-   if(left>0){$('output').textContent='Rehat sebentar… baling lagi dalam '+Math.ceil(left/1000)+'s';return}
    sfx.fishing('arm');phase='charge';t0=performance.now();
    $('#jMoreCoins').remove();
    function draw(){
@@ -190,13 +177,14 @@ export function install(g,api=jetty){
    if(phase!=='charge'||busy)return;
    sfx.fishing('cast');phase='waiting';release=performance.now();cancelAnimationFrame(frame);
    $('main').replaceChildren();
-   // SENTAP is there from the start: striking at a peck scares the fish away.
+   // SENTAP is there from the start: striking at a peck makes the fish wary (the bite comes later).
    $('footer').innerHTML='<output>Tunggu ikan makan umpan…</output>'+button('Strike',hook+'SENTAP!');
    const early=$('#jStrike');early.classList.add('jWait');
-   early.onpointerdown=e=>{e.preventDefault();if(phase==='waiting')scared()};
-   early.onkeydown=e=>{if([' ','Enter'].includes(e.key)&&phase==='waiting'){e.preventDefault();scared()}};
+   early.onpointerdown=e=>{e.preventDefault();if(phase==='waiting')tooEarly()};
+   early.onkeydown=e=>{if([' ','Enter'].includes(e.key)&&phase==='waiting'){e.preventDefault();tooEarly()}};
    early.oncontextmenu=e=>e.preventDefault();
    // Owner practice: a local fight of the chosen tier, judged here, no server call and no reward.
+   wary=0;
    if(practice!==null){
      const hex=Array.from({length:32},()=>'0123456789abcdef'[Math.floor(Math.random()*16)]).join('');
      return landed({token:hex,level:practice,wait:4000+Math.floor(Math.random()*5000)});
@@ -209,8 +197,7 @@ export function install(g,api=jetty){
      names.forEach((_,i)=>{if(tier(i)===data.level)prepare(i)});
      // A shadow of the right size circles in and closes on the float as the bite nears.
      fx.level=data.level;fx.wait=data.wait;fx.biteAt=performance.now()+data.wait;
-     if(practice===null)castReadyAt=fx.biteAt+5000;
-     if(phase!=='waiting'){if(phase==='scared')scared();return}
+     if(phase!=='waiting')return;
      // Pecks before the real bite: small taps on the float and short buzzes.
      fx.nibbles=nibbles(data.wait).map(ms=>performance.now()+ms);
      fx.nibbles.forEach(at=>setTimeout(()=>{
@@ -218,7 +205,7 @@ export function install(g,api=jetty){
        sfx.fishing('nibble');buzz([22,80,22]);
        $('output').textContent='Ikan sedang mematuk umpan…';
      },at-performance.now()));
-     setTimeout(()=>{if(id===session)bite(data)},data.wait);
+     fx.data=data;clearTimeout(biteTimer);biteTimer=setTimeout(()=>{if(id===session)bite(data)},data.wait);
  }
  // Choose up to 3 caught items for the garden aquarium; the server checks they were caught.
  function aquariumPanel(){
@@ -253,13 +240,15 @@ export function install(g,api=jetty){
    bind('Return',()=>home());
    d.querySelectorAll('.jPick button').forEach(b=>b.onclick=()=>{practice=+b.dataset.t;home('Latihan '+tiers[practice]+': baling seperti biasa.')});
  }
- // Struck before the real bite: the fish takes fright and the combo is lost.
- function scared(){
-   if(busy){phase='scared';return}  // the cast is still on its way; finish once it lands
-   session++;phase='idle';haptics.stop();sfx.fishing('miss');buzz(160);
-   if(state&&practice===null)state.combo=0;
-   rested=practice===null;
-   home('Terlalu awal! Ikan terkejut dan lari. Tunggu getaran panjang dan tanda ! dahulu.');
+ // Struck before the real bite: no rest and no lost cast, but the fish grows wary and bites
+ // 2 s later (at most 8 s in all), so tapping SENTAP all the time does not help.
+ function tooEarly(){
+   sfx.fishing('miss');buzz(120);
+   $('output').textContent='Terlalu awal! Ikan curiga… tunggu tanda ! dahulu.';
+   if(!fx.data||wary>=4)return;
+   wary++;const id=session,data=fx.data;
+   fx.biteAt+=2000;clearTimeout(biteTimer);
+   biteTimer=setTimeout(()=>{if(id===session&&phase==='waiting')bite(data)},Math.max(0,fx.biteAt-performance.now()));
  }
  // 2 to 4 pecks, spread over the wait, none in the last 0.7 s.
  function nibbles(wait){
@@ -293,7 +282,6 @@ export function install(g,api=jetty){
    strikeTimer=setTimeout(()=>{
      if(done||id!==session)return;done=true;
      haptics.stop();sfx.fishing('miss');buzz(160);if(state&&practice===null)state.combo=0;
-     rested=practice===null;
      home('Terlalu lambat! Ikan lari. Sentap sebaik nampak tanda !');
    },STRIKE_MS);
  }
@@ -339,7 +327,6 @@ export function install(g,api=jetty){
        phase='settle';world.classList.remove('jL'+level,'jPull');
        haptics.stop();sfx.fishing('snap');buzz([200,60,60]);
        if(state&&practice===null)state.combo=0;
-       rested=practice===null;
        home('Tali putus! Lepaskan butang TARIK apabila amaran “Tali hampir putus!” muncul.');
        return;
      }
@@ -384,7 +371,6 @@ export function install(g,api=jetty){
      $('footer').innerHTML='<output>'+(won?'Menarik hasil…':'Ikan terlepas…')+'</output>';
      const before=state?.bag||{};
      request('finish',{token,trace},result=>{
-       rested=true;
        // Heavier than this fish's best so far: a record. First of its kind: new in the collection.
        if(result.catch){const c=result.catch,old=before[c.id];
          if(!old)c.first=true;else if(c.id<24&&old.best>0&&c.weight>old.best)c.record=old.best}
@@ -426,14 +412,14 @@ export function install(g,api=jetty){
      unlock();sfx.fishing('catch',t);
    }else{
      screen.disabled=true;
-     hint.textContent='Tunggu 3s';
+     hint.textContent='Tunggu 1s';
      const shown=()=>{
        if(!screen.isConnected)return;
        sfx.fishing('catch',t);
        buzz([[40],[40],[40,40,60],[50,40,50,40,90],[70,40,70,40,160],[100,50,100,50,220],[120,60,120,60,120,60,300]][t]);
        // Start after a painted image, not at the API response or at pointer release.
        requestAnimationFrame(()=>requestAnimationFrame(()=>{
-         const until=performance.now()+3000;
+         const until=performance.now()+1000;
          function countdown(now){
            if(!screen.isConnected)return;
            if(now>=until){unlock();return}
