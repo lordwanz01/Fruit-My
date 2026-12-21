@@ -77,6 +77,13 @@ select pg_temp.ok((pg_temp.st()).rolls = 1 and (pg_temp.st()).revision = 1, 'rol
 select pg_temp.ok((select extract(epoch from next_roll_at - now()) between 2.9 and 3.1 from pg_temp.st()), 'roll: 3-second cooldown set by the server');
 select pg_temp.ok((select pg_temp.act('roll')->>'error') = 'Roll cooling down' and (pg_temp.st()).rolls = 1, 'roll: refused during cooldown (no free extra rolls)');
 select pg_temp.ok((select sum(count) from public.player_seeds where user_id = auth.uid()) = 2, 'roll: exactly one seed added');
+-- network allowance: a roll up to 400 ms early is accepted, but the next one is
+-- counted from the planned time, so rolls never come faster on average
+update public.player_state set next_roll_at = now() + interval '600 milliseconds' where user_id = auth.uid();
+select pg_temp.ok((select pg_temp.act('roll')->>'error') = 'Roll cooling down' and (pg_temp.st()).rolls = 1, 'roll: 600 ms early is still refused');
+update public.player_state set next_roll_at = now() + interval '300 milliseconds' where user_id = auth.uid();
+select pg_temp.ok((select pg_temp.act('roll')->>'error') is null and (pg_temp.st()).rolls = 2, 'roll: 300 ms early accepted (network delay allowance)');
+select pg_temp.ok((select extract(epoch from next_roll_at - now()) between 3.25 and 3.35 from pg_temp.st()), 'roll: next cooldown counted from the planned time, not the early arrival');
 insert into public.entitlements (user_id, product, source) values (auth.uid(), 'fast_roll', 'test');
 select pg_temp.ready();
 select pg_temp.act('roll');
@@ -102,8 +109,8 @@ select pg_temp.ok((select abs(count(*) filter (where rarity = 'common') / 40.0 -
 select pg_temp.ok((select abs(count(*) filter (where mutation = 'normal') / 40.0 - 70) < 3.5
    and abs(count(*) filter (where mutation = 'gold') / 40.0 - 15) < 2.5 from rolls), '4000 rolls: mutation rolled independently near 70% Normal / 15% Gold');
 select pg_temp.ok((select count(distinct fruit) from rolls where rarity = 'common') = 10, '4000 rolls: all 10 Common fruits appear (fruit chosen after rarity)');
-select pg_temp.ok((pg_temp.st()).rolls = 4003 and (pg_temp.st()).level = private.level_for_rolls(4003), 'rolls and level counted on the server');
-select pg_temp.ok((select sum(total) from public.player_discoveries where user_id = auth.uid()) = 4003, 'every roll recorded in the collection');
+select pg_temp.ok((pg_temp.st()).rolls = 4004 and (pg_temp.st()).level = private.level_for_rolls(4004), 'rolls and level counted on the server');
+select pg_temp.ok((select sum(total) from public.player_discoveries where user_id = auth.uid()) = 4004, 'every roll recorded in the collection');
 select pg_temp.ok((select count(*) from public.rare_finds where user_id = auth.uid())
    = (select count(*) from rolls where rarity in ('legendary', 'mythic', 'secret')), 'Legendary+ rolls logged for future announcements');
 

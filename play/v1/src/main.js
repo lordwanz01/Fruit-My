@@ -34,7 +34,7 @@ class Game {
   }
   loadScenario() {
     this.scenarioKey='account';
-    this.roll.readyAt=performance.now()+Math.max(0,this.state.nextRoll-Date.now()-this.clock);
+    this.roll.readyAt=performance.now()+Math.max(0,this.state.nextRoll-Date.now()-this.clock)-(this.rollLead?.()||0);
     this.flatLoad();
   }
   statusOf(d){return d.unlocked?plotStatus(d,Date.now()+this.clock):{state:'locked'}}
