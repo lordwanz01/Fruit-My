@@ -382,6 +382,7 @@ export class Hud {
       <div class="list">
         ${tog('fsTog', 'Fullscreen', fsOk ? 'Hide the browser bars for a full game view' : 'Not supported by this browser · add the page to your Home Screen instead', fullscreen.active)}
       </div>
+      ${g.online ? '<div class="list" id="pwaRow"></div>' : ''}
       <h4>Language</h4>
       <div class="chips">${Object.entries(LANGS).map(([k, l]) => `<button class="chip" data-lang="${k}" aria-pressed="${lang === k}">${l}</button>`).join('')}</div>
       <div class="btnrow">
@@ -402,6 +403,12 @@ export class Hud {
         setTimeout(() => b.setAttribute('aria-checked', fullscreen.active), 150);
       };
       el.querySelector('#rollSet').onclick = () => this.openRollSettings();
+      const pwa = el.querySelector('#pwaRow');
+      if (pwa) import('./install.js').then(({T, installed, install}) => {
+        const done = installed();
+        pwa.innerHTML = `<button class="tog raw" id="pwaBtn"${done ? ' disabled' : ''}><span class="grow"><b>${T.row}</b><small>${done ? T.installed : T.rowSub}</small></span>${done ? '' : icon('plus')}</button>`;
+        if (!done) pwa.firstChild.onclick = () => install(this);
+      });
       el.querySelectorAll('[data-lang]').forEach((b) => { b.onclick = () => { if (b.dataset.lang !== lang) setLang(b.dataset.lang); }; });
 
     }, 'settings');
@@ -440,7 +447,7 @@ export class Hud {
       <h4>Farmer name</h4>
       <input id="farmerName" aria-label="Farmer name" maxlength="16" style="box-sizing:border-box;width:100%;padding:12px;font:inherit;border-radius:12px;background:#102a42;color:white;border:1px solid #479798">
       <div class="btnrow"><button class="pbtn" id="rename">Save name</button><button class="pbtn alt" id="charBtn">Character</button><button class="pbtn alt" id="emoteBtn">Emote</button></div>
-      ${g.social ? '<div class="btnrow"><button class="pbtn gold" id="dailyBtn">Daily Reward</button></div>' : ''}
+      ${g.social ? '<div class="btnrow" id="dailyRow"><button class="pbtn gold" id="dailyBtn">Daily Reward</button></div>' : ''}
       ${g.online?`<h4>Account</h4><div id="acct"><p class="lead">Checking account…</p></div>`:''}
       <p class="note">${g.online?'Saved on the FRUIT MY server.':'Saved only in this browser. Clearing site data removes your progress.'} Mature fruit earns coins for up to 8 hours between collections. Tap Collect All when you return.</p>`, el=>{
       if(g.online)this.bindAccount(el.querySelector('#acct'));
@@ -448,6 +455,12 @@ export class Hud {
       el.querySelector('#rename').onclick=async()=>{if(await g.act('name',{name:el.querySelector('#farmerName').value})){this.closeSheet();sfx.ui('saved');this.toast('Name saved')}};
       el.querySelector('#emoteBtn').onclick = () => { g.emote(); this.closeSheet(); };
       el.querySelector('#charBtn').onclick = () => this.openCharacter();
+      // Owner only: the server says who is an admin, and checks again on every admin call.
+      if (g.social) (g.isAdmin ??= g.social.admin('whoami').then(r => !!r?.admin, () => false)).then(ok => {
+        const row = el.querySelector('#dailyRow'); if (!ok || !row?.isConnected) return;
+        const b = document.createElement('button'); b.className = 'pbtn alt raw'; b.id = 'adminBtn'; b.textContent = 'Panel Admin';
+        b.onclick = () => import('./admin.js').then(m => m.openAdmin(this)); row.append(b);
+      });
       const daily = el.querySelector('#dailyBtn');
       if (daily) daily.onclick = async () => {
         const m = await import('./daily.js'); const r = await g.social.daily(false).catch(e => ({error: e.message}));

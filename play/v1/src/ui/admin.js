@@ -1,0 +1,215 @@
+// Owner admin panel (online mode). Shown only to the owner, and every action
+// is checked again on the server (public.admin, public.admin_moderate), which
+// refuses anyone not in private.admins. Nothing here can grant coins or items.
+import {icon} from './icons.js';
+import {sfx} from '../audio/sfx.js';
+import {openGarden} from './social.js';
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
+const num = v => Number(v || 0).toLocaleString('en-US');
+const when = ms => ms ? new Date(ms).toLocaleString('ms-MY', {timeZone: 'Asia/Kuala_Lumpur', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'}) : '-';
+const ago = ms => {
+  if (!ms) return 'tidak pernah';
+  const s = (Date.now() - ms) / 1000;
+  return s < 120 ? 'dalam talian' : s < 3600 ? Math.floor(s / 60) + ' minit lalu' : s < 86400 ? Math.floor(s / 3600) + ' jam lalu' : Math.floor(s / 86400) + ' hari lalu';
+};
+const REASON = {
+  harvest: 'Kutip kebun', sell_seeds: 'Jual benih', hatch_egg: 'Tetas telur', unlock_plot: 'Buka petak', tutorial: 'Tutorial',
+  daily_login: 'Ganjaran harian', jetty_sale: 'Jual ikan', jetty_combo: 'Bonus combo', jetty_mission: 'Misi Jeti', admin_grant: 'Pemberian admin',
+};
+const reason = r => REASON[r] || r;
+const ACTION = {
+  mute: 'Mute', unmute: 'Unmute', ban: 'Ban', unban: 'Unban', hide: 'Sorok mesej', announce: 'Pengumuman', clear_notice: 'Padam pengumuman',
+  maintenance_on: 'Penyelenggaraan HIDUP', maintenance_off: 'Penyelenggaraan MATI', test_on: 'Tanda akaun ujian', test_off: 'Buang tanda ujian',
+};
+const TABS = [['overview', 'Ringkasan'], ['players', 'Pemain'], ['reports', 'Laporan'], ['coins', 'Transaksi'], ['log', 'Log'], ['server', 'Server']];
+
+export function openAdmin(hud, tab = 'overview', arg) {
+  const S = hud.game.social;
+  const ask = async (action, args) => {
+    let r; try { r = await S.admin(action, args); } catch (e) { r = {error: e.message}; }
+    if (r?.error) hud.toast(r.error, 3200);
+    return r?.error ? null : r;
+  };
+  hud.openSheet(`
+    <div class="raw ad">
+      <h2>${icon('settings')} Panel Admin</h2>
+      <div class="seg ad-tabs">${TABS.map(([k, l]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <div id="adBody"><p class="lead">Memuatkan…</p></div>
+      <p class="note">Hanya pemilik boleh membuka panel ini. Setiap tindakan disahkan oleh server dan direkod dalam Log.</p>
+    </div>`, el => {
+    const body = el.querySelector('#adBody');
+    el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { sfx.ui('tab'); openAdmin(hud, b.dataset.t); });
+    const go = {overview, players, reports, coins, log, server}[tab];
+    go(body, arg);
+  }, 'admin');
+
+  // ------------------------------------------------------------ ringkasan
+  async function overview(body) {
+    const r = await ask('overview'); if (!r) return;
+    const st = r.status || {};
+    const card = (label, v, sub = '') => `<div class="ad-stat"><small>${label}</small><b>${v}</b>${sub ? `<em>${sub}</em>` : ''}</div>`;
+    body.innerHTML = `
+      ${st.maintenance?.on ? '<p class="ad-warn">Mod penyelenggaraan sedang HIDUP. Pemain tidak boleh bermain.</p>' : ''}
+      <div class="ad-stats">
+        ${card('Pemain', num(r.players), `${num(r.google)} Google · ${num(r.players - r.google)} Guest`)}
+        ${card('Dalam talian', num(r.online))}
+        ${card('Baharu hari ini', num(r.newToday))}
+        ${card('Aktif 7 hari', num(r.active7d))}
+        ${card('Coin pemain', num(r.coinsTotal))}
+        ${card('Jumlah roll', num(r.rollsTotal))}
+        ${card('Coin masuk 24j', '+' + num(r.in24h))}
+        ${card('Coin keluar 24j', '-' + num(r.out24h))}
+        ${card('Diban / Mute', `${num(r.banned)} / ${num(r.muted)}`)}
+        ${card('Laporan 7 hari', num(r.reports7d))}
+      </div>
+      <h4>Aliran coin 24 jam</h4>
+      <div class="list ad-table">${r.reasons24h.length ? r.reasons24h.map(x => `<div class="ad-row"><span>${esc(reason(x.reason))}</span><small>${num(x.n)} kali</small><b class="${x.total < 0 ? 'neg' : 'pos'}">${x.total > 0 ? '+' : ''}${num(x.total)}</b></div>`).join('') : '<p class="lead">Tiada transaksi.</p>'}</div>
+      <h4>Paling banyak dapat coin (24 jam)</h4>
+      <p class="lead">Semak pemain dengan jumlah luar biasa untuk mengesan penipuan.</p>
+      <div class="list ad-table">${r.topEarners24h.length ? r.topEarners24h.map(x => `<button class="ad-row" data-p="${x.publicId}"><span>${esc(x.username)} <small>ID ${x.publicId}</small></span><b class="pos">+${num(x.gained)}</b></button>`).join('') : '<p class="lead">Tiada.</p>'}</div>
+      ${r.testAccounts ? `<p class="note">${num(r.testAccounts)} akaun ujian tidak dikira dalam angka di atas.</p>` : ''}`;
+    body.querySelectorAll('[data-p]').forEach(b => b.onclick = () => openAdmin(hud, 'players', +b.dataset.p));
+  }
+
+  // ------------------------------------------------------------ pemain
+  async function players(body, publicId) {
+    if (publicId) return player(body, publicId);
+    body.innerHTML = `<form class="ad-search"><input id="adQ" placeholder="Nama atau ID pemain" autocomplete="off" maxlength="20"><button class="pbtn">Cari</button></form>
+      <div class="list" id="adRes"><p class="lead">Memuatkan…</p></div>`;
+    const res = body.querySelector('#adRes');
+    const find = async q => {
+      const r = await ask('search', {q}); if (!r) return;
+      res.innerHTML = r.rows.length ? r.rows.map(p => `<button class="ad-row" data-p="${p.publicId}">
+          <span>${esc(p.username)} <small>ID ${p.publicId} · ${p.guest ? 'Guest' : 'Google'}${p.test ? ' · ujian' : ''}</small></span>
+          <small>${p.bannedUntil ? '<i class="ad-tag ban">BAN</i>' : ''}${p.mutedUntil ? '<i class="ad-tag">MUTE</i>' : ''} ${ago(p.lastOnline)}</small>
+          <b>${num(p.coins)}</b></button>`).join('') : '<p class="lead">Tiada pemain dijumpai.</p>';
+      res.querySelectorAll('[data-p]').forEach(b => b.onclick = () => openAdmin(hud, 'players', +b.dataset.p));
+    };
+    body.querySelector('form').onsubmit = e => { e.preventDefault(); find(body.querySelector('#adQ').value); };
+    find('');
+  }
+
+  async function player(body, publicId) {
+    const p = await ask('player', {publicId}); if (!p) return void (body.innerHTML = '<p class="lead">Pemain tidak dijumpai.</p>');
+    const live = p.plots.filter(x => x.unlocked);
+    body.innerHTML = `
+      <button class="ad-back" id="adBack">‹ Senarai pemain</button>
+      <div class="ad-head"><b>${esc(p.username)}</b><small>ID ${p.publicId} · ${p.guest ? 'Guest' : 'Google'} · Level ${p.level} · ${ago(p.lastOnline)}</small>
+        <small>Daftar ${when(p.createdAt)}${p.test ? ' · <i class="ad-tag">AKAUN UJIAN</i>' : ''}</small>
+        ${p.bannedUntil ? `<p class="ad-warn">Diban hingga ${when(p.bannedUntil)}${p.sanctionReason ? ' · ' + esc(p.sanctionReason) : ''}</p>` : ''}
+        ${p.mutedUntil ? `<p class="ad-warn">Mute hingga ${when(p.mutedUntil)}</p>` : ''}</div>
+      <div class="ad-stats">
+        <div class="ad-stat"><small>Coin</small><b>${num(p.coins)}</b></div>
+        <div class="ad-stat"><small>Roll</small><b>${num(p.rolls)}</b></div>
+        <div class="ad-stat"><small>Pendapatan kebun</small><b>${num(p.incomeTotal)}</b></div>
+        <div class="ad-stat"><small>Petak</small><b>${live.length}/9</b><em>${live.filter(x => x.fruit).length} ditanam</em></div>
+        <div class="ad-stat"><small>Ikan ditangkap</small><b>${num(p.jetty?.caught)}</b></div>
+        <div class="ad-stat"><small>Streak log masuk</small><b>${p.streak?.streak ?? 0}</b></div>
+      </div>
+      <div class="btnrow"><button class="pbtn alt" id="adVisit">Lawat kebun</button><button class="pbtn alt" id="adTest">${p.test ? 'Buang tanda ujian' : 'Tanda akaun ujian'}</button></div>
+      <h4>Tindakan</h4>
+      <input id="adWhy" class="ad-input" maxlength="120" placeholder="Sebab (pilihan, direkod dalam Log)">
+      <div class="ad-acts">
+        <button class="pbtn alt" data-a="mute" data-m="60">Mute 1 jam</button><button class="pbtn alt" data-a="mute" data-m="1440">Mute 1 hari</button>
+        <button class="pbtn alt" data-a="unmute">Unmute</button>
+        <button class="pbtn red" data-a="ban" data-m="1440">Ban 1 hari</button><button class="pbtn red" data-a="ban" data-m="10080">Ban 7 hari</button>
+        <button class="pbtn red" data-a="ban" data-m="525600">Ban 1 tahun</button><button class="pbtn alt" data-a="unban">Unban</button>
+      </div>
+      <h4>Kebun</h4>
+      <div class="list ad-table">${live.map(x => `<div class="ad-row"><span>Petak ${x.plot}</span><small>${x.fruit ? esc(x.fruit) + (x.mutation !== 'normal' ? ' · ' + esc(x.mutation) : '') : 'kosong'}</small><b>${x.fruit ? (x.mature ? num(x.rate) + '/10s' : 'tumbuh') : ''}</b></div>`).join('')}</div>
+      <h4>Benih (${p.seeds.length} jenis)</h4>
+      <div class="list ad-table ad-scroll">${p.seeds.length ? p.seeds.map(x => `<div class="ad-row"><span>${esc(x.name)}${x.locked ? ' (kunci)' : ''}</span><small>${esc(x.rarity)} · ${esc(x.mutation)}</small><b>×${num(x.count)}</b></div>`).join('') : '<p class="lead">Tiada benih.</p>'}</div>
+      <h4>Pet (${p.pets.length})</h4>
+      <div class="list ad-table ad-scroll">${p.pets.length ? p.pets.map(x => `<div class="ad-row"><span>${esc(x.name)}${x.shiny ? ' ✦' : ''}${x.equipped ? ' <i class="ad-tag">DIPAKAI</i>' : ''}</span><small>${esc(x.rarity)}</small><small>${when(x.at)}</small></div>`).join('') : '<p class="lead">Tiada pet.</p>'}</div>
+      <h4>Transaksi coin terkini</h4>
+      <div class="list ad-table ad-scroll">${txRows(p.transactions, false)}</div>`;
+    body.querySelector('#adBack').onclick = () => openAdmin(hud, 'players');
+    body.querySelector('#adVisit').onclick = () => openGarden(hud, p.publicId, () => openAdmin(hud, 'players', p.publicId));
+    body.querySelector('#adTest').onclick = async () => {
+      if (await ask('test_flag', {publicId: p.publicId, on: !p.test})) { hud.toast(p.test ? 'Tanda ujian dibuang.' : 'Ditanda sebagai akaun ujian. Tidak dikira dalam ranking.', 2600); player(body, publicId); }
+    };
+    body.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
+      const a = b.dataset.a, why = body.querySelector('#adWhy').value.trim() || null;
+      if (a === 'ban' && !confirm(`Ban ${p.username} (ID ${p.publicId})? Pemain ini tidak boleh bermain sehingga tempoh tamat.`)) return;
+      let r; try { r = await S.moderate(a, p.publicId, b.dataset.m ? +b.dataset.m : null, why); } catch (e) { r = {error: e.message}; }
+      if (r?.error) return hud.toast(r.error, 3000);
+      sfx.ui('on'); hud.toast(b.textContent + ': ' + p.username, 2400); player(body, publicId);
+    });
+  }
+
+  function txRows(rows, who = true) {
+    return rows.length ? rows.map(x => `<div class="ad-row"><span>${esc(reason(x.reason))}${x.admin ? ' <i class="ad-tag">ADMIN</i>' : ''}${who ? ` <small>${esc(x.username)} · ID ${x.publicId}</small>` : ''}</span>
+      <small>${when(x.at)} · baki ${num(x.balance)}</small><b class="${x.delta < 0 ? 'neg' : 'pos'}">${x.delta > 0 ? '+' : ''}${num(x.delta)}</b></div>`).join('')
+      : '<p class="lead">Tiada transaksi.</p>';
+  }
+
+  // ------------------------------------------------------------ laporan
+  async function reports(body) {
+    const r = await ask('reports'); if (!r) return;
+    body.innerHTML = r.rows.length ? `<div class="list">${r.rows.map(x => `<div class="ad-rep${x.hidden ? ' done' : ''}">
+        <p>"${esc(x.body)}"</p>
+        <small>Oleh <b>${esc(x.author)}</b> (ID ${x.authorId}) · dilaporkan oleh ${esc(x.reporter)} · ${when(x.at)}${x.reason && x.reason !== 'chat' ? ' · ' + esc(x.reason) : ''}</small>
+        <div class="btnrow">${x.hidden ? '<i class="ad-tag">DISOROK</i>' : `<button class="pbtn alt" data-hide="${x.messageId}">Sorok mesej</button>`}
+          <button class="pbtn alt" data-mute="${x.authorId}">Mute 1 jam</button><button class="pbtn alt" data-p="${x.authorId}">Lihat pemain</button></div>
+      </div>`).join('')}</div>` : '<p class="lead">Tiada laporan.</p>';
+    body.querySelectorAll('[data-hide]').forEach(b => b.onclick = async () => {
+      const x = await S.moderate('hide', null, null, null, +b.dataset.hide).catch(e => ({error: e.message}));
+      if (x?.error) return hud.toast(x.error); hud.toast('Mesej disorok.'); openAdmin(hud, 'reports');
+    });
+    body.querySelectorAll('[data-mute]').forEach(b => b.onclick = async () => {
+      const x = await S.moderate('mute', +b.dataset.mute, 60, 'Laporan chat').catch(e => ({error: e.message}));
+      hud.toast(x?.error || 'Pemain di-mute 1 jam.');
+    });
+    body.querySelectorAll('[data-p]').forEach(b => b.onclick = () => openAdmin(hud, 'players', +b.dataset.p));
+  }
+
+  // ------------------------------------------------------------ transaksi
+  async function coins(body, filter = '') {
+    body.innerHTML = `<div class="chips ad-chips">${['', 'harvest', 'sell_seeds', 'hatch_egg', 'unlock_plot', 'tutorial', 'daily_login', 'jetty_sale', 'jetty_mission', 'jetty_combo']
+      .map(k => `<button class="chip" data-r="${k}" aria-pressed="${k === filter}">${k ? reason(k) : 'Semua'}</button>`).join('')}</div>
+      <div class="list ad-table" id="adTx"><p class="lead">Memuatkan…</p></div>`;
+    body.querySelectorAll('[data-r]').forEach(b => b.onclick = () => coins(body, b.dataset.r));
+    const r = await ask('transactions', {reason: filter, limit: 150}); if (!r) return;
+    body.querySelector('#adTx').innerHTML = txRows(r.rows);
+  }
+
+  // ------------------------------------------------------------ log
+  async function log(body) {
+    const r = await ask('log'); if (!r) return;
+    body.innerHTML = `<div class="list ad-table">${r.rows.length ? r.rows.map(x => `<div class="ad-row"><span>${esc(ACTION[x.action] || x.action)}${x.target ? ` <small>${esc(x.target)} · ID ${x.targetId}</small>` : ''}</span>
+      <small>${when(x.at)}${x.minutes ? ' · ' + num(x.minutes) + ' min' : ''}</small><small>${esc(x.reason || '')}</small></div>`).join('') : '<p class="lead">Log kosong.</p>'}</div>`;
+  }
+
+  // ------------------------------------------------------------ server
+  async function server(body) {
+    const st = await S.status().catch(() => null) || {};
+    const m = st.maintenance || {}, n = st.notice;
+    body.innerHTML = `
+      <h4>Pengumuman server</h4>
+      <p class="lead">Dipaparkan di bahagian atas skrin semua pemain sehingga tamat tempoh.</p>
+      ${n ? `<div class="ad-rep"><p>"${esc(n.text)}"</p><small>Tamat ${when(n.until)}</small><div class="btnrow"><button class="pbtn alt" id="adClear">Padam pengumuman</button></div></div>` : ''}
+      <textarea id="adText" class="ad-input" maxlength="200" rows="2" placeholder="Contoh: Event durian bermula malam ini jam 9!"></textarea>
+      <div class="ad-acts"><select id="adMins" class="ad-input"><option value="30">30 minit</option><option value="60" selected>1 jam</option><option value="360">6 jam</option><option value="1440">1 hari</option><option value="10080">7 hari</option></select>
+        <button class="pbtn gold" id="adSend">Hantar pengumuman</button></div>
+      <h4>Mod penyelenggaraan</h4>
+      <p class="lead">Bila HIDUP, semua pemain kecuali anda melihat skrin penyelenggaraan dan tidak boleh bermain. Kebun tetap tumbuh. Game dibuka semula sendiri bila anda MATIKAN.</p>
+      <p class="${m.on ? 'ad-warn' : 'lead'}">Status: <b>${m.on ? 'HIDUP' : 'MATI'}</b>${m.on && m.message ? ' · ' + esc(m.message) : ''}</p>
+      ${m.on ? '' : '<input id="adMsg" class="ad-input" maxlength="200" placeholder="Mesej untuk pemain (pilihan), contoh: Kemas kini 15 minit">'}
+      <div class="btnrow"><button class="pbtn ${m.on ? 'gold' : 'red'}" id="adMaint">${m.on ? 'Matikan penyelenggaraan' : 'Hidupkan penyelenggaraan'}</button></div>`;
+    const clear = body.querySelector('#adClear');
+    if (clear) clear.onclick = async () => { if (await ask('clear_notice')) { hud.toast('Pengumuman dipadam.'); openAdmin(hud, 'server'); } };
+    body.querySelector('#adSend').onclick = async () => {
+      const text = body.querySelector('#adText').value.trim();
+      if (!text) return hud.toast('Tulis pengumuman dahulu.');
+      if (await ask('announce', {text, minutes: +body.querySelector('#adMins').value})) { sfx.ui('on'); hud.toast('Pengumuman dihantar.'); openAdmin(hud, 'server'); }
+    };
+    body.querySelector('#adMaint').onclick = async () => {
+      const on = !m.on;
+      if (on && !confirm('Hidupkan mod penyelenggaraan? Semua pemain lain akan dikeluarkan dari game sehingga anda matikannya.')) return;
+      if (await ask('maintenance', {on, message: body.querySelector('#adMsg')?.value.trim() || ''})) {
+        hud.toast(on ? 'Penyelenggaraan HIDUP.' : 'Penyelenggaraan MATI. Pemain boleh bermain semula.', 3000); openAdmin(hud, 'server');
+      }
+    };
+  }
+}

@@ -57,8 +57,14 @@ export async function startOnline(choose, progress = () => {}) {
     auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce',
            storageKey: 'fruitmy.online.auth'},
   });
+  const first = status();  // asked in parallel with the session check
   let {data: {session}} = await sb.auth.getSession();
   tidyUrl();
+  // Maintenance: only the owner gets in (the server checks this again on every call).
+  if ((await first)?.maintenance?.on) {
+    const me = session ? await sb.rpc('admin', {p_action: 'whoami', p_args: {}}) : {};
+    if (!me.data?.admin) { await maintenance(session ? null : () => google('signIn')); return new Promise(() => {}); }
+  }
   if (!session) {
     const choice = await choose(explain(authError));
     if (choice === 'google') { await google('signIn'); return new Promise(() => {}); } // page redirects
@@ -91,7 +97,9 @@ async function call(fn, params) {
     if (!error) return data;
     const retry = !status || status >= 500 || status === 408;
     if (attempt >= 2 || !retry) {
+      if (/maintenance/.test(error.message || '')) maintenance();
       const e = new Error(/account_banned/.test(error.message || '') ? 'This account has been suspended.'
+        : /maintenance/.test(error.message || '') ? 'The server is under maintenance.'
         : status === 401 ? 'Session expired. Reload to sign in again.' : 'Server unavailable. Try again.');
       e.status = status; throw e;
     }
@@ -114,6 +122,20 @@ let beat;
 function startHeartbeat() {
   clearInterval(beat);
   beat = setInterval(() => { if (!document.hidden) sb.rpc('heartbeat').then(() => {}, () => {}); }, 60_000);
+}
+
+/** Maintenance state and the current server announcement (no sign-in needed). */
+export async function status() {
+  const {data} = await sb.rpc('server_status').then(x => x, () => ({}));
+  return data || null;
+}
+let maintShown = false;
+// The owner sign-in button is offered only when nobody is signed in on this
+// device, so a guest garden is never replaced by another account.
+async function maintenance(signIn = null) {
+  if (maintShown) return; maintShown = true;
+  const m = await import('./maintenance.js');
+  m.showMaintenance(status, signIn);
 }
 
 export const account = {
@@ -147,6 +169,8 @@ export const social = {
   report: (messageId, reason) => call('chat_report', {p_message_id: messageId, p_reason: reason}),
   ranking: board => call('leaderboard', {p_board: board}),
   daily: claim => call('daily_reward', {p_claim: !!claim, p_request: uuid()}),
+  status,
+  admin: (action, args = {}) => call('admin', {p_action: action, p_args: args}),
   moderate: (action, publicId, minutes, reason, messageId) =>
     call('admin_moderate', {p_action: action, p_public_id: publicId ?? null, p_minutes: minutes ?? null,
       p_reason: reason ?? null, p_message_id: messageId ?? null}),

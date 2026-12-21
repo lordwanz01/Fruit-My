@@ -147,6 +147,38 @@ async function openProfile(p){await p.click('#btnProfile');await p.waitForSelect
   const before=await B.textContent('#coinVal');await B.click('#dlClaim');await B.waitForTimeout(1500);
   log('Daily reward:',await toast(B),'| coins',before,'->',await B.textContent('#coinVal'),'| claimed card',await B.$eval('.dl-day.done',e=>e.innerText.replace(/\s+/g,' ')));
   await B.click('#sheetClose');await B.waitForTimeout(300);}
+ // ---- PWA install + owner admin panel, announcements, maintenance
+ {const db=async(q,v)=>{const c=new Client({database:process.env.TEST_DB||'fruitmy_phase2a_e2e'});await c.connect();const r=await c.query(q,v);await c.end();return r.rows};
+  const man=await B.evaluate(()=>fetch('./manifest.webmanifest').then(r=>r.json()));
+  const icons=await B.evaluate(m=>Promise.all(m.icons.map(i=>new Promise(ok=>{const im=new Image();im.onload=()=>ok(im.naturalWidth);im.onerror=()=>ok(0);im.src=i.src}))),man);
+  log('PWA manifest:',man.name,man.start_url,man.display,'| icons',icons.join(','),'| link',await B.getAttribute('link[rel=manifest]','href'));
+  await B.click('#btnSettings');await B.waitForSelector('#pwaBtn');log('Settings install row:',(await B.textContent('#pwaBtn')).trim());await B.click('#sheetClose');await B.waitForTimeout(300);
+  // C is not the owner: no admin button, and the server refuses admin calls
+  await openProfile(C);await C.waitForTimeout(800);log('C admin button:',!!await C.$('#adminBtn'),'| C admin call:',JSON.stringify(await C.evaluate(()=>import('./v1/src/online/backend.js').then(m=>m.social.admin('overview')))));
+  await C.click('#sheetClose');
+  await db("insert into private.admins(user_id) select id from auth.users where email is not null on conflict do nothing");await B.reload();await ready(B);
+  await openProfile(B);await B.waitForSelector('#adminBtn',{timeout:5000});await B.click('#adminBtn');await B.waitForSelector('.ad-stat');await B.waitForTimeout(400);
+  log('Admin overview:',(await B.$$eval('.ad-stat',e=>e.slice(0,4).map(x=>x.innerText.replace(/\s+/g,' ')))).join(' | '));
+  await B.screenshot({path:out+'/online-6-admin.png'});
+  await B.click('[data-t="players"]');await B.waitForSelector('#adRes .ad-row');log('Admin players:',await B.$$eval('#adRes .ad-row',e=>e.length));
+  await B.click('#adRes .ad-row');await B.waitForSelector('.ad-head');await B.waitForTimeout(300);
+  log('Admin player:',(await B.textContent('.ad-head')).replace(/\s+/g,' ').trim().slice(0,90),'| tx rows',await B.$$eval('.ad-scroll',e=>e.map(x=>x.children.length).join('/')));
+  await B.screenshot({path:out+'/online-6-player.png'});
+  await B.click('[data-t="coins"]');await B.waitForSelector('#adTx .ad-row, #adTx .lead:not(:empty)');await B.waitForTimeout(400);log('Admin transactions:',await B.$$eval('#adTx .ad-row',e=>e.length));
+  await B.click('[data-t="server"]');await B.waitForSelector('#adSend');
+  await B.fill('#adText','Event durian malam ini jam 9!');await B.click('#adSend');log('Announce:',await toast(B));
+  await C.reload();await ready(C);await C.waitForSelector('.svn',{timeout:8000});log('C banner:',(await C.textContent('.svn span')));
+  await C.screenshot({path:out+'/online-6-notice.png'});
+  await C.click('.svn button');await C.waitForTimeout(500);log('C banner closed:',!await C.$('.svn'));
+  await B.waitForSelector('#adMaint');await B.fill('#adMsg','Kemas kini 10 minit');await B.click('#adMaint');log('Maintenance on:',await toast(B));
+  await C.reload();await C.waitForSelector('.mt',{timeout:10000});log('C maintenance screen:',(await C.textContent('.mt-card')).replace(/\s+/g,' ').trim(),'| owner button',!!await C.$('.mt-owner'));
+  await C.screenshot({path:out+'/online-6-maintenance.png'});
+  await B.reload();await ready(B);log('B (owner) still plays during maintenance:',!await B.$('.mt'),await B.textContent('#pName'));
+  await openProfile(B);await B.waitForSelector('#adminBtn');await B.click('#adminBtn');await B.click('[data-t="server"]');await B.waitForSelector('#adMaint');
+  await B.click('#adMaint');log('Maintenance off:',await toast(B));
+  await C.waitForSelector('#loading.done',{timeout:30000});await C.waitForTimeout(500);log('C back in the game after maintenance:',!await C.$('.mt'));
+  await B.click('[data-t="log"]');await B.waitForSelector('#adBody .ad-row');log('Admin log:',(await B.$$eval('#adBody .ad-row span',e=>e.map(x=>x.textContent.trim()))).slice(0,4).join(' | '));
+  await B.click('#sheetClose');await B.waitForTimeout(300);}
  // logout -> back to the account choice
  await openProfile(B);await B.click('[data-a="out"]');await B.waitForSelector('.ld-account button');log('B logout -> choose screen shown');
  for(const [n,p] of [['A',A],['B',B],['C',C]])log(n,'errors:',p.errors.length?p.errors:'none');

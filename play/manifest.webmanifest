@@ -1,0 +1,20 @@
+{
+  "id": "./?online=1",
+  "name": "FRUIT MY",
+  "short_name": "FRUIT MY",
+  "description": "Kebun buah Malaysia: roll benih, tanam, kutip syiling dan tetas pet.",
+  "lang": "ms",
+  "start_url": "./?online=1",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "portrait",
+  "background_color": "#0c2a36",
+  "theme_color": "#0c2a36",
+  "categories": ["games"],
+  "icons": [
+    {"src": "./v1/assets/app/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "./v1/assets/app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "./v1/assets/app/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
