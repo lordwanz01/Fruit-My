@@ -274,3 +274,26 @@ Masih menunggu kelulusan pemilik: jualan pet (dimatikan), harga telur muktamad (
 - `20261225000000_roll_grace.sql`: server terima roll sehingga 400 ms awal, tetapi roll seterusnya dikira dari masa yang dirancang (`greatest(now, next_roll_at) + cooldown`). Purata tetap 1 roll / 3 s (2 s Fast Roll).
 - Klien (`cloud.js`): ukur masa pergi-balik rangkaian; hantar roll lebih awal (maks 400 ms) dalam mod dalam talian sahaja; tanam dan kutip dipaparkan serta-merta (pengiraan sama seperti server, `localSim.js`), kemudian disahkan oleh server. Jika server menolak, kebun dimuat semula.
 - Tetapan Auth projek baharu mesti dibuat oleh pemilik: Anonymous sign-ins, Manual linking, Google provider, Site URL dan Redirect URLs.
+
+## 14. Phase 3 — sosial (tanpa ranking)
+
+Migrasi: `supabase/migrations/20261226000000_phase3_social.sql` (sudah dipasang di Fruit My SG).
+
+| Ciri | Siapa boleh | Perlindungan |
+|---|---|---|
+| Cari pemain (nama atau ID), senarai dalam talian | Semua yang log masuk | Had 60 permintaan/minit; tiada syiling atau benih ditunjuk |
+| Lawat kebun | Semua yang log masuk | Baca sahaja; tiada fungsi untuk mengubah kebun orang lain |
+| Suka Kebun | Akaun Google | Sekali sehari setiap kebun; bukan kebun sendiri |
+| Kawan (minta, terima, tolak, buang) | Akaun Google | Had 200 kawan, 50 permintaan menunggu; serentak dikunci |
+| Sekat pemain | Semua | Mesej dan permintaan dari pemain disekat tidak sampai |
+| Chat global | Google hantar, Guest baca | 120 aksara, 3 s antara mesej, 6 mesej / 30 s, tiada mesej berulang 60 s, tiada pautan, penapis kata kesat |
+| Lapor mesej | Semua | Sekali setiap mesej, 10 laporan / 10 minit |
+| Pengumuman buah jarang | Automatik | Legendary, Mythic, Secret sahaja; pet shiny tidak diumumkan |
+| Moderasi (sorok, mute, ban) | Pemilik sahaja (`private.admins`) | Disemak di server; setiap tindakan direkod dalam `private.moderation_log` |
+
+Chat dikemas kini setiap 3 saat semasa dibuka dan 20 saat semasa ditutup (polling, bukan Realtime).
+
+Untuk menambah atau membuang admin, jalankan di SQL Editor:
+`insert into private.admins (user_id) select user_id from public.player_profiles where public_id = <ID>;`
+
+Ujian: `tests/phase3_test.sql` (dalam `run_local.sh`), ujian serentak 5–6, dan ujian browser (chat, lawat, suka, kawan).
