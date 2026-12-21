@@ -203,6 +203,15 @@ export const sfx = {
     }else if(event==='nibble'){
       // Two soft pecks at the float.
       hit(520,0,.07,.05,.6);hit(470,.11,.06,.05,.6);wash(2600,900,0,.08,.05);
+    }else if(event==='surge'){
+      // The fish thrashes: a heavy splash and a rod thud.
+      wash(2200,300,0,.34,.3);hit(150,0,.36,.18,.55);wash(3600,900,.12,.18,.14);
+    }else if(event==='strain'){
+      // The line creaks under too much pull.
+      hit(940,0,.05,.07,1.25);
+    }else if(event==='snap'){
+      // The line breaks: a sharp twang, then slack.
+      hit(1250,0,.3,.06,.35);hit(330,.02,.22,.32,.5);wash(5200,700,0,.16,.2);
     }else if(event==='bite'){
       wash(1700,400,0,.19,.32);hit(220,0,.48,.12,2.6);pluck(83,.073,.29,.42);
     }else if(event==='reel'){

@@ -26,7 +26,28 @@ export function draw(value){
 export const halfWidth=l=>16-1.5*l;
 export const centre=(l,n)=>50+Math.round((4+2*l)*Math.sin(n*(.09+.018*l)));
 export const step=(p,held,l)=>Math.max(0,Math.min(100,p+(held?1:-1)*(3+.5*l)));
-export const inside=(p,l,n)=>Math.abs(p-centre(l,n))<=halfWidth(l);
+// Fish surges (Rare and above): the target jumps for 0.5 s. Fixed by the cast token,
+// so the server replays exactly the same fight. Rare 1, Epic 2, Legendary+ 3 surges.
+const HEX='0123456789abcdef';
+export function surges(l,token){
+ const count=l<2?0:Math.min(l-1,3),h=String(token||'').toLowerCase().replace(/-/g,''),out=[];
+ const slot=Math.floor(38/Math.max(1,count));
+ const digit=i=>Math.max(0,HEX.indexOf(h[i]||'0'));
+ for(let k=0;k<count;k++)out.push({start:6+k*slot+digit(k)%Math.max(1,slot-5),dir:digit(k+8)%2?-1:1});
+ return out;
+}
+const SHAPE=[1,2,2,2,1];
+export const surging=(list,n)=>list.find(s=>n>=s.start&&n<s.start+5);
+export function target(l,n,list=[]){
+ const s=surging(list,n),off=s?s.dir*Math.floor((8+l)*SHAPE[n-s.start]/2):0;
+ return Math.max(16,Math.min(84,centre(l,n)+off));
+}
+export const inside=(p,l,n,list=[])=>Math.abs(p-target(l,n,list))<=halfWidth(l);
+// Line tension 0-100: holding raises it (faster in a surge), letting go lowers it. 100 snaps the line.
+export const tense=(v,held,l,surge)=>Math.max(0,Math.min(100,v+(held?6+l+(surge?4:0):-(9+l))));
+export const SNAP=100;
+// Each surge adds 0.5 s to the fight (50 steps = 5 s without surges).
+export const ticks=list=>50+5*list.length;
 export const need=l=>26+Math.round(1.5*l);
 // Collection badges (cosmetic), computed by the server from the collection.
 // id = set: 0 Common ... 6 Secret, 7 all six Jeti exclusives, 8 weekly champion. pic = shown fish.
