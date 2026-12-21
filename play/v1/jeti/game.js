@@ -2,14 +2,18 @@ import {jetty} from '../src/online/backend.js';
 import {names,tiers,colors,tier,kg,art,step,pose,icon,weights,pct,rare,centre,inside,halfWidth,need} from './catalog.js';
 import {fishing,cinematic} from './effects.js';
 import {sfx} from '../src/audio/sfx.js';
+import {t} from '../src/i18n.js';
+import {loading} from './loader.js';
 
 export function install(g,api=jetty){
  if(!document.querySelector('link[href="./v1/jeti/style.css"]')){const style=document.createElement('link');
  style.rel='stylesheet';style.href='./v1/jeti/style.css';document.head.append(style);}
- const dock=document.querySelector('#hud .dock');
+ // A floating world-map style tile above the bottom bar: the six-tile dock stays as it is.
+ const bar=document.querySelector('#hud .bottom')||document.querySelector('#hud .dock')||document.body;
  const trigger=document.createElement('button');
- trigger.className='jEnter raw';trigger.innerHTML=icon('basket')+'<span>Jeti</span>';
- dock.append(trigger);dock.classList.add('hasJetty');
+ trigger.className='jEnter';trigger.type='button';trigger.innerHTML='<span>'+t('Fishing')+'</span>';
+ trigger.setAttribute('aria-label',t('Fishing'));
+ bar.append(trigger);
  const d=document.createElement('dialog');d.className='jetty raw';document.body.append(d);
  const $=selector=>d.querySelector(selector);
  let animator,release=0,poses,state,frame,session=0,busy=false,phase,holding=false;
@@ -26,9 +30,14 @@ export function install(g,api=jetty){
  }
  const button=(id,label)=>'<button id="j'+id+'">'+label+'</button>';
  const bind=(id,fn)=>$('#j'+id).onclick=fn;
+ let leaving=false;
  function close(){
-   if(busy||locked)return;
-   session++;cancelAnimationFrame(frame);cancelAnimationFrame(animator);d.close();d.replaceChildren();
+   if(busy||locked||leaving||!d.open)return;
+   leaving=true;session++;cancelAnimationFrame(frame);
+   // Fade back to the garden; the garden kept growing on the server meanwhile.
+   d.classList.add('jOut');
+   setTimeout(()=>{cancelAnimationFrame(animator);d.close();d.classList.remove('jOut','jIn');d.replaceChildren();leaving=false;
+     if(g.online)g.reloadJettyBalance?.()},380);
  }
  d.oncancel=e=>{e.preventDefault();close()};
  async function request(action,args,done){
@@ -41,15 +50,26 @@ export function install(g,api=jetty){
      if(data.bag)state=data;
      done(data);
    }catch(e){
-     busy=false;close();g.hud.toast('Jeti tidak dapat dihubungi. Cuba lagi.',4000);console.warn(e);
+     busy=false;if(d.open)d.close();d.replaceChildren();g.hud.toast('Jeti tidak dapat dihubungi. Cuba lagi.',4000);console.warn(e);
    }
  }
- trigger.onclick=()=>{
-   if(d.open||busy)return;
+ let entering=false;
+ trigger.onclick=async()=>{
+   if(d.open||busy||entering)return;
+   entering=true;
    if(g.roll.auto)g.roll.setAuto(false);
    g.roll.setState('closed');
-   d.innerHTML='<div class="jNote">Menuju ke Jeti Rimba…</div>';d.showModal();
-   request('load',{},()=>home());
+   sfx.ui?.('open');
+   const female=g.icons.portrait().includes('hero1');
+   // Load the jetty data while every image the lake needs is decoded.
+   let data=null,failed=null;
+   const job=api('load',{}).then(r=>{if(r?.error)failed=r.error;else data=r}).catch(e=>{failed='Jeti tidak dapat dihubungi. Cuba lagi.';console.warn(e)});
+   const screen=loading(female);
+   await screen.run([job]);
+   if(failed||!data){screen.close();entering=false;g.hud.toast(failed||'Jeti tidak dapat dihubungi. Cuba lagi.',4000);return}
+   state=data;
+   d.classList.add('jIn');d.showModal();home();
+   screen.close();entering=false;
  };
 
  function animate(draw){
@@ -255,7 +275,7 @@ export async function start(g){
      const data=await jetty('news',{after});
      for(const row of data.news){
        after=Math.max(after,row.seq);
-       queue.push('🎣 '+row.name+' mendapat '+tiers[tier(row.id)]+' '+names[row.id]+'!');
+       queue.push(row.name+' mendapat '+tiers[tier(row.id)]+' '+names[row.id]+'!');
      }
    }catch{/* Try again on the next poll. */}
  },20000);

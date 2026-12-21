@@ -48,4 +48,10 @@ psql -q -t -A -d "$DB" -c "$(gclaims $G2) select public.friend_action('request',
 wait
 r=$(psql -t -A -d "$DB" -c "select count(*)||'/'||max(status) from public.friendships where '$G1' in (user_lo,user_hi)")
 [ "$r" = "1/accepted" ] && echo "ok - two players asking each other at once become friends once" || { echo "FAIL friend race: $r"; exit 1; }
+# 7) Jeti Rimba: the same fish bag sold from two devices at once is paid once.
+psql -q -d "$DB" -c "insert into private.jetty_player (uid, version) values ('$G1', 3); insert into private.jetty_bag values ('$G1', 3, 2, 25, 16)"
+C0=$(psql -t -A -d "$DB" -c "select coins from public.player_state where user_id='$G1'")
+for i in 1 2 3; do psql -q -t -A -d "$DB" -c "$(gclaims $G1) select public.jetty('sell', jsonb_build_object('request', gen_random_uuid(), 'version', 3));" >/dev/null & done; wait
+r=$(psql -t -A -d "$DB" -c "select (coins-$C0)||'/'||(select count(*) from public.coin_transactions where user_id='$G1' and reason='jetty_sale')||'/'||(select qty from private.jetty_bag where uid='$G1' and item=3) from public.player_state where user_id='$G1'")
+[ "$r" = "16/1/0" ] && echo "ok - Jeti fish sold from 3 devices at once: paid once (16 coins, 1 ledger row)" || { echo "FAIL jetty double sell: $r"; exit 1; }
 echo "CONCURRENCY PASSED"

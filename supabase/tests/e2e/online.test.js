@@ -80,7 +80,8 @@ async function openProfile(p){await p.click('#btnProfile');await p.waitForSelect
  await B.fill('#chatInput','visit http://evil.example');await B.press('#chatInput','Enter');log('B link toast:',await toast(B));
  {const c=new Client({database:process.env.TEST_DB||'fruitmy_phase2a_e2e'});await c.connect();
   await c.query(`insert into public.rare_finds (user_id,kind,fruit_id,mutation,rarity) select user_id,'fruit','tarap','gold','epic' from public.player_profiles where username='Kak Durian'`);
-  await c.query(`insert into public.rare_finds (user_id,kind,pet_id,rarity) select user_id,'pet','durian-dragon','legendary' from public.player_profiles where username='Kak Durian'`);await c.end()}
+  await c.query(`insert into public.rare_finds (user_id,kind,pet_id,rarity) select user_id,'pet','durian-dragon','legendary' from public.player_profiles where username='Kak Durian'`);
+  await c.query(`insert into public.rare_finds (user_id,kind,jetty_item,rarity) select user_id,'jetty',29,'secret' from public.player_profiles where username='Kak Durian'`);await c.end()}
  await C.click('#chatToggle');await C.waitForTimeout(1500);
  log('C announcements:',await C.$$eval('#chatMsgs .announce',e=>e.map(x=>x.innerText.trim())));await C.screenshot({path:out+'/online-3-chat.png'});
  log('C dock labels:',(await C.$$eval('.dock .medal>span',e=>e.map(x=>x.innerText))).join(','));
@@ -108,6 +109,25 @@ async function openProfile(p){await p.click('#btnProfile');await p.waitForSelect
  await B.click('#socLike');log('B like toast:',await toast(B),'| likes',await B.textContent('#socLikes'));
  await B.click('[data-f="request"]');log('B friend toast:',await toast(B));
  await B.click('#sheetClose');await B.waitForTimeout(300);
+ // ---- Jeti Rimba: floating Memancing tile -> loading screen -> lake -> back to the garden
+ {await B.waitForSelector('#hud .jEnter',{timeout:8000});
+  const tile=await B.$eval('#hud .jEnter',e=>{const r=e.getBoundingClientRect();return {label:e.innerText,w:Math.round(r.width),bottom:Math.round(r.bottom),right:Math.round(innerWidth-r.right)}});
+  log('Jeti tile:',JSON.stringify(tile),'| dock tiles',await B.$$eval('.dock .medal',e=>e.length));
+  await B.screenshot({path:out+'/online-4-garden-tile.png'});
+  const coins0=await B.textContent('#coinVal');
+  await B.click('#hud .jEnter');
+  await B.waitForSelector('dialog.jLoad[open]',{timeout:3000});
+  await B.waitForTimeout(250);await B.screenshot({path:out+'/online-4-loading.png'});
+  log('Jeti loading:',await B.$eval('dialog.jLoad h1',e=>e.textContent),'| tip',!!(await B.textContent('.jlTip')).trim());
+  await B.waitForSelector('dialog.jetty[open] #jCast',{timeout:15000});
+  log('Jeti loaded to',await B.$eval('.jlPct',e=>e.textContent).catch(()=>'(closed)'),'| hero',await B.$eval('.jHero',e=>e.getAttribute('src')));
+  await B.waitForTimeout(700);await B.screenshot({path:out+'/online-4-jetty.png'});
+  log('Jeti loader gone:',await B.$('dialog.jLoad')===null);
+  await B.click('#jBack');await B.waitForFunction(()=>!document.querySelector('dialog.jetty[open]'),null,{timeout:3000});
+  log('Jeti back to garden | coins',coins0,'->',await B.textContent('#coinVal'),'| tile still there',!!await B.$('#hud .jEnter'));
+  await B.click('#chatToggle').catch(()=>{});await B.waitForTimeout(1500);
+  log('B jetty announcement:',(await B.$$eval('#chatMsgs .announce',e=>e.map(x=>x.innerText.trim()))).filter(x=>/Leviathan/.test(x)));
+  await B.click('#chatToggle').catch(()=>{});}
  // logout -> back to the account choice
  await openProfile(B);await B.click('[data-a="out"]');await B.waitForSelector('.ld-account button');log('B logout -> choose screen shown');
  for(const [n,p] of [['A',A],['B',B],['C',C]])log(n,'errors:',p.errors.length?p.errors:'none');

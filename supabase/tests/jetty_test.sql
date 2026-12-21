@@ -1,4 +1,4 @@
--- Throwaway test DB only, after supabase_stub.sql, all migrations and docs/jeti/jeti_rimba.sql.
+-- Throwaway test DB only, after supabase_stub.sql and all migrations (Jeti: 20261229000000_jeti_rimba.sql).
 begin;
 do $$
 declare
@@ -33,5 +33,9 @@ begin
  assert r#>>'{bag,22,qty}'='0' and r#>>'{bag,24,qty}'='1' and r#>>'{bag,29,qty}'='1';
  assert (select count(*) from public.coin_transactions where user_id=u and reason='jetty_sale')=1;
  assert jsonb_array_length(public.jetty('rank','{}')->'rank')>0;
+ -- Legendary+ catches also reach the global chat
+ assert (select count(*) from public.rare_finds where user_id=u and kind='jetty')>=3;
+ assert public.chat_recent()->'rare'->-1->>'kind'='jetty';
+ raise notice 'ok - jetty: server prize, replayed trace, catch, sale to coins, rank, news, global chat';
 end $$;
 rollback;

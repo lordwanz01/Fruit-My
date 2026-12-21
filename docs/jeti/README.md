@@ -1,5 +1,14 @@
 # Jeti Rimba — FRUIT MY
 
+> **Status (2026-12-21): installed.** The reviewed SQL now lives in
+> `supabase/migrations/20261229000000_jeti_rimba.sql` and is applied to Fruit My SG.
+> Review changes: `private.rand()` instead of `random()`, a 120/min rate limit,
+> request ids validated, test accounts left out of the ranking, and catches
+> announced through `rare_finds` (kind `jetty`) so they show in global chat.
+> The old `docs/jeti/jeti_rimba.sql` draft was removed so it cannot be applied by mistake.
+> In the game the entry is the floating Memancing tile above the dock, with a loading
+> screen (`play/v1/jeti/loader.js`).
+
 ## Demo
 
 Serve the repository root with `python -m http.server 8000`. Open `/play/jeti.html`. The demo has a separate local save, coin balance and personal best. No account or network calls to Supabase. Use the back arrow to change farmer. Tap any Koleksi card to preview a reveal without granting it.
@@ -8,7 +17,7 @@ Serve the repository root with `python -m http.server 8000`. Open `/play/jeti.ht
 
 1. Review this branch against current main. Keep the existing login, original root site, previous Supabase project and ordinary fruit/egg pools unchanged.
 2. Use only Fruit My SG (mlpqzcunxegueugcydkx). Confirm Phase 3 and announcements migrations are already present, including private.require_user, private.add_coins, private.is_banned and private.blocked_between. Check existing schema and migration history for conflicts. The proposed SQL is deliberately outside automatic migrations.
-3. Review the coin economy and validate the SQL on a disposable database first. For tests load supabase/tests/supabase_stub.sql, supabase/migrations/*.sql in filename order, docs/jeti/jeti_rimba.sql, then supabase/tests/jetty_test.sql. Never run the stub or tests on live SG.
+3. Review the coin economy and validate the SQL on a disposable database first. For tests load supabase/tests/supabase_stub.sql, supabase/migrations/*.sql in filename order, supabase/migrations/20261229000000_jeti_rimba.sql (already in the migrations folder), then supabase/tests/jetty_test.sql. Never run the stub or tests on live SG.
 4. Apply only docs/jeti/jeti_rimba.sql once as a tracked migration to SG after review. Deploy the branch with its assets. The Jeti button appears only after a successful authenticated jetty('ready') response in /play/?online=1. The demo save is never imported.
 5. Test a guest and a linked account, reload, sell once, confirm the garden balance, check blocked users and ranking, and verify rare notifications with two accounts. Verify existing rolls, tutorial and gardens. To disable the entry point remove the dynamic Jeti import in play/v1/src/main.js and redeploy. Keep saved data.
 

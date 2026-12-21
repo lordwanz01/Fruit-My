@@ -1,14 +1,10 @@
-#hud .dock.hasJetty{grid-template-columns:repeat(7,minmax(0,1fr))}
-.jEnter,.jetty button,.jetty output,.jetty header>*{background:linear-gradient(#175368,#052534);border:2px solid #ffd67e;border-radius:16px;box-shadow:inset 0 1px 3px #fff6,0 3px 5px #001d27aa;color:white;font-weight:650;text-shadow:0 2px 3px #00141c}
-.jEnter{pointer-events:auto;font-size:clamp(17px,5vw,29px);display:grid;place-content:center}
-.jEnter span{font-size:clamp(10px,2.8vw,14px)}
+.jetty button,.jetty output,.jetty header>*{background:linear-gradient(#175368,#052534);border:2px solid #ffd67e;border-radius:16px;box-shadow:inset 0 1px 3px #fff6,0 3px 5px #001d27aa;color:white;font-weight:650;text-shadow:0 2px 3px #00141c}
 .jetty{width:min(100vw,66dvh);height:100dvh;max-width:none;max-height:none;margin:auto;padding:0;border:none;background:#032530;color:white;overflow:hidden;container-type:size;font-size:clamp(12px,2.1dvh,19px);text-align:center}
 .jetty::backdrop{background:#031d28ed}
 .jetty .jWorld,.jetty .jReveal{position:absolute;inset:0;background:center/100% 100% url(lake.webp);isolation:isolate}
 .jetty button{padding:2cqw;touch-action:manipulation;min-height:42px;line-height:1.1}
 .jetty button:active{filter:brightness(1.18)}
 .jetty small{display:block;font-size:3.5cqw;margin:1cqw 0}
-.jEnter .jIcon{width:1.2em;height:1.2em;object-fit:contain;margin:auto}
 .jetty header,.jetty footer>div{display:flex;justify-content:space-between;align-items:center;gap:2cqw}
 .jetty header{padding:calc(1.6cqh + env(safe-area-inset-top)) 3cqw 0}
 .jetty header>*{padding:2cqw;font-size:4cqw}
@@ -85,3 +81,33 @@
 .jetty .jReveal:disabled{opacity:1;cursor:default;-webkit-text-fill-color:currentColor}
 .jHint{font-variant-numeric:tabular-nums}
 .jReveal:disabled .jHint{color:#e1edf4}
+
+/* Memancing entry: a dock-style tile floating above the bottom bar, so the six dock tiles keep their places. */
+#hud .jEnter{position:absolute;right:7px;bottom:calc(100% + 8px);width:calc((100% - 29px)/6);min-width:54px;max-width:84px;aspect-ratio:246/268;padding:0;border:0;background:url(../assets/art/d6.webp) center/100% 100% no-repeat;clip-path:polygon(18% 0,82% 0,100% 17%,100% 83%,82% 100%,18% 100%,0 83%,0 17%);pointer-events:auto;cursor:pointer;animation:jBob 3.2s ease-in-out infinite;filter:drop-shadow(0 0 6px #ffd76a88);touch-action:manipulation}
+#hud .jEnter:active{transform:scale(.94)}
+#hud .jEnter>span{position:absolute;left:6%;right:6%;top:73.5%;height:14.5%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:clamp(7px,2.2vw,11px);letter-spacing:-.01em;line-height:1;white-space:nowrap;overflow:hidden;text-shadow:0 1px 0 #00302c,0 0 3px #001d1a}
+@keyframes jBob{0%,100%{translate:0 0}50%{translate:0 -3px}}
+#hud .bottom:has(.chat.open) .jEnter,body.chat-typing #hud .jEnter{display:none}
+@media(max-height:540px) and (orientation:landscape) and (min-aspect-ratio:4/3){#hud .jEnter{bottom:auto;top:-90px;width:58px}}
+@media(prefers-reduced-motion:reduce){#hud .jEnter{animation:none}}
+/* Fade in from the loading screen and back out to the garden. */
+.jetty.jIn{animation:jFade .45s ease both}
+.jetty.jOut{animation:jFade .38s ease reverse both}
+.jetty.jOut::backdrop{animation:jFade .38s ease reverse both}
+@keyframes jFade{from{opacity:0;scale:1.03}to{opacity:1;scale:1}}
+/* Loading screen */
+.jLoad{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#021c26;color:#fff;overflow:hidden;animation:jFade .3s ease both}
+.jLoad::backdrop{background:#021c26}
+.jLoad.jlOut{animation:jFade .42s ease reverse both}
+.jlBg{position:absolute;inset:-4%;background:center/cover url(lake.webp);animation:jlZoom 14s ease-in-out infinite alternate;filter:saturate(1.1)}
+.jlBg:after{content:'';position:absolute;inset:0;background:linear-gradient(#021c2655,#021c2610 35%,#021c26aa 70%,#021c26f2)}
+@keyframes jlZoom{from{transform:scale(1)}to{transform:scale(1.08) translateY(-1.5%)}}
+.jLoad canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.jlBody{position:absolute;left:50%;bottom:calc(9dvh + env(safe-area-inset-bottom));translate:-50% 0;width:min(86vw,460px);text-align:center}
+.jlBody small{display:block;letter-spacing:.32em;color:#ffdf81;font-weight:700;font-size:clamp(11px,3vw,14px);text-shadow:0 2px 4px #000}
+.jlBody h1{margin:.1em 0 .45em;font-size:clamp(34px,11vw,62px);line-height:1;font-weight:900;letter-spacing:.06em;background:linear-gradient(#fff6cf,#ffd15c 55%,#c98a16);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #3d2405) drop-shadow(0 0 14px #ffcf6a88)}
+.jlTip{min-height:3.2em;margin:0 0 1.1em;padding:.7em 1em;border:1px solid #ffd67e88;border-radius:12px;background:#032a37cc;font-size:clamp(12px,3.4vw,15px);line-height:1.35;transition:opacity .26s}
+.jlTip.swap{opacity:0}
+.jlBar{height:14px;border-radius:9px;border:2px solid #ffd67e;background:#01161e;box-shadow:inset 0 2px 4px #000a,0 0 10px #4ff2e555;overflow:hidden}
+.jlBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#16b8b0,#6ff3e2 60%,#ffe08a);box-shadow:0 0 10px #8ffff0}
+.jlPct{display:block;margin-top:.45em;font-size:clamp(13px,3.6vw,16px);color:#ffe9a8;text-shadow:0 2px 3px #000}

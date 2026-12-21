@@ -45,6 +45,8 @@ const MS = new Map(Object.entries({
   'Watch animation': 'Tonton animasi',
   'got': 'dapat',
   'hatched': 'menetas',
+  'caught': 'menangkap',
+  'Fishing': 'Memancing',
   'pet': 'pet',
   'ON': 'HIDUP',
   'AUTO OFF': 'AUTO MATI',
