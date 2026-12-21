@@ -7,6 +7,7 @@ import {haptics} from '../haptics.js';
 import {HATCH_COOLDOWN_MS} from '../guest.js';
 const base='./v1/assets/pets/';
 const amount=n=>n.toLocaleString('en-US');
+const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const ability=({type,value})=>({growth:'Growth time −',coin:'Coins +',mutationLuck:'Mutation luck +',fruitLuck:'Fruit luck +'})[type]+value+'%';
 export const petArt=p=>`<span class="petArt" data-tier-pet="${p.rarity}" data-shiny="${!!p.shiny}"><i aria-hidden="true"></i><img alt="" src="${base+p.id}.webp"></span>`;
 const scope={coin:'Mature fruit income. Fractional coins carry over.',growth:'Speeds up remaining growth while equipped.',mutationLuck:'Boosts Diamond, Toxic, Galaxy and Void on seed rolls.',fruitLuck:'Boosts Epic through Secret on seed rolls.'};
@@ -21,7 +22,7 @@ export function nursery(h,tab='nature',scroll=0){
  const pets=own?st.pals:PETS.filter(p=>p.egg===tab);
  const found=new Set(st.pals.map(p=>p.id));
  const tabs=Object.keys(EGGS).map(k=>`<button data-egg="${k}" aria-pressed="${tab===k}">${eggImg(k)}${EGGS[k].name}</button>`).join('');
- const owned=own?st.pals.map((p,i)=>`<button class="petOwned" data-index="${i}" data-tier-pet="${p.rarity}">${petArt(p)}<span>${p.name}<small>${p.shiny?'✦ Shiny · ':''}${p.rarity}</small></span><strong>${i===st.equipped?'Equipped':'View'}</strong></button>`).join(''):'';
+ const owned=own?st.pals.map((p,i)=>`<button class="petOwned" data-index="${i}" data-tier-pet="${p.rarity}">${petArt(p)}<span>${p.nick?esc(p.nick)+' <em>'+p.name+'</em>':p.name}<small>${p.shiny?'✦ Shiny · ':''}${p.rarity}</small></span><strong>${i===st.equipped?'Equipped':'View'}</strong></button>`).join(''):'';
  h.openSheet(`<h2>Pet Nursery</h2><p class="lead">${amount(st.coins)} coins · ${found.size} / 14 discovered</p>
  ${st.pet?`<div class="activePet">✦ ${st.pet.name} · ${ability(st.pet.ability)}</div>`:''}
  <div class="nestTabs">${tabs}<button data-egg="mine" aria-pressed="${own}">My pets (${st.pals.length})</button></div>
@@ -74,11 +75,12 @@ async function hatchEgg(h,tab,btn,scroll){
 }
 function detail(h,p,tab,scroll,index=-1,born=false){
  const g=h.game,preview=index<0,active=!preview&&g.state.equipped===index;
- h.openSheet(`<h2>${born?'New companion':p.name}</h2>
+ h.openSheet(`<h2>${born?'New companion':p.nick?esc(p.nick):p.name}</h2>
  <div class="petFocus ${born?'newborn':''}" data-tier-pet="${p.rarity}">
  <small>${p.rarity} · ${fmtPct(PET_RARITY_ODDS[p.rarity])}</small>
  ${petArt(p)}${born?eggImg(p.egg):''}
- <b>${born?p.name:EGGS[p.egg].name}${p.shiny?' · ✦ Shiny':''}</b></div>
+ <b>${born||p.nick?p.name:EGGS[p.egg].name}${p.shiny?' · ✦ Shiny':''}</b></div>
+ ${preview?'':`<form class="petNick" data-nickform><input id="petNick" maxlength="16" autocomplete="off" enterkeyhint="done" placeholder="${t('Name your pet')}" value="${esc(p.nick||'')}"><button class="pbtn alt" data-nick>${t('Save name')}</button></form>`}
  <p class="lead">${active?'Active':'When equipped'} · ${ability(p.ability)}<br>${scope[p.ability.type]}<br>Shiny · ${SHINY.shiny}% per hatch, same as Secret. White aura only.</p>
  <div class="btnrow"><button class="pbtn alt" data-back>Back</button>
  ${preview?'<button class="pbtn" aria-pressed="false" data-glow>Try Shiny</button>':`<button class="pbtn" data-equip>${active?'Call pet':'Equip'}</button>`}</div>
@@ -92,6 +94,18 @@ function detail(h,p,tab,scroll,index=-1,born=false){
  if(watch)watch.onclick=()=>g.roll.present({pet:p.id,name:p.name,rarity:p.rarity,shiny:!!p.shiny,egg:EGGS[p.egg].name},t('Preview'));
  const again=el.querySelector('[data-again]');
  if(again){again.onclick=()=>hatchEgg(h,p.egg,again,scroll);holdHatch(again)}
+ const nick=el.querySelector('[data-nickform]');
+ if(nick)nick.onsubmit=async e=>{
+  e.preventDefault();const input=nick.querySelector('input'),btn=nick.querySelector('button');
+  btn.disabled=true;
+  try{
+   const r=await g.renamePet(index,input.value);if(!r)return;
+   p.nick=r.nick||null;input.value=p.nick||'';input.blur();sfx.ui('saved');haptics.buzz(15);
+   h.toast(p.nick?t('Name saved')+' · '+p.nick:t('Name removed'));
+   if(g.state.equipped===index)g.showPal?.(g.state.pals[index]);
+   if(!born){const title=el.closest('.sheet,#sheet')?.querySelector('h2')||el.querySelector('h2');if(title)title.textContent=p.nick||p.name}
+  }finally{btn.disabled=false}
+ };
  const sell=el.querySelector('[data-sell]');
  if(sell&&!active){
   // Two taps: the first arms the button for 3 s, the second sells.

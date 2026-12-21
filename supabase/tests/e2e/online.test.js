@@ -74,6 +74,12 @@ async function openProfile(p){await p.click('#btnProfile');await p.waitForSelect
  log('A pets left:',await A.$$eval('#sheetBody .petOwned',e=>e.map(x=>x.innerText.replace(/\n+/g,' ')).join(' / ')).catch(()=>'-'));
  await A.click('#sheetBody .petOwned >> nth=0').catch(()=>{});await A.waitForTimeout(400);
  log('A equipped pet sell button disabled:',await A.$eval('#sheetBody [data-sell]',e=>e.disabled).catch(()=>'no button'));
+ // name the equipped pet; it shows on the garden companion and to visitors
+ await A.fill('#petNick','Si Comot');await A.click('#sheetBody [data-nick]');log('A pet name toast:',await toast(A));
+ await A.click('#sheetClose');await A.waitForTimeout(400);
+ await A.click('#pal');await A.waitForTimeout(300);log('A tap pet -> tag:',(await A.$eval('#pal .palTag',e=>e.innerText).catch(()=>'-')).replace(/\n+/g,' '),'| hearts',await A.$$eval('#pal .bond',e=>e.length),'| tier fx',await A.$eval('#pal',e=>e.dataset.tier+' '+e.querySelectorAll('.palFx i').length+' particles'));
+ await A.screenshot({path:out+'/online-2b-pet-tap.png'});
+ await A.click('#pal .palTag');await A.waitForTimeout(500);log('A tag opens:',await A.$eval('#sheetBody h2',e=>e.textContent.trim()));
  await A.click('#sheetClose');await A.waitForTimeout(400);
  // rename + gender saved online
  await A.click('#scrim').catch(()=>{});await A.waitForTimeout(600);
@@ -127,6 +133,7 @@ async function openProfile(p){await p.click('#btnProfile');await p.waitForSelect
  await C.click('[data-tab="search"]');await C.fill('#socQ','Kak');await C.press('#socQ','Enter');await C.waitForTimeout(800);
  log('C search "Kak":',(await C.$$eval('#socList .soc-player b',e=>e.map(x=>x.textContent))).join(', '));
  await C.click('#socList .soc-player');await C.waitForSelector('.soc-plots');
+ log('C visit pet line:',await C.$eval('#sheetBody .lead',e=>e.textContent.trim()).catch(()=>'-'));
  log('C visits:',await C.$eval('#sheetBody h2',e=>e.textContent.trim()),'| plots',await C.$$eval('.soc-plot',e=>e.length),'| like btn disabled? (guest)',await C.$eval('#socLike',e=>e.disabled));
  await C.click('#socLike');log('C guest like toast:',await toast(C));
  await C.screenshot({path:out+'/online-3-garden.png'});
@@ -149,6 +156,7 @@ async function openProfile(p){await p.click('#btnProfile');await p.waitForSelect
   await B.waitForSelector('dialog.jLoad[open]',{timeout:3000});
   await B.waitForTimeout(250);await B.screenshot({path:out+'/online-4-loading.png'});
   log('Jeti loading:',await B.$eval('dialog.jLoad h1',e=>e.textContent),'| tip',!!(await B.textContent('.jlTip')).trim());
+  await B.waitForSelector('dialog.jetty[open] #jCast',{timeout:15000});log('B pet on the jetty:',await B.$eval('.jPal',e=>e.dataset.tier).catch(()=>'none'));
   await B.waitForSelector('dialog.jetty[open] #jCast',{timeout:15000});
   log('Jeti loaded to',await B.$eval('.jlPct',e=>e.textContent).catch(()=>'(closed)'),'| hero',await B.$eval('.jHero',e=>e.getAttribute('src')));
   await B.waitForTimeout(700);await B.screenshot({path:out+'/online-4-jetty.png'});

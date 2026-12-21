@@ -1,6 +1,8 @@
 import {petArt} from './ui/pets.js';
 import {PETS,RARITY_ORDER} from './config/gameConfig.js';
 import {sfx} from './audio/sfx.js';
+import {haptics} from './haptics.js';
+import {lang} from './i18n.js';
 
 export function companions(g){
  const pal=document.getElementById('pal'),hero=document.getElementById('farmer');
@@ -8,7 +10,68 @@ export function companions(g){
  const palette=['#ffd675','#90ff95','#6de7ff','#de8fff','#ffcf31','#ff4693','#fffcb0'];
  // Walk on the inner plaza. Keep the walker in front of the farmer when crossing.
  const stops=[[65,43],[64,48],[58,51],[50,53],[42,52],[34,49],[29,45]];
- let pos=1,action=0,idle,pose;
+ let pos=1,action=0,idle,pose,level=0,sleeping=false,tagTimer=0,lastInput=Date.now();
+ // Rarity effect layer around the pet: more particles and richer light for rarer pets.
+ const fxCount=[0,3,3,4,5,6,6];
+ const fxLayer=(tier,shiny)=>'<span class="palFx" aria-hidden="true">'+'<i></i>'.repeat(Math.max(fxCount[tier],shiny?4:0))+'</span>';
+ function burst(colour,n=8,spread=1){
+   if(reduced.matches||pal.hidden)return;
+   for(let i=0;i<n;i++){
+     const s=document.createElement('span');s.className='palSpark';s.style.setProperty('--c',colour);pal.append(s);
+     const a=(i/n)*Math.PI*2+Math.random()*.4,r=pal.offsetWidth*(.45+Math.random()*.4)*spread;
+     s.animate([{transform:'translate(-50%,-50%) scale(.3)',opacity:1},{transform:'translate(calc(-50% + '+(Math.cos(a)*r).toFixed(1)+'px),calc(-50% + '+(Math.sin(a)*r-r*.3).toFixed(1)+'px)) scale(1)',opacity:0}],
+       {duration:700+Math.random()*300,easing:'cubic-bezier(.2,.8,.3,1)'}).finished.then(()=>s.remove(),()=>s.remove());
+   }
+ }
+ function hop(frames,duration){if(!reduced.matches)pal.querySelector('.hop')?.animate(frames,{duration,easing:'ease-in-out'})}
+ function wake(){
+   if(!sleeping)return;
+   sleeping=false;pal.classList.remove('sleeping');pal.querySelector('.palZ')?.remove();
+   hop([{transform:'none'},{transform:'translateY(-30%)'},{transform:'none'}],420);rest();
+ }
+ function sleep(){
+   if(sleeping||pal.hidden||reduced.matches)return;
+   clear();sleeping=true;pal.classList.add('sleeping');
+   pal.insertAdjacentHTML('beforeend','<span class="palZ" aria-hidden="true"><b>z</b><b>z</b><b>Z</b></span>');
+ }
+ function showTag(){
+   const p=g.state.pet;if(!p)return;
+   clearTimeout(tagTimer);pal.querySelector('.palTag')?.remove();
+   const tag=document.createElement('span');tag.className='palTag';
+   tag.innerHTML='<b></b><small>'+(lang==='en'?'View':'Lihat')+' ›</small>';tag.firstChild.textContent=p.nick||p.name;
+   pal.append(tag);tagTimer=setTimeout(()=>tag.remove(),2800);
+ }
+ function interact(){
+   lastInput=Date.now();
+   if(sleeping){wake();sfx.petTap(level);haptics.buzz(12);showTag();return}
+   clear();
+   const moves=[
+     [{transform:'none'},{transform:'translateY(-34%) scale(1.05,.95)'},{transform:'translateY(4%) scale(1.08,.9)'},{transform:'none'}],
+     [{transform:'none'},{transform:'translateY(-22%) rotate(-12deg)'},{transform:'translateY(-22%) rotate(12deg)'},{transform:'none'}],
+     [{transform:'none'},{transform:'scale(1.15,.85)'},{transform:'translateY(-28%) scale(.92,1.1)'},{transform:'none'}],
+   ];
+   hop(moves[Math.floor(Math.random()*moves.length)],560);
+   heart();setTimeout(heart,180);
+   if(level>=3)burst(getComputedStyle(pal).getPropertyValue('--aura')||'#fff',level+2,.8);
+   sfx.petTap(level);haptics.buzz(12);showTag();rest();
+ }
+ // Reactions to the game: a rare roll, Collect All.
+ g.petReact=(kind,colour)=>{
+   if(pal.hidden)return;
+   lastInput=Date.now();if(sleeping)wake();
+   clear();
+   if(kind==='rare'){
+     hop([{transform:'none'},{transform:'translateY(-45%) rotate(-8deg)'},{transform:'translateY(-55%) rotate(8deg)'},{transform:'translateY(-30%)'},{transform:'none'}],760);
+     burst(colour||'#ffd65a',10,1.1);sfx.petCheer();
+   }else if(kind==='dance'){
+     hop([{transform:'none'},{transform:'translateY(-20%) rotate(-10deg)'},{transform:'none'},{transform:'translateY(-20%) rotate(10deg)'},{transform:'none'},{transform:'translateY(-26%)'},{transform:'none'}],1100);
+     heart();setTimeout(heart,350);setTimeout(heart,700);
+   }
+   rest();
+ };
+ // Falls asleep after 45 s without a touch; any touch wakes it.
+ addEventListener('pointerdown',e=>{lastInput=Date.now();if(sleeping&&!e.target.closest?.('#pal'))wake()},{capture:true,passive:true});
+ setInterval(()=>{if(!document.hidden&&!sleeping&&Date.now()-lastInput>45e3&&!g.hud.sheetOpen&&g.roll.state!=='expanded'&&!g.roll.auto)sleep()},5e3);
  function clear(){
    action++;clearTimeout(idle);
    pal.getAnimations().forEach(a=>a.cancel());
@@ -25,6 +88,7 @@ export function companions(g){
    clearTimeout(idle);
    if(reduced.matches||pal.hidden)return;
    idle=setTimeout(()=>{
+     if(sleeping)return;
      if(document.hidden||g.hud.sheetOpen||g.roll.state==='expanded')return rest();
      const options=[0,1,5,6].filter(i=>i!==pos);
      walk(options[Math.floor(Math.random()*options.length)]);
@@ -32,6 +96,7 @@ export function companions(g){
  }
  async function walk(dest,called=false){
    if(pal.hidden)return;
+   if(sleeping)wake();
    clear();const token=action;
    const body=pal.querySelector('.hop'),face=pal.querySelector('img');
    const dir=Math.sign(dest-pos);
@@ -52,12 +117,13 @@ export function companions(g){
  }
  g.callPal=()=>walk(1,true);
  g.showPal=p=>{
-   clear();pal.hidden=!p;pal.replaceChildren();if(!p)return;
-   const def=PETS.find(d=>d.id===p.id),level=RARITY_ORDER.indexOf(def.rarity);
-   pal.setAttribute('aria-label',p.name+' · Companion');
+   clear();sleeping=false;pal.classList.remove('sleeping');pal.hidden=!p;pal.replaceChildren();if(!p)return;
+   const def=PETS.find(d=>d.id===p.id);level=RARITY_ORDER.indexOf(def.rarity);
+   pal.dataset.tier=def.rarity;pal.dataset.shiny=String(!!p.shiny);
+   pal.setAttribute('aria-label',(p.nick||p.name)+' · Companion');
    pal.style.setProperty('--aura',p.shiny?'#fff':palette[level]);
    pal.classList.toggle('radiant',p.shiny||level>=3);
-   pal.innerHTML='<span class="hop">'+petArt(p)+'</span>';
+   pal.innerHTML=fxLayer(level,p.shiny)+'<span class="hop">'+petArt(p)+'</span>';
    place(1);rest();
  };
  g.character={setColors(){},emote(type){
@@ -85,7 +151,7 @@ export function companions(g){
    hero.innerHTML='<span class="doll"><img alt="" src="'+src+'">'+(male?'<img alt="" class="hand" src="'+src+'">':'')+'</span>';
    hero.classList.toggle('boy',male);
  };
- pal.onclick=()=>{sfx.unlock();g.hud.openPet()};
+ pal.onclick=e=>{sfx.unlock();if(e.target.closest('.palTag')){clearTimeout(tagTimer);e.target.closest('.palTag').remove();g.hud.openPet()}else interact()};
  hero.onclick=()=>{sfx.unlock();g.hud.openCharacter()};
  reduced.onchange=rest;
 }

@@ -167,6 +167,7 @@ export class RollPanel {
       if (cine && !special) this.game.hud.rareBanner(res);
     }
     if(!special)sfx.reveal(res.rarity,0,false,quiet);
+    if(RARITIES[res.rarity].order>=2)this.game.petReact?.('rare',RARITIES[res.rarity].ui);
     this._renderInfo();
     return res;
   }

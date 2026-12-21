@@ -514,7 +514,7 @@ export class Hud {
     const def = PETS.find((x) => x.id === pet.id), R = RARITIES[pet.rarity];
     const ab = def?.ability, abText = !ab ? '' : ab.type === 'coin' ? `Coin +${ab.value}%` : ab.type === 'growth' ? `Growth time −${ab.value}%` : ab.type === 'mutationLuck' ? `Mutation Luck +${ab.value}%` : `Fruit Luck +${ab.value}%`;
     this.openSheet(`
-      <h2>${icon('pets')} ${esc(pet.name)}</h2>
+      <h2>${icon('pets')} ${esc(pet.nick || pet.name)}${pet.nick ? ` <small>${esc(pet.name)}</small>` : ''}</h2>
       <div class="petFocus" data-tier-pet="${pet.rarity}">${petArt(pet)}</div>
       <div class="chips">${rchip(pet.rarity)}<span class="chip">${def?.egg === 'celestial' ? 'Celestial Egg' : 'Nature Egg'}</span>${pet.shiny ? '<span class="chip shiny">SHINY</span>' : ''}<span class="chip">Equipped</span></div>
       <div class="stats">

@@ -404,6 +404,14 @@ function act(s,a,now){
   if(s.equipped===null)equipPet(s,0,now);return {hatched:pet.name};
  }
  case 'equip':check(Number.isInteger(a.index)&&s.pals[a.index]);equipPet(s,a.index,now);break;
+ case 'renamePet':{
+  // Cosmetic pet name (same rules as the server's pet_rename).
+  check(Number.isInteger(a.index)&&s.pals[a.index]&&s.pals[a.index].id===a.petId);
+  const n=String(a.name??'').trim().replace(/\s+/g,' ');
+  check(!n||(n.length<=16&&/^[\p{L}\p{N} _'.-]+$/u.test(n)),'Use 1-16 letters, numbers or spaces.');
+  if(n)s.pals[a.index].nick=n;else delete s.pals[a.index].nick;
+  return {nick:n||null};
+ }
  default:check(false);
  }
  return {};

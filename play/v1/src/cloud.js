@@ -56,6 +56,15 @@ export async function connect(g,progress){
   }
  }
  window.addEventListener('online',()=>{tail=tail.then(()=>needsSync&&sync())});
+ // Cosmetic pet name. Online it goes to pet_rename (no garden revision); offline through the guest save.
+ g.renamePet=async(index,name)=>{
+  const p=g.state.pals[index];if(!p)return null;
+  if(!online)return g.act('renamePet',{index,petId:p.id,name});
+  let r;try{r=await g.social.petRename(index,p.id,name)}catch(e){r={error:e.message}}
+  if(r?.error){g.hud.toast(r.error);return null}
+  p.nick=r.nick||null;if(g.state.equipped===index)g.showPal?.(p);
+  return r;
+ };
  g.act=(type,args={})=>{
   const task=async()=>{
    const label=document.getElementById('pTag');
@@ -114,6 +123,7 @@ export async function connect(g,progress){
   const budget={left:22};
   gains.forEach(({plot,amount},i)=>g.hud.flyCoins(g.plots.screenPos(plot,g.camera,g.size.width,g.size.height),amount,{delay:i*100,budget,quiet:!plot}));
   g.character.emote('cheer');plot?sfx.collect():sfx.collectAll();
+  if(!plot)setTimeout(()=>g.petReact?.('dance'),250);
   haptics.buzz(plot?20:[20,40,20,40,50]);
  };
  g.collectPlot=async plot=>{
