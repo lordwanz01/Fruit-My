@@ -70,6 +70,7 @@ async function hatchEgg(h,tab,btn,scroll){
   if(cine)g.roll.present({pet:pet.id,name:pet.name,rarity:pet.rarity,shiny:!!pet.shiny,egg:EGGS[pet.egg].name},t('New companion'));
   else sfx.hatch(pet.shiny,matchMedia('(prefers-reduced-motion: reduce)').matches);
   if(!h.sheetOpen||!btn.isConnected)return h.toast('Hatched '+result.hatched+'!');
+  g.checkAchievements?.();
   detail(h,pet,tab,scroll,index,true);
  }finally{h.hatching=false;btn.disabled=false;holdHatch(btn)}
 }

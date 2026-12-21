@@ -81,6 +81,14 @@ async function openProfile(p){await p.click('#btnProfile');await p.waitForSelect
  await A.screenshot({path:out+'/online-2b-pet-tap.png'});
  await A.click('#pal .palTag');await A.waitForTimeout(500);log('A tag opens:',await A.$eval('#sheetBody h2',e=>e.textContent.trim()));
  await A.click('#sheetClose');await A.waitForTimeout(400);
+ // achievements: worked out by the server; pick an unlocked title (the test raises the real counter first)
+ await (async()=>{const c=new Client({database:process.env.TEST_DB||'fruitmy_phase2a_e2e'});await c.connect();
+   await c.query("update public.player_state set rolls=10000 where user_id=(select user_id from public.player_profiles where public_id=100001)");await c.end()})();
+ await openProfile(A);await A.click('#achBtn');await A.waitForSelector('#sheetBody .achs');
+ log('A achievements:',await A.$eval('#sheetBody .achs .lead',e=>e.innerText),'| titles',await A.$$eval('#sheetBody [data-title]',e=>e.map(x=>x.innerText).join(', ')));
+ await A.click('#sheetBody [data-title="roll_10k"]');log('A title toast:',await toast(A));
+ await A.screenshot({path:out+'/online-2b-achievements.png'});
+ await A.click('#sheetClose');await A.waitForTimeout(400);
  // rename + gender saved online
  await A.click('#scrim').catch(()=>{});await A.waitForTimeout(600);
  await openProfile(A);await A.screenshot({path:out+'/online-2-profile-guest.png'});
@@ -133,6 +141,7 @@ async function openProfile(p){await p.click('#btnProfile');await p.waitForSelect
  await C.click('[data-tab="search"]');await C.fill('#socQ','Kak');await C.press('#socQ','Enter');await C.waitForTimeout(800);
  log('C search "Kak":',(await C.$$eval('#socList .soc-player b',e=>e.map(x=>x.textContent))).join(', '));
  await C.click('#socList .soc-player');await C.waitForSelector('.soc-plots');
+ log('C visit title:',await C.$eval('#sheetBody i.ttl',e=>e.textContent).catch(()=>'-'),'| badges',await C.$$eval('#sheetBody .chip',e=>e.map(x=>x.textContent).filter(x=>x.includes('★')).join('')));
  log('C visit pet line:',await C.$eval('#sheetBody .lead',e=>e.textContent.trim()).catch(()=>'-'));
  log('C visits:',await C.$eval('#sheetBody h2',e=>e.textContent.trim()),'| plots',await C.$$eval('.soc-plot',e=>e.length),'| like btn disabled? (guest)',await C.$eval('#socLike',e=>e.disabled));
  await C.click('#socLike');log('C guest like toast:',await toast(C));

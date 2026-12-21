@@ -189,6 +189,8 @@ export const social = {
   friend: (action, publicId) => call('friend_action', {p_action: action, p_public_id: publicId}),
   friends: () => call('friend_list'),
   chatSend: text => call('chat_send', {p_body: text}),
+  achievements: () => call('achievements'),
+  setTitle: id => call('set_title', {p_id: id}),
   petRename: (index, petId, name) => call('pet_rename', {p_index: index, p_pet_id: petId, p_name: name}),
   chatRecent: (after = 0, afterRare = 0) => call('chat_recent', {p_after: after, p_after_rare: afterRare}),
   report: (messageId, reason) => call('chat_report', {p_message_id: messageId, p_reason: reason}),

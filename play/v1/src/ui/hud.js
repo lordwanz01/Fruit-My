@@ -17,6 +17,7 @@ import { sfx, audio } from '../audio/sfx.js';
 import { fullscreen } from './fullscreen.js';
 import { t, lang, LANGS, setLang } from '../i18n.js';
 import { haptics } from '../haptics.js';
+import { titleTag as titleTagFn } from './achievements.js';
 
 const $ = (id) => document.getElementById(id);
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
@@ -436,7 +437,7 @@ export class Hud {
     const g = this.game, p = g.state.player, c = g.state.character;
     this.openSheet(`
       <h2><span class="avatar" style="width:46px;height:46px"><img src="${$('avatarImg').src}" alt=""></span> ${esc(p.username)}</h2>
-      <div class="chips"><span class="chip">${!g.online?'Guest · This browser':p.guest===false?'Google account':'Guest · Online'}</span><span class="chip">Level ${p.level}</span>${p.publicId?`<span class="chip">ID ${p.publicId}</span>`:''}</div>
+      ${g.state.title ? `<p class="lead">${titleTagFn(g.state.title)}</p>` : ''}<div class="chips"><span class="chip">${!g.online?'Guest · This browser':p.guest===false?'Google account':'Guest · Online'}</span><span class="chip">Level ${p.level}</span>${p.publicId?`<span class="chip">ID ${p.publicId}</span>`:''}</div>
       <div class="stats">
         <div class="stat"><small>Coins</small><b>${icon('coin')}${fmtCoins(g.state.coins)}</b></div>
         <div class="stat"><small>Plots</small><b>${g.state.plots.filter((x) => x.unlocked).length} / ${GARDEN.maxPlots}</b></div>
@@ -447,7 +448,7 @@ export class Hud {
       <h4>Farmer name</h4>
       <input id="farmerName" aria-label="Farmer name" maxlength="16" style="box-sizing:border-box;width:100%;padding:12px;font:inherit;border-radius:12px;background:#102a42;color:white;border:1px solid #479798">
       <div class="btnrow"><button class="pbtn" id="rename">Save name</button><button class="pbtn alt" id="charBtn">Character</button><button class="pbtn alt" id="emoteBtn">Emote</button></div>
-      ${g.social ? '<div class="btnrow" id="dailyRow"><button class="pbtn gold" id="dailyBtn">Daily Reward</button></div>' : ''}
+      ${g.social ? '<div class="btnrow" id="dailyRow"><button class="pbtn gold" id="dailyBtn">Daily Reward</button><button class="pbtn alt" id="achBtn">Achievements</button></div>' : ''}
       ${g.online?`<h4>Account</h4><div id="acct"><p class="lead">Checking account…</p></div>`:''}
       <p class="note">${g.online?'Saved on the FRUIT MY server.':'Saved only in this browser. Clearing site data removes your progress.'} Mature fruit earns coins for up to 8 hours between collections. Tap Collect All when you return.</p>`, el=>{
       if(g.online)this.bindAccount(el.querySelector('#acct'));
@@ -461,6 +462,8 @@ export class Hud {
         const b = document.createElement('button'); b.className = 'pbtn alt raw'; b.id = 'adminBtn'; b.textContent = 'Panel Admin';
         b.onclick = () => import('./admin.js').then(m => m.openAdmin(this)); row.append(b);
       });
+      const ach = el.querySelector('#achBtn');
+      if (ach) ach.onclick = () => import('./achievements.js').then(m => m.openAchievements(this));
       const daily = el.querySelector('#dailyBtn');
       if (daily) daily.onclick = async () => {
         const m = await import('./daily.js'); const r = await g.social.daily(false).catch(e => ({error: e.message}));
