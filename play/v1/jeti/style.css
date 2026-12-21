@@ -111,3 +111,6 @@
 .jlBar{height:14px;border-radius:9px;border:2px solid #ffd67e;background:#01161e;box-shadow:inset 0 2px 4px #000a,0 0 10px #4ff2e555;overflow:hidden}
 .jlBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#16b8b0,#6ff3e2 60%,#ffe08a);box-shadow:0 0 10px #8ffff0}
 .jlPct{display:block;margin-top:.45em;font-size:clamp(13px,3.6vw,16px);color:#ffe9a8;text-shadow:0 2px 3px #000}
+/* Long presses (BALING / TARIK) must never select text or open the copy menu on phones. */
+.jetty,.jetty *,.jLoad,.jLoad *,#hud .jEnter{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#jCast,#jPull{touch-action:none}

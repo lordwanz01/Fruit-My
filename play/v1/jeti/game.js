@@ -109,6 +109,7 @@ export function install(g,api=jetty){
    el.onkeyup=()=>{if(key==='key'){key=null;up()}};
    el.onblur=()=>{if(key!==null){key=null;up()}};
    el.oncontextmenu=e=>e.preventDefault();
+   el.onselectstart=e=>e.preventDefault();
  }
  let t0,power;
  function charge(){
