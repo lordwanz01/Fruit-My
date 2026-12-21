@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Simultaneous-request tests. Run after run_local.sh (uses the same database).
+set -euo pipefail
+DB=${TEST_DB:-fruitmy_phase2a_test}
+U=00000000-0000-0000-0000-0000000000d1
+claims="select set_config('request.jwt.claims','{\"sub\":\"$U\",\"role\":\"authenticated\",\"is_anonymous\":true}',false); set role authenticated;"
+psql -q -d "$DB" -c "insert into auth.users (id, is_anonymous) values ('$U', true)"
+
+# 1) Two brand-new sessions create the account at the same moment.
+for i in 1 2 3 4; do psql -q -t -A -d "$DB" -c "$claims select public.game_load()->>'revision';" >/dev/null & done; wait
+n=$(psql -t -A -d "$DB" -c "select (select count(*) from public.profiles where user_id='$U')||'/'||(select count(*) from public.player_plots where user_id='$U')||'/'||(select sum(count) from public.player_seeds where user_id='$U')")
+[ "$n" = "1/9/1" ] && echo "ok - 4 simultaneous first loads create exactly one account (1 profile, 9 plots, 1 seed)" || { echo "FAIL concurrent create: $n"; exit 1; }
+
+# 2) Two devices send an action with the same revision at the same time.
+out1=$(mktemp); out2=$(mktemp)
+psql -q -t -A -d "$DB" -c "$claims begin; select public.game_action('color',0,'{\"part\":\"hair\",\"value\":\"#111111\"}',gen_random_uuid())->>'code'; select pg_sleep(1); commit;" >"$out1" &
+sleep 0.3
+psql -q -t -A -d "$DB" -c "$claims select coalesce(public.game_action('color',0,'{\"part\":\"hair\",\"value\":\"#222222\"}',gen_random_uuid())->>'code','applied');" >"$out2" &
+wait
+r=$(psql -t -A -d "$DB" -c "select revision||' '||(character->'colors'->>'hair') from public.player_state join public.profiles using (user_id) where user_id='$U'")
+grep -q conflict "$out2" && [ "$r" = "1 #111111" ] && echo "ok - simultaneous actions on one revision: first applies, second waits and gets a conflict" || { echo "FAIL concurrent action: $(cat $out1 $out2) $r"; exit 1; }
+
+# 3) The same request sent twice in parallel (double tap / network retry) applies once.
+RID=$(cat /proc/sys/kernel/random/uuid)
+for i in 1 2 3; do psql -q -t -A -d "$DB" -c "$claims select public.game_action('color',1,'{\"part\":\"eyes\",\"value\":\"#333333\"}','$RID')->>'revision';" >/dev/null & done; wait
+r=$(psql -t -A -d "$DB" -c "select revision from public.player_state where user_id='$U'")
+[ "$r" = "2" ] && echo "ok - the same request id sent 3 times at once is applied once" || { echo "FAIL duplicate: revision $r"; exit 1; }
+echo "CONCURRENCY PASSED"

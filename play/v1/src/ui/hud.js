@@ -59,8 +59,9 @@ export class Hud {
   setPlayer(p) {
     $('pName').textContent = p.username;
     const tag = $('pTag');
-    tag.textContent='Guest · Local';document.querySelector('.avatar .lvl').textContent=p.level;
-    tag.className = p.guest ? '' : 'google';
+    tag.textContent=!this.game.online?'Guest · Local':p.guest===false?'Google · Cloud':'Guest · Cloud';
+    document.querySelector('.avatar .lvl').textContent=p.level;
+    tag.className = p.guest===false ? 'google' : '';
   }
   setAvatar(url) { if (url) $('avatarImg').src = url; }
   setCoins(n, ratePer10s) {
@@ -418,7 +419,7 @@ export class Hud {
     const g = this.game, p = g.state.player, c = g.state.character;
     this.openSheet(`
       <h2><span class="avatar" style="width:46px;height:46px"><img src="${$('avatarImg').src}" alt=""></span> ${esc(p.username)}</h2>
-      <div class="chips"><span class="chip">Guest · This browser</span><span class="chip">Level ${p.level}</span></div>
+      <div class="chips"><span class="chip">${!g.online?'Guest · This browser':p.guest===false?'Google account':'Guest · Online'}</span><span class="chip">Level ${p.level}</span>${p.publicId?`<span class="chip">ID ${p.publicId}</span>`:''}</div>
       <div class="stats">
         <div class="stat"><small>Coins</small><b>${icon('coin')}${fmtCoins(g.state.coins)}</b></div>
         <div class="stat"><small>Plots</small><b>${g.state.plots.filter((x) => x.unlocked).length} / ${GARDEN.maxPlots}</b></div>
@@ -429,11 +430,31 @@ export class Hud {
       <h4>Farmer name</h4>
       <input id="farmerName" aria-label="Farmer name" maxlength="16" style="box-sizing:border-box;width:100%;padding:12px;font:inherit;border-radius:12px;background:#102a42;color:white;border:1px solid #479798">
       <div class="btnrow"><button class="pbtn" id="rename">Save name</button><button class="pbtn alt" id="emoteBtn">Emote</button></div>
-      <p class="note">Saved only in this browser. Clearing site data removes your progress. Mature fruit earns coins for up to 8 hours between collections. Tap Collect All when you return.</p>`, el=>{
+      ${g.online?`<h4>Account</h4><div id="acct"><p class="lead">Checking account…</p></div>`:''}
+      <p class="note">${g.online?'Saved on the FRUIT MY server.':'Saved only in this browser. Clearing site data removes your progress.'} Mature fruit earns coins for up to 8 hours between collections. Tap Collect All when you return.</p>`, el=>{
+      if(g.online)this.bindAccount(el.querySelector('#acct'));
       el.querySelector('#farmerName').value=p.username;
       el.querySelector('#rename').onclick=async()=>{if(await g.act('name',{name:el.querySelector('#farmerName').value})){this.closeSheet();sfx.ui('saved');this.toast('Name saved')}};
       el.querySelector('#emoteBtn').onclick = () => { g.emote(); this.closeSheet(); };
     }, 'profile');
+  }
+
+  // Online account: link a guest to Google, switch account, log out.
+  async bindAccount(box){
+    const a=this.game.account;let info;
+    try{info=await a.info()}catch{box.innerHTML='<p class="lead">Account unavailable. Check your connection.</p>';return}
+    if(!box.isConnected)return;
+    box.innerHTML=info.guest
+      ?`<p class="lead">Guest garden. Link Google to keep your progress if this browser is cleared, and to play on other devices.</p>
+        <div class="btnrow"><button class="pbtn gold" data-a="link">Link Google account</button></div>
+        <div class="btnrow"><button class="pbtn alt" data-a="google">Sign in with Google</button><button class="pbtn alt" data-a="out">Log out</button></div>`
+      :`<p class="lead">Signed in with Google${info.email?' · '+esc(info.email):''}. Your garden is saved to this account on every device.</p>
+        <div class="btnrow"><button class="pbtn alt" data-a="out">Log out</button></div>`;
+    const run=fn=>async e=>{const b=e.currentTarget;b.disabled=true;try{await fn()}catch(err){this.toast(err.message,4000)}finally{b.disabled=false}};
+    const on=(k,fn)=>{const b=box.querySelector(`[data-a="${k}"]`);if(b)b.onclick=run(fn)};
+    on('link',()=>a.linkGoogle());
+    on('google',async()=>{if(confirm('Open the garden saved in your Google account? This guest garden is not merged and stays on this browser only until you log out.'))await a.signInGoogle()});
+    on('out',async()=>{if(!info.guest||confirm('Log out of this guest garden? Without a linked Google account it cannot be recovered.'))await a.logout()});
   }
 
   // ------------------------------------------------------------ character + pet info (tap them in the garden)
@@ -441,13 +462,18 @@ export class Hud {
     const g = this.game, p = g.state.player, c = g.state.character;
     this.openSheet(`
       <h2><span class="avatar" style="width:46px;height:46px"><img src="${$('avatarImg').src}" alt=""></span> ${esc(p.username)}</h2>
-      <div class="chips"><span class="chip">${c.gender === 'male' ? 'Male' : 'Female'} farmer</span><span class="chip">Local</span></div>
+      <div class="chips"><button class="chip" data-gender="male" aria-pressed="${c.gender==='male'}">Male farmer</button><button class="chip" data-gender="female" aria-pressed="${c.gender==='female'}">Female farmer</button><span class="chip">${g.online?'Saved online':'Local'}</span></div>
       <p class="lead">${g.flat?"Choose an emote to play with your pet. Wave calls your pet over.":"Tap a colour to customise your farmer."}</p>
       <div class="swatches">${Object.entries(c.colors).map(([k, v]) => `<span title="${cap(k)}"><input type="color" data-part="${k}" value="${v}" aria-label="${cap(k)}">${cap(k)}</span>`).join('')}</div>
       <div class="btnrow">${['wave', 'jump', 'spin', 'cheer'].map((e) => `<button class="pbtn alt" data-em="${e}">${cap(e)}</button>`).join('')}</div>`, (el) => {
       el.querySelectorAll('[data-part]').forEach(b=>b.onchange=async()=>{
-        c.colors[b.dataset.part]=b.value;g.character.setColors(c.colors);
+        if(!await g.act('color',{part:b.dataset.part,value:b.value}))return;
+        g.character.setColors(g.state.character.colors);
         this.setAvatar(g.icons.portrait(g.character.root,'style'+Date.now()));this.openCharacter();
+      });
+      el.querySelectorAll('[data-gender]').forEach(b=>b.onclick=async()=>{
+        if(b.dataset.gender===g.state.character.gender||!await g.act('gender',{value:b.dataset.gender}))return;
+        sfx.ui('saved');g.drawFarmer();this.setAvatar(g.icons.portrait());this.openCharacter();
       });
       el.querySelectorAll('[data-em]').forEach((b) => { b.onclick = () => { this.closeSheet();setTimeout(()=>{g.character.emote(b.dataset.em);if(!g.flat&&b.dataset.em==='wave')g.pet?.come()},240); }; });
     }, 'character');

@@ -938,3 +938,14 @@ dialog.fruitCinema[data-tier=secret]{background:radial-gradient(ellipse,#262626,
  .fruitCinema[data-tier=legendary] .fcFruit{animation:fcPop .42s var(--delay) cubic-bezier(.18,.9,.32,1.3) both,fcHover 2.5s calc(var(--delay) + .42s) ease-in-out infinite}
  .fruitCinema .fcFruit .fruitAura span{animation-iteration-count:infinite}
 }
+/* Phase 2A · tutorial bubble, account choice on the loading screen, gender chips */
+.tutorial{position:fixed;z-index:11;left:50%;top:calc(96px + var(--sat));transform:translateX(-50%);width:min(92vw,380px);box-sizing:border-box;padding:9px 64px 9px 14px;border-radius:16px;background:rgba(8,32,46,.9);border:1px solid rgba(95,240,224,.45);box-shadow:0 6px 20px rgba(0,0,0,.35);color:#eafffb;font-size:13px;line-height:1.3;pointer-events:auto}
+.tutorial small{display:block;color:var(--gold);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:10.5px}
+.tutorial b{font-weight:600}
+.tutorial button{position:absolute;right:8px;top:50%;transform:translateY(-50%);padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:inherit;font:inherit;font-size:12px}
+body[data-roll="expanded"] .tutorial{display:none}
+.ld-account{display:grid;gap:10px;width:min(80vw,300px);position:relative;z-index:1}
+.ld-account .pbtn{width:100%}
+.loading .ld-note{font-size:12px;opacity:.85;text-align:center}
+button.chip{font:inherit;font-size:11.5px;font-weight:600;color:inherit;cursor:pointer}
+button.chip[aria-pressed="true"]{background:var(--teal);color:#052b2b;border-color:var(--teal)}

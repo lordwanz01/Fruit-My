@@ -316,6 +316,7 @@ function act(s,a,now){
  const e=s.seeds.find(x=>x.key===a.key),p=s.plots.find(x=>x.plot===a.plot);
  switch(a.type){
  case 'color':check(['hair','eyes','skin','main','secondary','shoes','backpack'].includes(a.part)&&typeof a.value==='string'&&/^#[a-f0-9]{6}$/i.test(a.value));s.colors??={};s.colors[a.part]=a.value;break;
+ case 'gender':check(a.value==='male'||a.value==='female');s.gender=a.value;break;
  case 'name':{
   check(typeof a.name==='string'&&/^[\p{L}\p{N} _-]{3,16}$/u.test(a.name.trim()),'Use 3–16 letters, numbers, spaces, _ or -.');
   s.player.username=a.name.trim();break;

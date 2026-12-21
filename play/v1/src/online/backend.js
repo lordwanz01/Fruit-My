@@ -1,0 +1,133 @@
+// FRUIT MY · Supabase connection for the online (cloud save) mode.
+//
+// The browser never writes game tables. It only calls the server functions
+// game_load / game_action / complete_tutorial_step, which check the signed-in
+// player, validate the request and change the database in one transaction.
+import {ONLINE} from './config.js';
+
+const LIB = './v1/vendor/supabase-js-2.120.1.umd.js';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let sb = null;
+
+function loadLibrary() {
+  if (window.supabase?.createClient) return Promise.resolve();
+  return new Promise((ok, fail) => {
+    const s = document.createElement('script');
+    s.src = LIB; s.async = true;
+    s.onload = ok; s.onerror = () => fail(new Error('Could not load the online module. Check your connection.'));
+    document.head.append(s);
+  });
+}
+const uuid = () => crypto.randomUUID?.() ||
+  ([1e7] + -1e3 + -4e3 + -8e3 + -1e11).replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
+
+// Where Google sends the player back: this same page, still in online mode.
+function returnUrl() {
+  const u = new URL(location.href);
+  u.search = '?online=1'; u.hash = '';
+  return u.toString();
+}
+// Supabase reports OAuth problems in the URL (query or hash). Read, then tidy the URL.
+function takeAuthError() {
+  const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1));
+  const code = q.get('error_code') || h.get('error_code') || q.get('error') || h.get('error');
+  const text = q.get('error_description') || h.get('error_description');
+  return code ? {code, text} : null;
+}
+function tidyUrl() {
+  if (location.search !== '?online=1' || location.hash) history.replaceState(null, '', returnUrl());
+}
+function explain(err) {
+  if (!err) return null;
+  if (err.code === 'identity_already_exists')
+    return 'That Google account already has a FRUIT MY garden. Use "Sign in with Google" to open it. This guest garden stays on this device until you log out.';
+  if (err.code === 'access_denied') return 'Google sign-in was cancelled.';
+  return 'Sign-in problem: ' + (err.text || err.code).replace(/\+/g, ' ');
+}
+
+/**
+ * Starts online mode. `choose()` is asked only when there is no session yet and
+ * resolves to 'guest' or 'google'. Resolves to {api, account, notice}.
+ */
+export async function startOnline(choose, progress = () => {}) {
+  progress('Connecting…');
+  await loadLibrary();
+  const authError = takeAuthError();
+  sb = window.supabase.createClient(ONLINE.supabaseUrl, ONLINE.supabaseKey, {
+    auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce',
+           storageKey: 'fruitmy.online.auth'},
+  });
+  let {data: {session}} = await sb.auth.getSession();
+  tidyUrl();
+  if (!session) {
+    const choice = await choose(explain(authError));
+    if (choice === 'google') { await google('signIn'); return new Promise(() => {}); } // page redirects
+    progress('Creating your guest garden…');
+    const {data, error} = await sb.auth.signInAnonymously();
+    if (error) throw new Error(error.status === 429 ? 'Too many new guests from this network. Try again later.' : 'Could not start a guest session.');
+    session = data.session;
+  }
+  sb.auth.onAuthStateChange((event, s) => {
+    // Another tab logged out or switched account: reload into the right garden.
+    if (event === 'SIGNED_OUT' || (s && s.user.id !== session.user.id)) location.replace(returnUrl());
+  });
+  startHeartbeat();
+  return {api, account, notice: explain(authError)};
+}
+
+async function google(mode) {
+  const options = {redirectTo: returnUrl()};
+  const {error} = mode === 'link'
+    ? await sb.auth.linkIdentity({provider: 'google', options})
+    : await sb.auth.signInWithOAuth({provider: 'google', options});
+  if (error) throw new Error(mode === 'link' ? 'Could not start Google linking. Is manual linking enabled?' : 'Could not start Google sign-in.');
+}
+
+// One RPC call. Network failures and 5xx are retried with the SAME request id,
+// which the server recognises, so a retry can never apply an action twice.
+async function call(fn, params) {
+  for (let attempt = 0; ; attempt++) {
+    const {data, error, status} = await sb.rpc(fn, params);
+    if (!error) return data;
+    const retry = !status || status >= 500 || status === 408;
+    if (attempt >= 2 || !retry) {
+      const e = new Error(status === 401 ? 'Session expired. Reload to sign in again.' : 'Server unavailable. Try again.');
+      e.status = status; throw e;
+    }
+    await sleep(500 * (attempt + 1));
+  }
+}
+
+/** Same contract as guestAction() in guest.js: {now, revision, state, ...} or {error}. */
+export async function api(a) {
+  if (a.type === 'load') {
+    const d = await call('game_load');
+    if (!d?.state) throw new Error(d?.error || 'Could not load your garden.');
+    return d;
+  }
+  const {type, revision, compact, ...args} = a;
+  return call('game_action', {p_type: type, p_revision: revision, p_args: args, p_request: uuid()});
+}
+
+let beat;
+function startHeartbeat() {
+  clearInterval(beat);
+  beat = setInterval(() => { if (!document.hidden) sb.rpc('heartbeat').then(() => {}, () => {}); }, 60_000);
+}
+
+export const account = {
+  async user() { return (await sb.auth.getUser()).data.user; },
+  async info() {
+    const u = await this.user();
+    const google = u?.identities?.find(i => i.provider === 'google');
+    return {guest: !!u?.is_anonymous, email: google?.identity_data?.email || u?.email || '', id: u?.id};
+  },
+  linkGoogle: () => google('link'),
+  signInGoogle: () => google('signIn'),
+  async logout() {
+    await sb.auth.signOut({scope: 'local'});
+    location.replace(returnUrl());
+  },
+  /** Records a finished tutorial step; the server checks it really happened. */
+  async tutorial(step) { return call('complete_tutorial_step', {p_step: step}); },
+};
