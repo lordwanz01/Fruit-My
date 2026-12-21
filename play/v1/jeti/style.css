@@ -365,3 +365,97 @@
 .jetty .jMeter .jCatch.jUp img{scale:1.12}
 .jetty .jMeter .jCatch.jLow .jScore em{background:linear-gradient(90deg,#ff3b2f,#ff8a3d);box-shadow:0 0 12px #ff4b3e}
 .jetty .jMeter .jCatch.jLow .jScore{animation:jHot .25s infinite alternate}
+
+/* Jeti Rimba — lake HUD and catch stage */
+@font-face{font-family:JetiDisplay;src:url(oswald.woff) format('woff');font-weight:700;font-display:swap}
+@font-face{font-family:JetiUI;src:url(montserrat.woff) format('woff');font-weight:700;font-display:swap}
+.jetty{
+ --display:JetiDisplay,Impact,sans-serif;
+ --ui:JetiUI,system-ui,sans-serif;
+ --brass:#ffda8c;
+ --ink:linear-gradient(155deg,#124659f7,#052338f5 55%,#03182bf7);
+ --rim:inset 0 1px #fff3,inset 0 -3px #00142673,0 3px 7px #00111b66;
+}
+.jetty .jWorld header,.jetty .jWorld main,.jetty .jWorld footer,.jetty .jActs{font:700 3.5cqw var(--ui)}
+.jetty .jWorld:before{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+ background:linear-gradient(#001320dd,transparent 20%,transparent 72%,#001321eb);
+}
+.jetty .jWorld header{padding:calc(1.8cqh + env(safe-area-inset-top)) 4cqw 0;gap:3cqw}
+.jetty .jWorld header>*,
+.jetty main button,.jetty footer #jBag,.jetty footer #jSell,.jetty .jActs .jShare{
+ background:var(--ink);border:1px solid #efcf8abb;box-shadow:var(--rim);border-radius:3cqw;
+ text-shadow:0 1px 2px #00111c;
+}
+.jetty .jWorld header strong{
+ position:static;translate:none;width:auto;flex:1;text-align:left;background:none;border:none;box-shadow:none;padding:0;
+ font:700 6.4cqw/1.16 var(--display);text-transform:uppercase;letter-spacing:.025em;text-shadow:0 2px 4px #00121f;
+}
+.jetty header strong small{font:700 2.65cqw/1 var(--ui);letter-spacing:.27em;color:var(--brass)}
+.jetty .jWorld header b{font:700 4.6cqw var(--display);padding:.5cqw 3cqw .5cqw 1cqw;border-radius:9cqw;gap:1.6cqw}
+.jetty .jWorld #jBack{min-height:0;height:12cqw}
+.jetty .jWorld main{top:calc(12cqh + env(safe-area-inset-top));right:3cqw;gap:1.1cqh}
+.jetty main button,.jetty footer #jBag,.jetty footer #jSell{
+ position:relative;width:16.8cqw;padding:0;display:grid;place-content:center;justify-items:center;gap:.3cqh;
+ min-height:0;height:min(10cqh,17.6cqw);
+}
+.jetty main small,.jetty footer :is(#jBag,#jSell) small{font:700 3cqw/1.15 var(--ui);margin:0;letter-spacing:-.035em}
+.jetty main .jIcon,.jetty footer .jIcon{height:min(5.6cqh,10cqw);width:11cqw}
+.jetty main #jOdds{background:linear-gradient(145deg,#562e77,#170f34);border-color:#e3b6ff}
+.jetty .jDot{font:700 3cqw/4.2cqw var(--ui)}
+.jetty .jTrain,.jetty .jCombo{
+ left:4cqw;translate:none;top:calc(12cqh + env(safe-area-inset-top));width:max-content;max-width:72cqw;
+ background:#051e30ed;color:#ffe4a7;border:0;border-left:3px solid var(--brass);border-radius:1cqw;
+ font:700 3cqw/1.4 var(--ui);padding:1.4cqw 2cqw;box-shadow:0 2px 6px #00162355;letter-spacing:0;
+}
+.jetty .jWorld:has(.jTrain) .jCombo{top:calc(12cqh + 13cqw + env(safe-area-inset-top))}
+.jetty footer output{background:#021927ce;border:0;border-radius:2cqw;box-shadow:none;font:700 3.4cqw/1.35 var(--ui)}
+.jetty #jCast,.jetty .jActs .jGo{
+ color:#241707;background:linear-gradient(170deg,#fff2bd,#ffcf62 48%,#f5a331);
+ border:1px solid #fff1b9;border-radius:3cqw;box-shadow:inset 0 0 0 3px #ffefb255,0 3px #995011,0 6px 15px #170b0166;
+ text-shadow:0 1px #fff6;
+}
+.jetty #jCast{font:700 7cqw/1 var(--display);letter-spacing:.07em;min-height:0;height:min(10cqh,17.6cqw)}
+.jetty #jCast[style]{color:white;text-shadow:0 2px 3px #002232}
+.jetty #jCast svg{filter:none}
+.jetty :is(main,footer,.jActs) button:active{translate:0 2px;filter:brightness(1.12)}
+
+/* Let the tier light and the fish occupy the center of the stage. */
+.jetty .jReveal[data-tier]{
+ background-image:linear-gradient(#010d20f5,#02172bc9 22%,#00182c70 46%,#011426ed 78%,#010d1c),url(lake.webp);
+ padding:calc(6cqh + env(safe-area-inset-top)) 3cqw calc(16cqh + env(safe-area-inset-bottom));
+}
+.jetty .jReveal[data-tier="5"]{background-image:linear-gradient(#18010df7,#38031299,#11010afa),url(lake.webp)}
+.jetty .jReveal[data-tier="6"]{background-image:linear-gradient(#01040afd,#030811ba,#010307),url(lake.webp)}
+.jetty .jReveal .jCrown{width:100%;gap:1.6cqh}
+.jetty .jReveal .jStars{height:2.2cqw;align-items:center}
+.jetty .jReveal .jStars i{width:2.1cqw;height:2.1cqw}
+.jetty .jReveal .jStars:before,.jetty .jReveal .jStars:after{
+ content:"";width:15cqw;height:1px;background:linear-gradient(90deg,transparent,var(--tone));
+}
+.jetty .jReveal .jStars:after{rotate:180deg}
+.jetty .jReveal[data-tier] .jCrown strong{
+ font:700 11.5cqw/1.25 var(--display);letter-spacing:.075em;padding:0 2cqw 1cqw;
+ color:var(--tone);background:none;border:0;box-shadow:none;border-radius:0;
+ text-shadow:0 3px 1px #0009,0 0 6cqw color-mix(in srgb,var(--tone) 48%,transparent);
+}
+.jetty .jReveal .jCrown strong:after{display:none}
+.jetty .jReveal .jTag{
+ background:#041829e8;border:1px solid currentColor;color:var(--brass);border-radius:2cqw;
+ text-shadow:none;box-shadow:0 3px 10px #0004;padding:.85cqh 3cqw;
+}
+.jetty .jReveal .jNew{color:#84ffd7}
+.jetty .jTag b,.jetty .jTag em{font:700 3.2cqw var(--ui);letter-spacing:0}
+.jetty .jTag em{color:#fff;opacity:1;border-left:1px solid #fff6;padding-left:2cqw}
+.jetty .jReveal[data-tier] .jName{
+ width:100%;background:none;padding:0;box-shadow:none;border:none;
+}
+.jetty .jReveal .jName strong{font:700 8.7cqw/1.28 var(--display);letter-spacing:.015em;text-shadow:0 3px 6px #000b}
+.jetty .jReveal[data-tier] .jName span{
+ font:700 4.3cqw var(--ui);color:var(--tone);background:none;box-shadow:none;text-shadow:0 2px 4px #000;
+ display:inline-flex;align-items:center;gap:3cqw;padding:0;margin-top:1cqh;
+}
+.jetty .jReveal .jName span:before,.jetty .jReveal .jName span:after{content:"";width:6cqw;height:1px;background:currentColor}
+.jetty .jActs button{font:700 4.45cqw var(--ui);border-radius:3cqw}
+.jetty .jActs .jGo:enabled:after{content:"";width:1.7cqw;height:1.7cqw;border:solid currentColor;border-width:2px 2px 0 0;rotate:45deg}
+.jetty .jActs .jShare[hidden]{display:none}
