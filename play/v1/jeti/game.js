@@ -1,5 +1,5 @@
 import {jetty} from '../src/online/backend.js';
-import {names,tiers,colors,tier,kg,art,step,pose,icon,weights,pct,rare,centre,inside,halfWidth,need,badges,badgeSet,medal,missionText} from './catalog.js';
+import {names,tiers,colors,tier,kg,art,step,pose,icon,weights,pct,rare,target,inside,halfWidth,need,surges,surging,tense,SNAP,ticks,badges,badgeSet,medal,missionText} from './catalog.js';
 import {fishing,cinematic} from './effects.js';
 import {sfx} from '../src/audio/sfx.js';
 import {t} from '../src/i18n.js';
@@ -22,7 +22,7 @@ export function install(g,api=jetty){
  const d=document.createElement('dialog');d.className='jetty raw';document.body.append(d);
  const $=selector=>d.querySelector(selector);
  let animator,release=0,poses,state,frame,session=0,busy=false,phase,holding=false,fx={},strikeTimer=0;
- let locked=false;
+ let locked=false,castReadyAt=0;
  const warm=new Map();
  function prepare(i){
    if(!warm.has(i)){
@@ -135,6 +135,9 @@ export function install(g,api=jetty){
  let t0,power;
  function charge(){
    if(busy||phase!=='idle')return;
+   // After a scared or lost fish the server needs a short pause before the next cast.
+   const left=castReadyAt-performance.now();
+   if(left>0){$('output').textContent='Ikan masih takut… tunggu '+Math.ceil(left/1000)+'s';return}
    sfx.fishing('arm');phase='charge';t0=performance.now();
    function draw(){
      power=Math.round(100-Math.abs(100-((performance.now()-t0)/9)%200));
@@ -147,13 +150,20 @@ export function install(g,api=jetty){
    if(phase!=='charge'||busy)return;
    sfx.fishing('cast');phase='waiting';release=performance.now();cancelAnimationFrame(frame);
    $('main').replaceChildren();
-   $('footer').innerHTML='<output>Tunggu ikan makan umpan…</output>';
+   // SENTAP is there from the start: striking at a peck scares the fish away.
+   $('footer').innerHTML='<output>Tunggu ikan makan umpan…</output>'+button('Strike',hook+'SENTAP!');
+   const early=$('#jStrike');early.classList.add('jWait');
+   early.onpointerdown=e=>{e.preventDefault();if(phase==='waiting')scared()};
+   early.onkeydown=e=>{if([' ','Enter'].includes(e.key)&&phase==='waiting'){e.preventDefault();scared()}};
+   early.oncontextmenu=e=>e.preventDefault();
    request('cast',{},data=>{
      const id=session;
      // Pre-decode only the possible rewards, never expose the server's winning ID.
      names.forEach((_,i)=>{if(tier(i)===data.level)prepare(i)});
      // A shadow of the right size circles in and closes on the float as the bite nears.
      fx.level=data.level;fx.wait=data.wait;fx.biteAt=performance.now()+data.wait;
+     castReadyAt=fx.biteAt+5000;
+     if(phase!=='waiting'){if(phase==='scared')scared();return}
      // Pecks before the real bite: small taps on the float and short buzzes.
      fx.nibbles=nibbles(data.wait).map(ms=>performance.now()+ms);
      fx.nibbles.forEach(at=>setTimeout(()=>{
@@ -163,6 +173,13 @@ export function install(g,api=jetty){
      },at-performance.now()));
      setTimeout(()=>{if(id===session)bite(data)},data.wait);
    });
+ }
+ // Struck before the real bite: the fish takes fright and the combo is lost.
+ function scared(){
+   if(busy){phase='scared';return}  // the cast is still on its way; finish once it lands
+   session++;phase='idle';haptics.stop();sfx.fishing('miss');buzz(160);
+   if(state)state.combo=0;
+   home('Terlalu awal! Ikan terkejut dan lari. Tunggu getaran panjang dan tanda ! dahulu.');
  }
  // 2 to 4 pecks, spread over the wait, none in the last 0.7 s.
  function nibbles(wait){
@@ -195,7 +212,7 @@ export function install(g,api=jetty){
    strike.oncontextmenu=e=>e.preventDefault();
    strikeTimer=setTimeout(()=>{
      if(done||id!==session)return;done=true;
-     haptics.stop();sfx.fishing('miss');buzz(160);
+     haptics.stop();sfx.fishing('miss');buzz(160);if(state)state.combo=0;
      home('Terlalu lambat! Ikan lari. Sentap sebaik nampak tanda !');
    },STRIKE_MS);
  }
@@ -203,28 +220,48 @@ export function install(g,api=jetty){
    phase='fight';
    const world=$('.jWorld');world.classList.add('jPull','jL'+level);
    world.style.setProperty('--tone',colors[level]);
-   $('footer').innerHTML='<div class="jMeter"><div class="jCaption"><b>'+tiers[level]+'</b><span>Ketegangan tali</span><strong>5.0s</strong></div><div class="jBar"><i></i><b></b></div><div class="jScore"><em></em></div><small>Tahan dan lepas untuk kekal dalam zon hijau</small></div>'+button('Pull',hook+'TARIK');
-   const bar=$('.jBar'),marker=$('.jBar b'),zone=$('.jBar i'),score=$('.jScore em'),timer=$('.jCaption strong');
+   const list=surges(level,token),total=ticks(list);
+   $('footer').innerHTML='<div class="jMeter"><div class="jCaption"><b>'+tiers[level]+'</b><span>Ketegangan tali</span><strong>'+(total/10).toFixed(1)+'s</strong></div><div class="jBar"><i></i><b></b></div><div class="jTense"><em></em></div><div class="jScore"><em></em></div><small>Tahan dan lepas untuk kekal dalam zon hijau. Jangan tahan terlalu lama, tali boleh putus!</small></div>'+button('Pull',hook+'TARIK');
+   const meter=$('.jMeter'),bar=$('.jBar'),marker=$('.jBar b'),zone=$('.jBar i'),score=$('.jScore em'),timer=$('.jCaption strong'),
+     line=$('.jTense em'),label=$('.jCaption span');
    zone.style.width=2*halfWidth(level)+'%';
-   let nextClick=0,lastNote=-1,nextBuzz=0,nextJolt=performance.now()+600;
+   let nextClick=0,lastNote=-1,nextBuzz=0,nextJolt=performance.now()+600,nextStrain=0;
    controls($('#jPull'),()=>{holding=true;nextClick=0},()=>holding=false);
-   let pos=50,trace='',good=0,next=performance.now()+100;
+   let pos=50,trace='',good=0,tension=0,snapped=false,next=performance.now()+100;
    function tick(now){
-     while(now>=next&&trace.length<50&&good<need(level)){
+     while(now>=next&&trace.length<total&&good<need(level)&&!snapped){
        trace+=holding?'1':'0';pos=step(pos,holding,level);next+=100;
-       if(inside(pos,level,trace.length)){good++;if(now>=nextBuzz){buzz(7);nextBuzz=now+320}}
+       const n=trace.length,s=surging(list,n);
+       // The fish surges: a hard jolt, the meter shakes and the target jumps away.
+       if(s&&n===s.start){buzz([90,40,140]);sfx.fishing('surge');meter.classList.remove('jJolt');void meter.offsetWidth;meter.classList.add('jJolt');label.textContent='Ikan meronta!'}
+       if(!s&&label.textContent!=='Ketegangan tali')label.textContent='Ketegangan tali';
+       tension=tense(tension,holding,level,!!s);
+       if(tension>=SNAP){snapped=true;break}
+       if(inside(pos,level,n,list)){good++;if(now>=nextBuzz){buzz(7);nextBuzz=now+320}}
+     }
+     if(snapped){
+       holding=false;cancelAnimationFrame(frame);
+       phase='settle';world.classList.remove('jL'+level,'jPull');
+       haptics.stop();sfx.fishing('snap');buzz([200,60,60]);
+       if(state)state.combo=0;
+       home('Tali putus! Jangan tahan TARIK terlalu lama. Lepaskan bila tali jadi merah.');
+       return;
      }
      // Legendary and above: the fish jolts the rod now and then.
      if(level>=4&&now>=nextJolt){buzz(level>=5?45:25);nextJolt=now+(level>=6?900:1300)}
      const n=trace.length,k=Math.max(0,1-(next-now)/100);
      const shown=pos+(step(pos,holding,level)-pos)*k;
      marker.style.left=shown+'%';
-     const target=centre(level,n)*(1-k)+centre(level,n+1)*k;
-     zone.style.left=target+'%';
-     bar.classList.toggle('safe',Math.abs(shown-target)<=halfWidth(level));
+     const aim=target(level,n,list)*(1-k)+target(level,n+1,list)*k;
+     zone.style.left=aim+'%';
+     bar.classList.toggle('safe',Math.abs(shown-aim)<=halfWidth(level));
      score.style.width=Math.min(100,good*100/need(level))+'%';
-     timer.textContent=Math.max(0,(50-n-k)/10).toFixed(1)+'s';
-     if(n<50&&good<need(level)){
+     line.style.width=tension+'%';
+     line.parentNode.classList.toggle('hot',tension>=70);
+     // Near breaking point: the line creaks and the phone buzzes in warning.
+     if(tension>=70&&holding&&now>=nextStrain){buzz(25);sfx.fishing('strain');nextStrain=now+260}
+     timer.textContent=Math.max(0,(total-n-k)/10).toFixed(1)+'s';
+     if(n<total&&good<need(level)){
        if(holding&&now>=nextClick){
          sfx.fishing('reel',pos);nextClick=now+112-.47*pos;
        }

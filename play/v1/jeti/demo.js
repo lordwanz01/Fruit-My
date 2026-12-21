@@ -1,4 +1,4 @@
-import {tier,step,draw,inside,need} from './catalog.js';
+import {tier,step,draw,inside,need,surges,surging,tense,SNAP,ticks} from './catalog.js';
 const key='fruitmy.jeti.demo.v1';
 let saved;
 try{saved=JSON.parse(localStorage.getItem(key))}catch{}
@@ -11,18 +11,21 @@ export async function demo(action,args={}){
  }
  if(action==='cast'){
    const id=draw(Math.floor(Math.random()*200000));
-   cast={id,level:tier(id),token:Date.now(),wait:4000+Math.floor(Math.random()*5000)};
+   cast={id,level:tier(id),token:Array.from({length:32},()=>'0123456789abcdef'[Math.floor(Math.random()*16)]).join(''),wait:4000+Math.floor(Math.random()*5000)};
    return cast;
  }
  const result={};
  if(action==='finish'&&cast&&args.token===cast.token){
    const {id,level}=cast;cast=null;
-   let pos=50,good=0,n=0;
-   for(const b of args.trace){
-     pos=step(pos,b==='1',level);
-     if(inside(pos,level,++n))good++;
+   const list=surges(level,args.token);
+   let pos=50,good=0,n=0,tension=0,snapped=false;
+   for(const b of args.trace.slice(0,ticks(list))){
+     pos=step(pos,b==='1',level);n++;
+     tension=tense(tension,b==='1',level,!!surging(list,n));
+     if(tension>=SNAP){snapped=true;break}
+     if(inside(pos,level,n,list))good++;
    }
-   if(good>=need(level)){
+   if(!snapped&&good>=need(level)){
      const max=[60,300,170,30,10,180,95,250,620,980,2000,2400,1750,3300,650,4200,850,2500,1400,2000,8000,3100,2200,9500];
      const weight=id<24?1+Math.floor(Math.random()*max[id]):0;
      const item=data.bag[id]??={best:0,qty:0};

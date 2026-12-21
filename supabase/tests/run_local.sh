@@ -10,3 +10,9 @@ for m in migrations/*.sql; do psql -q -d "$DB" -v ON_ERROR_STOP=1 -f "$m"; done
 for t in tests/phase2a_test.sql tests/phase2b_test.sql tests/phase3_test.sql tests/jetty_test.sql tests/ranking_test.sql tests/admin_test.sql tests/errors_test.sql tests/backup_test.sql; do
   psql -q -t -A -d "$DB" -v ON_ERROR_STOP=1 -f "$t" 2>&1 | grep -E 'ok -|FAIL|ERROR|ALL PASSED' | sed 's/^.*NOTICE:  //'
 done
+# Jeti fights: the game's rules (catalog.js) and the server replay must agree.
+if command -v node >/dev/null; then
+  CASES=$(mktemp); node tests/jeti/parity_cases.mjs 700 > "$CASES"
+  psql -q -t -A -d "$DB" -v ON_ERROR_STOP=1 -v cases="$CASES" -f tests/jeti/parity_test.sql 2>&1 | grep -E 'ok -|FAIL|ERROR' | sed 's/^.*NOTICE:  //'
+  rm -f "$CASES"
+fi

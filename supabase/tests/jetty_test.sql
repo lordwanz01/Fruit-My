@@ -1,5 +1,31 @@
 -- Throwaway test DB only, after supabase_stub.sql and all migrations (Jeti: 20261229000000_jeti_rimba.sql, 20261230000000_jeti_daily.sql).
 begin;
+-- Plays a fight well (follows the target, eases off before the line snaps), like play/v1/jeti/catalog.js.
+create function pg_temp.win_trace(tok uuid, lvl int) returns text language plpgsql as $f$
+declare h text := replace(tok::text, '-', ''); cnt int := case when lvl < 2 then 0 else least(lvl - 1, 3) end;
+  seg int; k int; ss int[] := '{}'; sd int[] := '{}'; pos numeric := 50; ten int := 0; good int := 0; tr text := '';
+  off int; surge boolean; held boolean; tgt numeric; i int;
+begin
+  seg := 38 / greatest(cnt, 1);
+  for k in 0 .. cnt - 1 loop
+    ss := ss || (6 + k * seg + (position(substr(h, k + 1, 1) in '0123456789abcdef') - 1) % greatest(1, seg - 5));
+    sd := sd || (case when (position(substr(h, k + 9, 1) in '0123456789abcdef') - 1) % 2 = 1 then -1 else 1 end);
+  end loop;
+  for i in 1 .. 50 + 5 * cnt loop
+    exit when good >= 26 + round(1.5 * lvl);
+    off := 0; surge := false;
+    for k in 1 .. cnt loop
+      if i >= ss[k] and i < ss[k] + 5 then surge := true; off := sd[k] * (((8 + lvl) * (array[1,2,2,2,1])[i - ss[k] + 1]) / 2); end if;
+    end loop;
+    tgt := greatest(16, least(84, 50 + round((4 + 2 * lvl) * sin(i * (0.09 + 0.018 * lvl))) + off));
+    held := pos < tgt and ten + 6 + lvl + 4 < 100;
+    tr := tr || case when held then '1' else '0' end;
+    pos := greatest(0, least(100, pos + (case when held then 1 else -1 end) * (3 + 0.5 * lvl)));
+    ten := greatest(0, least(100, ten + case when held then 6 + lvl + case when surge then 4 else 0 end else -(9 + lvl) end));
+    if abs(pos - tgt) <= 16 - 1.5 * lvl then good := good + 1; end if;
+  end loop;
+  return tr;
+end $f$;
 do $$
 declare
  u uuid:=gen_random_uuid(); r jsonb; a jsonb; resp jsonb; k int; c0 bigint; n int;
@@ -15,9 +41,9 @@ begin
  foreach k in array array[0,22,24,29,1] loop
    r:=public.jetty('cast',jsonb_build_object('request',gen_random_uuid()));
    assert (r->>'wait')::int between 4000 and 8999, 'bite wait 4-9 s: '||r::text;
-   a:=jsonb_build_object('request',gen_random_uuid(),'token',r->>'token','trace',case when k=0 then repeat('01',13) when k=1 then repeat('0',50) when k=24 then '11001111001100001100001100001100111100111100111100' when k in (22,29) then '11001111001100000011000011001111110011110011000000' else repeat('01',25) end);
+   a:=jsonb_build_object('request',gen_random_uuid(),'token',r->>'token','trace',case when k=0 then repeat('01',13) when k=1 then repeat('0',50) when k=24 then pg_temp.win_trace((r->>'token')::uuid,4) when k in (22,29) then pg_temp.win_trace((r->>'token')::uuid,6) else repeat('01',25) end);
    assert public.jetty('finish',a) ? 'error';
-   update private.jetty_player set hook_at=clock_timestamp()-(case when k=0 then 2.7 else 6 end)*interval '1 second',prize=k,
+   update private.jetty_player set hook_at=clock_timestamp()-(case when k=0 then 2.7 else 7 end)*interval '1 second',prize=k,
      difficulty=case when k=0 then 0 when k=24 then 4 else 6 end where uid=u;
    resp:=public.jetty('finish',a);
    assert (resp ? 'catch')=(k<>1);

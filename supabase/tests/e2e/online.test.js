@@ -130,18 +130,29 @@ async function openProfile(p){await p.click('#btnProfile');await p.waitForSelect
   log('Jeti loader gone:',await B.$('dialog.jLoad')===null);
   // Cast: pecks (short buzzes) during a 4-9 s wait, then one long buzz until SENTAP stops it.
   await B.evaluate(()=>{window.__vib=[];navigator.vibrate=p=>{window.__vib.push(p);return true}});
-  {const bx=await (await B.$('#jCast')).boundingBox();await B.mouse.move(bx.x+bx.width/2,bx.y+bx.height/2);
-   await B.mouse.down();await B.waitForTimeout(450);await B.mouse.up();}
+  const castJ=async()=>{const bx=await (await B.$('#jCast')).boundingBox();await B.mouse.move(bx.x+bx.width/2,bx.y+bx.height/2);
+    await B.mouse.down();await B.waitForTimeout(450);await B.mouse.up();};
+  const say=()=>B.textContent('.jetty footer output').catch(()=>'');
+  // 1. Strike too early: the fish is scared off.
+  await castJ();await B.waitForSelector('#jStrike.jWait');await B.waitForTimeout(900);
+  await B.$eval('#jStrike',e=>e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})));
+  await B.waitForSelector('dialog.jetty[open] #jCast');
+  log('Jeti early strike:',await say());
+  await castJ();log('Jeti cast again at once:',await say());
+  for(let i=0;i<20&&(await say()).includes('takut');i++){await B.waitForTimeout(1000);await castJ()}
+  // 2. A proper cast: pecks, the long buzz, SENTAP stops it.
   const castAt=Date.now();
   await B.waitForSelector('.jBang',{timeout:12000});
   const biteMs=Date.now()-castAt,pecks=await B.evaluate(()=>window.__vib.filter(v=>Array.isArray(v)&&v[0]===22).length);
-  log('Jeti bite after',(biteMs/1000).toFixed(1)+'s | pecks',pecks,'| long buzz',await B.evaluate(()=>window.__vib.some(v=>v>=1000)),'| text',await B.textContent('.jetty footer output'));
+  log('Jeti bite after',(biteMs/1000).toFixed(1)+'s | pecks',pecks,'| long buzz',await B.evaluate(()=>window.__vib.some(v=>v>=1000)),'| text',await say());
   await B.$eval('#jStrike',e=>e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})));
-  await B.waitForTimeout(300);await B.screenshot({path:out+'/online-4-fight.png'});
-  log('Jeti strike stops buzz:',await B.evaluate(()=>window.__vib.includes(0)),'| fight',!!await B.$('.jMeter'));
-  await B.waitForSelector('.jReveal, dialog.jetty[open] #jCast',{timeout:15000});
-  log('Jeti after pull:',await B.$('.jReveal')?'catch shown':'fish escaped');
-  if(await B.$('.jReveal')){await B.waitForTimeout(3600);await B.click('.jReveal');await B.waitForSelector('dialog.jetty[open] #jCast')}
+  log('Jeti strike stops buzz:',await B.evaluate(()=>window.__vib.includes(0)),'| fight',!!await B.$('.jMeter'),'| tension bar',!!await B.$('.jTense'));
+  // 3. Hold TARIK without letting go: the line turns red and snaps.
+  {const bx=await (await B.$('#jPull')).boundingBox();await B.mouse.move(bx.x+bx.width/2,bx.y+bx.height/2);await B.mouse.down();
+   await B.waitForTimeout(1100);await B.screenshot({path:out+'/online-4-tension.png'});
+   log('Jeti line red while holding:',await B.$eval('.jTense',e=>e.classList.contains('hot')).catch(()=>'(gone)'));
+   await B.waitForSelector('dialog.jetty[open] #jCast',{timeout:6000});await B.mouse.up();}
+  log('Jeti after holding:',await say());
   await B.click('#jBack');await B.waitForFunction(()=>!document.querySelector('dialog.jetty[open]'),null,{timeout:3000});
   log('Jeti back to garden | coins',coins0,'->',await B.textContent('#coinVal'),'| tile still there',!!await B.$('#hud .jEnter'));
   await B.click('#chatToggle').catch(()=>{});await B.waitForTimeout(1500);

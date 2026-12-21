@@ -176,3 +176,15 @@
 .soc-badges>div{display:flex;flex-wrap:wrap;gap:8px}
 .soc-badge{display:grid;justify-items:center;gap:2px;width:64px;text-align:center;font-size:10px;line-height:1.1}
 .soc-badge .jMedal{width:44px}
+/* Waiting for the bite: SENTAP is there but calm (striking now scares the fish). */
+.jetty #jStrike.jWait{animation:none;background:linear-gradient(#2f7f86,#175a63 55%,#0c3d46);color:#cfeee9;text-shadow:none;filter:saturate(.8)}
+.jetty #jStrike.jWait svg{stroke:#cfeee9}
+.jetty #jStrike.jWait:after{display:none}
+/* Line tension: green, then red near the breaking point. */
+.jTense{position:relative;height:.9cqh;margin:0 0 .7cqh;border-radius:9px;background:#000a;overflow:hidden}
+.jTense em{display:block;height:100%;width:0;background:linear-gradient(90deg,#6fe7a2,#ffd166 60%,#ff5a4f);transition:width .1s}
+.jTense.hot{box-shadow:0 0 8px #ff4a3d;animation:jHot .18s ease-in-out infinite alternate}
+@keyframes jHot{to{filter:brightness(1.35)}}
+/* A fish surge shakes the meter. */
+.jetty .jMeter.jJolt{animation:jJolt .5s ease-out}
+@keyframes jJolt{0%,100%{translate:0 0}15%{translate:-2.2cqw 0}30%{translate:2cqw 0}45%{translate:-1.4cqw 0}60%{translate:1cqw 0}80%{translate:-.4cqw 0}}
