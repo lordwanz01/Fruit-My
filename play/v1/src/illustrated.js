@@ -58,7 +58,7 @@ export function illustrated(g){
    this.angle=Math.max(-30,Math.min(30,this.angle+dx*.45));
    $('rpStage').style.setProperty('--turn',this.angle+'deg');
  }};
- g.hud=new Hud(g);g.hud.setChat([{user:'FRUIT MY',text:g.online?'Online preview · Saved on the server':'Guest playtest · Saved in this browser'}]);g.roll=new RollPanel(g);g.loadScenario(location.hash==='#festival'?'festival':DEFAULT_SCENARIO,true);
+ g.hud=new Hud(g);g.hud.setChat([{user:'FRUIT MY',text:g.online?'Online preview · Saved on the server':'Guest playtest · Saved in this browser'}]);g.roll=new RollPanel(g);if(g.social)import('./ui/social.js').then(m=>m.startChat(g));g.loadScenario(location.hash==='#festival'?'festival':DEFAULT_SCENARIO,true);
  const buttons=[[130,429],[290,429],[61,358],[358,358],[56,264],[364,264],[105,191],[314,191],[210,165]].map(([x,y],i)=>{
    const b=document.createElement('button');b.className='plotBtn';b.style.left=x/4.2+'%';b.style.top=y/6.3+'%';b.onclick=()=>g.hud.openPlot(i+1);garden.append(b);return b;
  });

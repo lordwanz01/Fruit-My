@@ -234,6 +234,7 @@ export class Hud {
     if(name==='pets') return this.kennel();
     if (name === 'seeds') return this.openSeeds();
     const g = this.game;
+    if (name === 'visit' && g.social) return import('./social.js').then(m => m.openVisit(this));
     const bonus=g.state.pet?.ability,odds=petOdds(bonus);
     const P = {
       index: () => `

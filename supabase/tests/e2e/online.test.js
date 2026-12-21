@@ -73,6 +73,32 @@ async function openProfile(p){await p.click('#btnProfile');await p.waitForSelect
  const cName=await C.textContent('#pName');
  await openProfile(C);await Promise.all([C.waitForURL(/error_code=/),C.click('[data-a="link"]')]);await ready(C);
  log('C link conflict toast:',await toast(C),'| still own garden:',(await C.textContent('#pName'))===cName,await C.textContent('#pTag'));
+ // ---- Phase 3: chat, visit, like, friends
+ await B.click('#chatToggle');await B.waitForTimeout(800);
+ log('B chat placeholder:',await B.getAttribute('#chatInput','placeholder'),'| disabled',await B.$eval('#chatInput',e=>e.disabled));
+ await B.fill('#chatInput','Salam semua!');await B.press('#chatInput','Enter');await B.waitForTimeout(1200);
+ await B.fill('#chatInput','visit http://evil.example');await B.press('#chatInput','Enter');log('B link toast:',await toast(B));
+ await C.click('#chatToggle');await C.waitForTimeout(1500);
+ log('C (guest) chat:',(await C.textContent('#chatMsgs')).trim(),'| input disabled',await C.$eval('#chatInput',e=>e.disabled),'|',await C.getAttribute('#chatInput','placeholder'));
+ await C.click('#chatToggle');
+ await C.click('[data-panel="visit"]');await C.waitForSelector('#socTabs');await C.waitForTimeout(1000);
+ log('C online list:',(await C.$$eval('#socBody .soc-player b',e=>e.map(x=>x.textContent))).join(', '));
+ await C.screenshot({path:out+'/online-3-visit.png'});
+ await C.click('[data-tab="search"]');await C.fill('#socQ','Kak');await C.press('#socQ','Enter');await C.waitForTimeout(800);
+ log('C search "Kak":',(await C.$$eval('#socList .soc-player b',e=>e.map(x=>x.textContent))).join(', '));
+ await C.click('#socList .soc-player');await C.waitForSelector('.soc-plots');
+ log('C visits:',await C.$eval('#sheetBody h2',e=>e.textContent.trim()),'| plots',await C.$$eval('.soc-plot',e=>e.length),'| like btn disabled? (guest)',await C.$eval('#socLike',e=>e.disabled));
+ await C.click('#socLike');log('C guest like toast:',await toast(C));
+ await C.screenshot({path:out+'/online-3-garden.png'});
+ await C.click('#sheetClose');
+ // B (Google) finds C by ID, likes and adds friend
+ const cId=(await C.evaluate(()=>window.game?.state?.player?.publicId))||null;
+ await B.click('#chatToggle');await B.click('[data-panel="visit"]');await B.waitForSelector('#socTabs');
+ await B.click('[data-tab="search"]');await B.fill('#socQ',cName.replace(/\D/g,'')||String(cId));await B.press('#socQ','Enter');await B.waitForTimeout(800);
+ await B.click('#socList .soc-player');await B.waitForSelector('#socLike');
+ await B.click('#socLike');log('B like toast:',await toast(B),'| likes',await B.textContent('#socLikes'));
+ await B.click('[data-f="request"]');log('B friend toast:',await toast(B));
+ await B.click('#sheetClose');await B.waitForTimeout(300);
  // logout -> back to the account choice
  await openProfile(B);await B.click('[data-a="out"]');await B.waitForSelector('.ld-account button');log('B logout -> choose screen shown');
  for(const [n,p] of [['A',A],['B',B],['C',C]])log(n,'errors:',p.errors.length?p.errors:'none');

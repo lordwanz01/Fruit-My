@@ -72,7 +72,7 @@ export async function startOnline(choose, progress = () => {}) {
     if (event === 'SIGNED_OUT' || (s && s.user.id !== session.user.id)) location.replace(returnUrl());
   });
   startHeartbeat();
-  return {api, account, notice: explain(authError)};
+  return {api, account, social, notice: explain(authError)};
 }
 
 async function google(mode) {
@@ -91,7 +91,8 @@ async function call(fn, params) {
     if (!error) return data;
     const retry = !status || status >= 500 || status === 408;
     if (attempt >= 2 || !retry) {
-      const e = new Error(status === 401 ? 'Session expired. Reload to sign in again.' : 'Server unavailable. Try again.');
+      const e = new Error(/account_banned/.test(error.message || '') ? 'This account has been suspended.'
+        : status === 401 ? 'Session expired. Reload to sign in again.' : 'Server unavailable. Try again.');
       e.status = status; throw e;
     }
     await sleep(500 * (attempt + 1));
@@ -130,4 +131,21 @@ export const account = {
   },
   /** Records a finished tutorial step; the server checks it really happened. */
   async tutorial(step) { return call('complete_tutorial_step', {p_step: step}); },
+};
+
+/** Phase 3: players, garden visits, likes, friends, chat. Every call is checked
+ * on the server; answers are {error} for anything not allowed. */
+export const social = {
+  search: q => call('social_search', {p_query: q}),
+  online: () => call('social_online'),
+  visit: publicId => call('garden_visit', {p_public_id: publicId}),
+  like: publicId => call('garden_like', {p_public_id: publicId}),
+  friend: (action, publicId) => call('friend_action', {p_action: action, p_public_id: publicId}),
+  friends: () => call('friend_list'),
+  chatSend: text => call('chat_send', {p_body: text}),
+  chatRecent: (after = 0, afterRare = 0) => call('chat_recent', {p_after: after, p_after_rare: afterRare}),
+  report: (messageId, reason) => call('chat_report', {p_message_id: messageId, p_reason: reason}),
+  moderate: (action, publicId, minutes, reason, messageId) =>
+    call('admin_moderate', {p_action: action, p_public_id: publicId ?? null, p_minutes: minutes ?? null,
+      p_reason: reason ?? null, p_message_id: messageId ?? null}),
 };

@@ -955,3 +955,27 @@ button.chip[aria-pressed="true"]{background:var(--teal);color:#052b2b;border-col
 .farmerPick{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 8px;border-radius:18px;border:2px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:inherit;font:inherit;cursor:pointer}
 .farmerPick img{width:100%;max-width:112px;aspect-ratio:1;object-fit:contain}
 .farmerPick[aria-pressed="true"]{border-color:var(--teal);background:rgba(71,223,170,.14);box-shadow:0 0 18px rgba(71,223,170,.35)}
+
+/* Phase 3 · Visit Gardens and chat (reuses .row/.chip/.pbtn; only layout here) */
+.soc-player { width: 100%; text-align: left; color: inherit; }
+.soc-face { width: 40px; height: 40px; object-fit: contain; flex: none; }
+.soc-on { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #4dff9a; box-shadow: 0 0 6px #4dff9a; vertical-align: middle; }
+.soc-pet { width: 38px; height: 38px; flex: none; display: grid; place-items: center; }
+.soc-pet .petArt, .soc-pet img { max-width: 100%; max-height: 100%; }
+.soc-pet.big { width: 72px; height: 72px; }
+.soc-act { cursor: pointer; }
+.soc-search { padding: 0; margin: 6px 0; }
+.soc-head { display: flex; align-items: center; gap: 10px; }
+.soc-head .soc-face { width: 64px; height: 64px; }
+.soc-head .lead { margin: 2px 0; }
+.soc-plots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin: 10px 0; }
+.soc-plot { position: relative; min-height: 96px; border-radius: 14px; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--tone) 28%, transparent), rgba(0, 0, 0, .2) 70%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); text-align: center; }
+.soc-plot img { width: 52px; height: 52px; object-fit: contain; }
+.soc-plot small { font-size: 11px; color: var(--muted); }
+.soc-plot em { font-style: normal; font-size: 10.5px; font-weight: 600; color: var(--teal); }
+.soc-plot[data-state="growing"] img { filter: saturate(.6) brightness(.85); transform: scale(.82); }
+.soc-plot[data-state="locked"], .soc-plot[data-state="empty"] { justify-content: center; }
+.soc-plot .chip { font-size: 9.5px; padding: 0 6px; }
+.msg[data-pid] { cursor: pointer; }
+.msg .raw { overflow-wrap: anywhere; }
