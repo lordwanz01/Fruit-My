@@ -1,5 +1,5 @@
 import {jetty} from '../src/online/backend.js';
-import {names,tiers,colors,tier,kg,art,step,pose,icon,weights,pct,rare,centre,inside,halfWidth,need} from './catalog.js';
+import {names,tiers,colors,tier,kg,art,step,pose,icon,weights,pct,rare,centre,inside,halfWidth,need,badges,badgeSet,medal,missionText} from './catalog.js';
 import {fishing,cinematic} from './effects.js';
 import {sfx} from '../src/audio/sfx.js';
 import {t} from '../src/i18n.js';
@@ -92,13 +92,20 @@ export function install(g,api=jetty){
  }
  const hook='<svg viewBox="0 0 42 44"><circle cx="31" cy="6" r="3"/><path d="M31 10v15a12 12 0 1 1-24 0v-8l6 6M28 14h6M28 18h6"/></svg>';
  function shortcut(id,img,text){return button(id,icon(img)+'<small>'+text+'</small>')}
+ const progressOf=(m,d)=>m.id==='catch'?d.catch:m.id==='rare'?d.rare:m.id==='combo'?d.combo:0;
+ const claimable=()=>{const d=state?.daily;if(!d)return 0;return (d.missions||[]).filter((m,i)=>!((d.claimed>>i)&1)&&progressOf(m,d)>=m.goal).length};
+ let pendingNote='';
  function home(note='Tekan dan tahan untuk baling'){
+   if(pendingNote){note=pendingNote;pendingNote=''}
    scene();phase='idle';
    power=0;
    const render=fishing($('canvas'),$('.jHero'),poses);
    fx={};
    animate(now=>render(now,phase,power,holding,release,fx));
-   $('main').innerHTML=shortcut('Index','book','Koleksi')+shortcut('Rank','cup','Ranking')+shortcut('Odds','gem','Peluang');
+   $('main').innerHTML=shortcut('Missions','coin','Misi')+shortcut('Index','book','Koleksi')+shortcut('Rank','cup','Ranking')+shortcut('Odds','gem','Peluang');
+   if(claimable())$('#jMissions').insertAdjacentHTML('beforeend','<i class="jDot">'+claimable()+'</i>');
+   bind('Missions',()=>panel('Misi'));
+   if(state.combo>=2)$('.jWorld').insertAdjacentHTML('beforeend','<div class="jCombo">Combo ×'+state.combo+'</div>');
    bind('Odds',()=>panel('Peluang'));
    $('footer').innerHTML='<output></output><div>'+shortcut('Bag','basket','Beg Ikan')+button('Cast',hook+'BALING')+shortcut('Sell','purse','Jual')+'</div>';
    $('output').textContent=note;
@@ -201,7 +208,10 @@ export function install(g,api=jetty){
      holding=false;
      phase='settle';world.classList.remove('jL'+level);
      $('footer').innerHTML='<output>Menarik hasil…</output>';
-     request('finish',{token,trace},result=>{if(result.catch)reveal(result.catch);else{sfx.fishing('miss');buzz(160);home('Ikan terlepas! Cuba lagi.')}});
+     request('finish',{token,trace},result=>{
+       if(result.catch&&result.bonus>0)pendingNote='Combo ×'+result.combo+'! Bonus +'+result.bonus+' coin';
+       else if(result.catch&&result.combo>=2)pendingNote='Combo ×'+result.combo+' · teruskan!';
+       if(result.catch)reveal(result.catch);else{sfx.fishing('miss');buzz(160);home('Ikan terlepas! Cuba lagi.')}});
    }frame=requestAnimationFrame(tick);
  }
  function reveal(c,preview=false){
@@ -244,6 +254,24 @@ export function install(g,api=jetty){
    screen.onpointerdown=()=>{armed=!locked};
    screen.onclick=e=>{if(locked||(!preview&&e.detail&&!armed))return;if(preview){panel(preview.title);$('section').scrollTop=preview.top}else home()};
  }
+ function badgeRow(){
+   const got=new Set(state.badges||[]);
+   let html='<div class="jBadges"><h3>Lencana '+got.size+'/'+badges.length+'</h3><div>';
+   badges.forEach((b,i)=>html+='<div class="jBadge'+(got.has(i)?'':' off')+'">'+medal(i,got.has(i))+'<b>'+b.name+'</b><small>'+(got.has(i)?'Diperoleh':'Kumpul '+badgeSet[i])+'</small></div>');
+   return html+'</div></div>';
+ }
+ function missions(){
+   const d=state.daily||{missions:[],claimed:0};
+   let html='<p class="jInfo">Misi baharu setiap hari pada 12 tengah malam. Combo '+(state.combo||0)+' sekarang.</p>';
+   d.missions.forEach((m,i)=>{
+     const p=Math.min(progressOf(m,d),m.goal),done=p>=m.goal,taken=(d.claimed>>i)&1;
+     html+='<div class="jMission'+(taken?' taken':done?' ready':'')+'"><div><b>'+missionText(m)+'</b><small>'+p+' / '+m.goal+' · Ganjaran '+m.reward+' coin</small><i><em style="width:'+(p*100/m.goal)+'%"></em></i></div>'+
+       (taken?'<span>Selesai</span>':done?'<button data-claim="'+m.id+'">Tuntut</button>':'<span>'+Math.round(p*100/m.goal)+'%</span>')+'</div>';
+   });
+   const bonus=Object.entries(d.comboBonus||{}).sort((x,y)=>x[0]-y[0]).map(([k,v])=>k+' → +'+v).join(' · ');
+   if(bonus)html+='<p class="jInfo">Bonus combo: '+bonus+' coin (ada had harian). Combo putus jika ikan terlepas.</p>';
+   return html;
+ }
  function odds(){
    let html='<p class="jInfo">Peluang setiap balingan sebelum cabaran tarik. Ketik hadiah untuk pratonton.</p>';
    for(const t of [5,6]){
@@ -261,7 +289,9 @@ export function install(g,api=jetty){
    const all=title==='Koleksi',sell=title==='Jual';
    const ids=names.map((_,i)=>i).filter(i=>all||(i<24&&state.bag[i]?.qty));
    let html='<h2>'+title+(all?' · '+Object.keys(state.bag).length+'/30':'')+'</h2>';
-   if(title==='Peluang')html+=odds();
+   if(all)html+=badgeRow();
+   if(title==='Misi')html+=missions();
+   else if(title==='Peluang')html+=odds();
    else if(rank){
      html+='<p>Ikan paling berat · Sepanjang masa</p>';
      rank.forEach((r,n)=>html+='<div class="jRank">'+(n+1)+'. '+String(r.name).replace(/[^A-Za-z0-9 _-]/g,'')+' · '+names[r.id]+'<b>'+kg(r.weight)+'</b></div>');
@@ -278,6 +308,12 @@ export function install(g,api=jetty){
    }
    $('.jWorld').innerHTML='<section>'+button('Return','← Jeti')+html+'</section>';
    bind('Return',()=>home());
+   d.querySelectorAll('[data-claim]').forEach(b=>b.onclick=()=>request('claim',{mission:b.dataset.claim},r=>{
+     sfx.ui('sell');haptics.buzz([30,30,60]);
+     if(g.online)g.reloadJettyBalance();
+     panel('Misi');
+     const msg=document.createElement('div');msg.className='jNews';msg.textContent='Ganjaran misi +'+r.reward+' coin';d.append(msg);setTimeout(()=>msg.remove(),2500);
+   }));
    if(all||title==='Peluang')d.querySelectorAll('article').forEach(card=>{
      card.tabIndex=0;card.setAttribute('role','button');
      card.onclick=()=>reveal({id:+card.dataset.id},{title,top:$('section').scrollTop});

@@ -54,4 +54,10 @@ C0=$(psql -t -A -d "$DB" -c "select coins from public.player_state where user_id
 for i in 1 2 3; do psql -q -t -A -d "$DB" -c "$(gclaims $G1) select public.jetty('sell', jsonb_build_object('request', gen_random_uuid(), 'version', 3));" >/dev/null & done; wait
 r=$(psql -t -A -d "$DB" -c "select (coins-$C0)||'/'||(select count(*) from public.coin_transactions where user_id='$G1' and reason='jetty_sale')||'/'||(select qty from private.jetty_bag where uid='$G1' and item=3) from public.player_state where user_id='$G1'")
 [ "$r" = "16/1/0" ] && echo "ok - Jeti fish sold from 3 devices at once: paid once (16 coins, 1 ledger row)" || { echo "FAIL jetty double sell: $r"; exit 1; }
+# 8) Jeti daily mission reward claimed from three devices at once: paid once.
+psql -q -d "$DB" -c "update private.jetty_player set day=(now() at time zone 'Asia/Kuala_Lumpur')::date, caught_today=12 where uid='$G1'"
+C0=$(psql -t -A -d "$DB" -c "select coins from public.player_state where user_id='$G1'")
+for i in 1 2 3; do psql -q -t -A -d "$DB" -c "$(gclaims $G1) select public.jetty('claim', jsonb_build_object('request', gen_random_uuid(), 'mission', 'catch'));" >/dev/null & done; wait
+r=$(psql -t -A -d "$DB" -c "select (coins-$C0)||'/'||(select count(*) from public.coin_transactions where user_id='$G1' and reason='jetty_mission') from public.player_state where user_id='$G1'")
+[ "$r" = "20/1" ] && echo "ok - Jeti mission reward claimed from 3 devices at once: paid once (20 coins)" || { echo "FAIL jetty double claim: $r"; exit 1; }
 echo "CONCURRENCY PASSED"
