@@ -136,6 +136,7 @@ const MS = new Map(Object.entries({
   // seed inventory
   'Seed Inventory': 'Inventori Benih',
   'Local': 'Tempatan',
+  'Online': 'Dalam talian',
   'Rarity filter': 'Tapis rarity',
   'Mutation filter': 'Tapis mutasi',
   'Sort': 'Susun',

@@ -135,7 +135,8 @@ select pg_temp.ok((select public.game_action('color', 2, '{"part":"wings","value
 select pg_temp.ok((select public.game_action('color', 2, '{"part":"eyes","value":"red;"}', gen_random_uuid())->>'code') = 'rejected', 'bad colour value rejected');
 select pg_temp.ok((select public.game_action('gender', 2, '{"value":"female"}', gen_random_uuid())->'state'->'character'->>'gender') = 'female', 'gender saved');
 select pg_temp.ok((select public.game_action('gender', 3, '{"value":"robot"}', gen_random_uuid())->>'code') = 'rejected', 'bad gender rejected');
-select pg_temp.ok((select (public.game_action('roll', 3, '{}', gen_random_uuid())->>'error') like '%Phase 2B%'), 'gameplay actions refused until Phase 2B');
+select pg_temp.ok((select public.game_action('sell', 3, '{"key":"pisang|normal","qty":5}', gen_random_uuid())->>'code') = 'rejected'
+   and (select count from player_seeds where fruit_id = 'pisang') = 1, 'selling more seeds than owned is refused');
 select pg_temp.ok((select public.game_action('collect', 3, '{"plot":0}', gen_random_uuid())->>'code') = 'rejected'
    and (select coins from player_state) = 0, 'collect refused, coins unchanged');
 select pg_temp.ok((select public.game_action('name', 3, '{"name":"X"}', null)->>'code') = 'bad_request', 'request id is mandatory');

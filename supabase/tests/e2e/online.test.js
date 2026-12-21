@@ -10,6 +10,11 @@ async function page(b,name){
  p.on('dialog',d=>d.accept());return p;
 }
 // After loading, a brand-new garden is asked to choose a farmer once (male here).
+// Moves every planted fruit's server timeline into the past (test database only).
+const {Client}=require('pg');
+async function age(secs){const c=new Client({database:process.env.TEST_DB||'fruitmy_phase2a_e2e'});await c.connect();
+ await c.query(`update public.player_plots set planted_at=planted_at-make_interval(secs=>$1),mature_at=mature_at-make_interval(secs=>$1),
+  collected_at=collected_at-make_interval(secs=>$1),accrual_at=accrual_at-make_interval(secs=>$1) where fruit_id is not null`,[secs]);await c.end()}
 const ready=async p=>{await p.waitForSelector('#loading.done',{timeout:20000});
  const go=await p.waitForSelector('#farmerGo',{timeout:1500}).catch(()=>null);
  if(go){console.log('  farmer chooser:',await p.$eval('#sheetBody h2',e=>e.textContent));await go.click();await p.waitForTimeout(400)}};
@@ -26,9 +31,20 @@ async function openProfile(p){await p.click('#btnProfile');await p.waitForSelect
  await A.click('[data-c="guest"]');await ready(A);
  log('A tag:',await A.textContent('#pTag'),'| name:',await A.textContent('#pName'),'| coins:',await A.textContent('#coinVal'));
  log('A tutorial:',(await A.$eval('.tutorial',e=>e.innerText)).replace(/\n/g,' '));
- // gameplay is refused by the server in Phase 2A
+ // ---- real server gameplay (Phase 2B): plant -> grow -> collect -> roll -> hatch
  await A.click('.plotBtn >> nth=0');await A.waitForSelector('#plotCard .seed');await A.click('#plotCard .seed');
  log('A plant toast:',await toast(A));
+ await age(30+105);  // move the server clock: the Pisang has been ripe for 105 s = 10 coins
+ await A.click('#btnCollect');await A.waitForTimeout(1200);
+ log('A collect:',await A.textContent('#coinVal'),'coins | tutorial:',(await A.$eval('.tutorial',e=>e.innerText).catch(()=>'-')).replace(/\n/g,' '));
+ await A.click('#btnRoll');await A.waitForTimeout(400);await A.click('#rpRoll');await A.waitForTimeout(1800);
+ log('A roll:',await A.textContent('#rpName'),'|',(await A.textContent('#rpAdded')).trim());
+ await A.screenshot({path:out+'/online-2b-roll.png'});
+ await A.click('#rpClose');await A.waitForTimeout(400);
+ await A.click('[data-panel="pets"]');await A.waitForSelector('[data-hatch]');await A.click('[data-hatch]');await A.waitForTimeout(1500);
+ log('A hatch:',await A.$eval('#sheetBody h2',e=>e.textContent),'|',await A.$eval('#sheetBody .petFocus b',e=>e.textContent).catch(()=>'-'),'| coins',await A.textContent('#coinVal'));
+ await A.screenshot({path:out+'/online-2b-hatch.png'});
+ await A.click('#sheetClose');await A.waitForTimeout(400);
  // rename + gender saved online
  await A.click('#scrim').catch(()=>{});await A.waitForTimeout(600);
  await openProfile(A);await A.screenshot({path:out+'/online-2-profile-guest.png'});
@@ -37,7 +53,7 @@ async function openProfile(p){await p.click('#btnProfile');await p.waitForSelect
  await A.reload();await ready(A);
  log('A after reload:',await A.textContent('#pName'),'| gender saved:',await A.evaluate(()=>document.querySelector('#farmer').classList.contains('boy')?'male':'female'));
  // tampering from the console: direct RPC with a forged action
- log('A forged collect:',JSON.stringify(await A.evaluate(async()=>{
+ log('A forged collect (asks for 999999 coins):',JSON.stringify(await A.evaluate(async()=>{
    const k=JSON.parse(localStorage.getItem('fruitmy.online.auth'));
    const call=(fn,body)=>fetch('http://127.0.0.1:54321/rest/v1/rpc/'+fn,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+k.access_token},body:JSON.stringify(body)}).then(r=>r.json());
    const rev=(await call('game_load',{})).revision;
