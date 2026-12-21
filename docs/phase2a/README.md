@@ -350,3 +350,16 @@ Panel admin (migrasi `20270101000000_admin_panel.sql`):
 - Migrasi `20270102000000_error_reports.sql`: `public.report_error()` menerima ralat dari browser pemain (pemain log masuk sahaja, 30 laporan / 10 minit, teks dipendekkan, ralat sama dikumpul, simpan 30 hari). Pemain tidak boleh membacanya. `public.admin('errors')` dan `clear_errors` untuk pemilik; tab **Ralat** dalam Panel Admin.
 - `play/v1/src/online/errors.js`: tangkap ralat skrip dan janji yang gagal, serta panggilan server yang gagal (paling banyak 15 jenis setiap lawatan; ralat dari sambungan luar seperti extension diabaikan).
 - `play/v1/src/online/link.js` + `call()` dalam `backend.js`: bila tiada jawapan langsung (offline / isyarat lemah), panggilan menunggu sehingga 3 minit dengan pil "Menyambung semula…" / "Tiada sambungan internet", kemudian dihantar semula dengan ID permintaan yang SAMA, jadi tindakan tidak pernah berlaku dua kali.
+
+## 21. Sandaran harian dan ujian beban (2026-12-21, diminta pemilik)
+
+Sandaran (migrasi `20270103000000_backups.sql`):
+- Pelan percuma Supabase tiada sandaran. `private.take_backup()` menyalin data permainan setiap pemain (kebun, benih, pet, penemuan, coin dan kiraan, beg Jeti, streak) ke `private.backup_rows`, satu dokumen JSON setiap pemain.
+- `pg_cron` menjalankannya setiap hari 04:17 waktu Malaysia; 7 sandaran disimpan (`backup_keep_days`).
+- Panel Admin → **Sandaran**: senarai, ambil sekarang (sekali setiap 5 minit), muat turun fail (salinan luar server). Panel Admin → Pemain → **Pulihkan**: ganti data seorang pemain dengan salinan; perubahan coin direkod sebagai `admin_restore` (admin_grant, tidak dikira dalam ranking).
+- Tidak termasuk: lejar coin dan chat (sejarah), akaun log masuk (disimpan oleh Supabase Auth).
+
+Ujian beban (`supabase/tests/load/`), 2026-12-21, 30 akaun ujian, dari luar Malaysia (~250 ms rangkaian):
+- 10 hingga 150 permintaan/saat: 0 kegagalan server, masa balas rata (p95 ~280 ms, semuanya masa rangkaian).
+- 250/saat: mula perlahan (p95 ~730 ms). Had praktikal pelan percuma: ~150-200 permintaan/saat, kira-kira 200-300 pemain aktif serentak.
+- Had sebenar pelan percuma ialah trafik keluar 5 GB/bulan: pemain aktif guna ~2-3 MB sejam (gambar dan fail game dari GitHub Pages tidak dikira), iaitu kira-kira 2,000 jam main sebulan.
