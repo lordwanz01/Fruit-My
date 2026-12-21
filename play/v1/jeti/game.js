@@ -142,11 +142,13 @@ export function install(g,api=jetty){
      $('main').insertAdjacentHTML('beforeend',shortcut('Practice','cup',practice===null?'Latihan':'Tamat'));
      bind('Practice',()=>{if(practice!==null){practice=null;home('Latihan tamat. Kembali memancing biasa.')}else practicePick()});
    });
-   if(practice!==null)$('.jWorld').insertAdjacentHTML('beforeend','<div class="jTrain">LATIHAN · '+tiers[practice].toUpperCase()+' · tiada ganjaran</div>');
+   if(practice!==null)$('.jWorld').insertAdjacentHTML('beforeend','<div class="jTrain">LATIHAN · '+tiers[practice].toUpperCase()+' · <span>tiada ganjaran</span></div>');
    $('footer').innerHTML='<output></output><div>'+shortcut('Bag','basket','Beg Ikan')+button('Cast',hook+'BALING')+shortcut('Sell','purse','Jual')+'</div>';
    $('output').textContent=note;
    bind('Index',()=>panel('Koleksi'));bind('Bag',()=>panel('Beg Ikan'));bind('Sell',()=>panel('Jual'));
    bind('Rank',()=>request('rank',{},data=>panel('Ranking',data.rank)));
+   $('header b').insertAdjacentHTML('beforeend','<button type="button" id="jMoreCoins" aria-label="Jual ikan untuk tambah coin"></button>');
+   bind('MoreCoins',()=>{if(phase==='idle')panel('Jual')});
    controls($('#jCast'),charge,cast);
    // After every cast (caught, lost, snapped or scared) the rod rests 3 s; the server checks it too.
    if(rested){rested=false;castReadyAt=Math.max(castReadyAt,performance.now()+3000)}
@@ -176,10 +178,11 @@ export function install(g,api=jetty){
    const left=castReadyAt-performance.now();
    if(left>0){$('output').textContent='Rehat sebentar… baling lagi dalam '+Math.ceil(left/1000)+'s';return}
    sfx.fishing('arm');phase='charge';t0=performance.now();
+   $('#jMoreCoins').remove();
    function draw(){
      power=Math.round(100-Math.abs(100-((performance.now()-t0)/9)%200));
      $('output').textContent='Lepas untuk baling · '+power+'%';
-     $('#jCast').style.background='linear-gradient(90deg,#04ac64 '+power+'%,#154451 0)';
+     $('#jCast').style.setProperty('--power',power+'%');
      frame=requestAnimationFrame(draw);
    }draw();
  }
