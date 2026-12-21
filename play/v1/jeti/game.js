@@ -309,8 +309,8 @@ export function install(g,api=jetty){
      '<div class="jBar"><i><img alt="" src="./v1/jeti/art/'+sample+'.webp"></i><b></b><u class="jArrow"></u></div>'+
      '<div class="jCatch"><div class="jScore"><em></em><i></i></div><img alt="" src="./v1/jeti/art/'+sample+'.webp"></div>'+
      '<small>Tahan TARIK, pelampung ke kanan. Lepas, ke kiri. Penuhkan meter untuk tangkap.</small></div>'+
-     // The line's strain lives on the button you hold: it fills red from the bottom.
-     button('Pull','<i class="jStrain"></i><span class="jPullTxt">'+hook+'TARIK</span><small class="jLineTxt">Tali selamat</small>');
+     // The line's strain lives on the button you hold: a separate gauge leaves the label visible.
+     button('Pull','<span class="jPullTxt">'+hook+'TARIK</span><small class="jLineTxt">Tali selamat</small><span class="jTensionTrack"><i class="jStrain"></i></span>');
    const meter=$('.jMeter'),bar=$('.jBar'),marker=$('.jBar b'),zone=$('.jBar i'),score=$('.jScore em'),
      label=$('.jCaption span'),arrow=$('.jArrow'),pct=$('.jPct'),catchRow=$('.jCatch'),pull=$('#jPull'),strain=$('.jStrain'),lineTxt=$('.jLineTxt');
    const leapImg=prepare(sample);
@@ -340,7 +340,7 @@ export function install(g,api=jetty){
        haptics.stop();sfx.fishing('snap');buzz([200,60,60]);
        if(state&&practice===null)state.combo=0;
        rested=practice===null;
-       home('Tali putus! Jangan tahan TARIK terlalu lama. Lepaskan bila tali jadi merah.');
+       home('Tali putus! Lepaskan butang TARIK apabila amaran “Tali hampir putus!” muncul.');
        return;
      }
      // Legendary and above: the fish jolts the rod now and then.
@@ -356,7 +356,7 @@ export function install(g,api=jetty){
      const low=f.meter<FULL/4;
      catchRow.classList.toggle('jLow',low);catchRow.classList.toggle('jUp',safe);
      fx.tension=f.tension;
-     strain.style.height=f.tension+'%';
+     strain.style.width=f.tension+'%';
      pull.classList.toggle('jTaut',f.tension>=40&&f.tension<70);pull.classList.toggle('jDanger',f.tension>=70);
      const p=Math.floor(f.meter/10)+'%';if(pct.textContent!==p)pct.textContent=p;
      const r=f.tension>=70?'Tali hampir putus! Lepas!':f.tension>=40?'Tali tegang':'Tali selamat';

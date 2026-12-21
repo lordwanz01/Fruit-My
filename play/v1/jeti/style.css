@@ -139,11 +139,11 @@
 @keyframes jStrikePulse{to{scale:1.06;filter:brightness(1.12)}}
 @keyframes jDrain{to{transform:scaleX(0)}}
 /* Rare fights shake the scene a little (never with reduced motion). */
-.jWorld.jL4{animation:jShake .5s linear infinite;--sh:.5px}
-.jWorld.jL5{animation:jShake .32s linear infinite;--sh:1px}
-.jWorld.jL6{animation:jShake .26s linear infinite;--sh:1.4px}
+.jWorld.jL4 canvas{animation:jShake .5s linear infinite;--sh:.5px}
+.jWorld.jL5 canvas{animation:jShake .32s linear infinite;--sh:1px}
+.jWorld.jL6 canvas{animation:jShake .26s linear infinite;--sh:1.4px}
 @keyframes jShake{0%,100%{translate:0 0}25%{translate:var(--sh) calc(var(--sh)*-1)}50%{translate:calc(var(--sh)*-1) var(--sh)}75%{translate:var(--sh) var(--sh)}}
-@media(prefers-reduced-motion:reduce){.jWorld.jL4,.jWorld.jL5,.jWorld.jL6,.jetty #jStrike,.jBang{animation:none}}
+@media(prefers-reduced-motion:reduce){.jWorld.jL4 canvas,.jWorld.jL5 canvas,.jWorld.jL6 canvas,.jetty #jStrike,.jBang{animation:none}}
 /* Daily missions, combo and collection badges */
 .jetty main{gap:1.1cqh}
 .jDot{position:absolute;top:-1.2cqw;right:-1.2cqw;min-width:5cqw;height:5cqw;border-radius:3cqw;background:#ff3b3b;border:2px solid #fff3c4;color:#fff;font:800 3cqw/4.4cqw inherit;font-style:normal;box-shadow:0 0 2cqw #ff3b3b;animation:jBangPulse .6s ease-in-out infinite alternate}
@@ -186,14 +186,21 @@
 .jTense.hot{box-shadow:0 0 8px #ff4a3d;animation:jHot .18s ease-in-out infinite alternate}
 @keyframes jHot{to{filter:brightness(1.35)}}
 /* A fish surge shakes the meter. */
-.jetty .jMeter.jJolt{animation:jJolt .5s ease-out}
+.jetty .jMeter.jJolt .jBar{animation:jJolt .5s ease-out}
 @keyframes jJolt{0%,100%{translate:0 0}15%{translate:-2.2cqw 0}30%{translate:2cqw 0}45%{translate:-1.4cqw 0}60%{translate:1cqw 0}80%{translate:-.4cqw 0}}
 /* ---- Fight meter, premium and readable (owner request) ----
    Deep-water track; the glowing zone with a fish in it is where the fish is;
    the red-and-white float is yours. Two labelled gauges: catch and line. */
 .jetty .jMeter{padding:1.8cqw 3.4cqw 1.4cqw;background:radial-gradient(120% 90% at 50% 0,#14606f,#062a3a 60%,#031722);border:2px solid #f8cc68;box-shadow:0 0 0 1px #6b4a16,0 5px 12px #0b0805c4,inset 0 2px 3px #fff5,inset 0 -6px 12px #0006}
 .jetty .jMeter .jCaption{align-items:center;font-size:3.6cqw}
-.jetty .jMeter .jCaption b{font-size:3.4cqw;letter-spacing:.08em;padding:.25cqh 2.2cqw;border-radius:99px;color:#1b1203;background:var(--tone);box-shadow:0 0 8px var(--tone),inset 0 1px 2px #fff9}
+.jetty .jMeter .jCaption b{
+ display:inline-flex;align-items:center;gap:1.5cqw;padding:1cqw 2.4cqw;
+ font:700 3.2cqw/1.1 JetiUI,system-ui,sans-serif;letter-spacing:.025em;
+ color:white;background:#041c38;border:1px solid var(--tone);border-radius:1.75cqw;
+ text-shadow:none;box-shadow:inset 0 1px #ffffff24;
+}
+.jetty .jMeter .jCaption b:before{content:"";width:2.05cqw;height:2.05cqw;rotate:45deg;
+ background:linear-gradient(135deg,white,var(--tone) 48%);box-shadow:inset 0 0 0 1px #ffffff80}
 .jetty .jMeter .jCaption span{font-weight:800;color:#fff3c8;text-shadow:0 1px 2px #000}
 .jetty .jMeter .jBar{height:4.4cqh;margin:1.1cqh 0 1cqh;border-radius:99px;border:2px solid #ffd98a;overflow:visible;
   background:linear-gradient(#0a3b4c,#05222f);box-shadow:inset 0 3px 7px #000c,0 0 0 2px #5a3c10}
@@ -204,7 +211,7 @@
 .jetty .jMeter .jBar.safe i{box-shadow:0 0 18px #7dffc4,0 0 4px #fff,inset 0 2px 4px #fffb}
 .jetty .jMeter .jBar.surge i{background:linear-gradient(#ffd0a0,#ff7a2f 50%,#d93a1a);border-color:#ffe2c4;box-shadow:0 0 16px #ff6a2a;animation:jHot .12s infinite alternate}
 .jetty .jMeter .jBar b{width:3.6cqw;height:165%;translate:-50% -20%;border-radius:99px;border:2px solid #fff0b8;
-  background:linear-gradient(#ff5a4e 0 46%,#2b1406 46% 54%,#fffaf0 54%);box-shadow:0 2px 4px #000a,0 0 0 1px #6b3d12}
+  background:linear-gradient(#269dff 0 46%,#052040 46% 54%,#fffaf0 54%);box-shadow:0 2px 4px #000a,0 0 0 1px #6b3d12}
 .jetty .jMeter .jBar.safe b{box-shadow:0 0 10px #fff,0 0 0 1px #6b3d12}
 .jArrow{position:absolute;top:50%;translate:0 -50%;font:900 5cqw/1 system-ui,sans-serif;color:#ffcf5a;text-shadow:0 0 6px #ff8a00,0 1px 2px #000;opacity:0;pointer-events:none;text-decoration:none}
 .jArrow.right{right:-1.5cqw;opacity:1;animation:jPoint .25s infinite alternate}
@@ -234,11 +241,18 @@
 .jetty #jPull{position:relative;overflow:hidden;flex-direction:column;gap:0;min-height:10.5cqh;transition:filter .15s}
 .jetty #jPull .jPullTxt{position:relative;z-index:1;display:inline-flex;align-items:center;gap:1cqw}
 .jetty #jPull .jLineTxt{position:relative;z-index:1;font-size:3.1cqw;font-weight:800;margin:.2cqh 0 0;padding:.1cqh 2.4cqw;border-radius:99px;background:#0005;color:#d8ffe6;text-shadow:none}
-.jStrain{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(#ffb04aee,#ff3d2eee);box-shadow:0 -2px 8px #ff6a2a;transition:height .1s linear;pointer-events:none}
-.jetty #jPull.jTaut .jLineTxt{color:#ffe08a}
-.jetty #jPull.jDanger{animation:jShake .12s infinite alternate;filter:saturate(1.3)}
-.jetty #jPull.jDanger .jLineTxt{color:#fff;background:#b3160fcc}
-@keyframes jShake{from{translate:-1.2cqw 0}to{translate:1.2cqw 0}}
+.jTensionTrack{
+ display:block;width:72%;height:1.6cqw;overflow:hidden;border-radius:1cqw;
+ background:#042846;box-shadow:0 0 0 1px #fff1ad,inset 0 1px 2px #00162e;
+}
+.jStrain{display:block;height:100%;width:0;border-radius:inherit;
+ background:linear-gradient(90deg,#299eff,#6dffff);transition:width .1s linear}
+.jTaut .jStrain,.jDanger .jStrain{background:linear-gradient(90deg,#33dfff,#ffdf53)}
+.jetty .jWorld #jPull{gap:.8cqw;justify-content:center}
+.jetty .jWorld #jPull .jPullTxt{font-size:6.55cqw;letter-spacing:.035em;text-shadow:none}
+.jetty .jWorld #jPull .jPullTxt svg{filter:none;width:6.5cqw}
+.jetty .jWorld #jPull.jDanger{border-color:white;box-shadow:0 0 0 .65cqw #075890,0 0 3cqw #66eaff,inset 0 2px white}
+
 /* Resting between casts */
 .jetty #jCast.jCool{filter:grayscale(.65) brightness(.85);font-size:6cqw}
 /* ---- Aquarium tank (garden tile, its sheet, garden visits, Jeti picker) ---- */
@@ -559,17 +573,17 @@
 }
 .jetty .jWorld footer:has(#jStrike) output{display:table;margin-inline:auto}
 .jetty .jWorld #jPull .jLineTxt{font:600 3.3cqw/1.18 var(--round);background:#08335c;color:white;text-shadow:none;padding:.2cqw 3cqw}
-.jetty .jWorld #jPull.jTaut .jLineTxt{background:#662601;color:#ffeb91}
-.jetty .jWorld #jPull.jDanger .jLineTxt{background:#8f0f17;color:white}
-.jetty .jWorld #jPull:is(.jTaut,.jDanger) .jPullTxt{color:white;text-shadow:0 1px 4px #550b00}
+.jetty .jWorld #jPull.jTaut .jLineTxt{color:#ffec93}
+.jetty .jWorld #jPull.jDanger .jLineTxt{color:#ffeb77;background:#001933;font-weight:700}
+
 .jetty .jWorld .jMeter{
  background:var(--ocean) padding-box,var(--edge) border-box;border:.55cqw solid transparent;border-radius:5cqw;
  box-shadow:inset 0 .5cqw 1cqw #ffffff70,0 .55cqw #a15c22,0 1cqw 2cqw #011128aa;
  font-family:var(--round);margin-bottom:1.7cqh;
 }
-.jetty .jWorld .jMeter .jCaption span{font:600 3.65cqw/1.15 var(--round);color:white}
-.jetty .jWorld .jMeter .jCaption strong{font:650 4.5cqw/1 var(--round);color:#ffe783}
-.jetty .jWorld .jMeter small{font:500 3.25cqw/1.1 var(--round);color:#eefaff}
+.jetty .jWorld .jMeter .jCaption span{font:600 3.65cqw/1.15 var(--round);color:white;text-shadow:none}
+.jetty .jWorld .jMeter .jCaption strong{font:650 4.5cqw/1 var(--round);color:#ffe783;text-shadow:none}
+.jetty .jWorld .jMeter small{font:500 3.25cqw/1.15 var(--round);color:#eefaff;text-shadow:none}
 .jetty .jWorld .jMeter .jBar{background:linear-gradient(#031731,#07446c);border-color:#ffe599}
 @container (aspect-ratio > 3/5){
  .jetty .jWorld main{gap:1.15cqh}

@@ -161,12 +161,12 @@ export function fishing(canvas,hero,poses){
    line(c,[[-5,10],[-5+cos(angle)*9,10+sin(angle)*9]],'#ffdb88',2.4);
    ellipse(c,-5+cos(angle)*9,10+sin(angle)*9,2.5,2.5,'#fff1af');c.restore();
    c.beginPath();c.moveTo(tx,ty);c.quadraticCurveTo((tx+bx)*.5+(fight?2:8),(ty+by)*.5+(fight?3:14),bx,by);
-   // The line itself shows the strain: white, then amber, then red and trembling.
+   // The line itself shows the strain: white, then cyan, then gold and trembling.
    const strain=fight?(fx.tension||0)/100:0;
    if(strain>.7&&!reduced){c.beginPath();c.moveTo(tx,ty);c.quadraticCurveTo((tx+bx)*.5+2+sin(t*60)*3*strain,(ty+by)*.5+3,bx,by)}
    c.strokeStyle='#13384988';c.lineWidth=2+strain*2;c.stroke();
-   c.strokeStyle=strain<.4?'#fffeef':strain<.7?'#ffd166':'#ff4a3d';c.lineWidth=1+strain*1.6;
-   if(strain>=.7){c.shadowBlur=8;c.shadowColor='#ff3b2f'}c.stroke();c.shadowBlur=0;
+   c.strokeStyle=strain<.4?'#fffeef':strain<.7?'#65eeff':'#ffdb38';c.lineWidth=1+strain*1.6;
+   if(strain>=.7){c.shadowBlur=8;c.shadowColor='#ffbc17'}c.stroke();c.shadowBlur=0;
    c.save();c.translate(bx,by);c.rotate(.14*bob);
    line(c,[[0,-15],[0,5]],'#152932',2);ellipse(c,0,-4,6.5,9,'#711e16');ellipse(c,0,-4,5.7,8,'#ff3f16');
    line(c,[[-5,-2],[5,-2]],'#fffeeb',3);ellipse(c,-2,-8,1.5,2,'#ffecaa');c.restore();
