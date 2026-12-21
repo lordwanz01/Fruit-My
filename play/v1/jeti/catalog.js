@@ -45,8 +45,8 @@ export function target(l,n,list=[]){
 }
 export const inside=(p,l,n,list=[])=>Math.abs(p-target(l,n,list))<=halfWidth(l);
 // Line tension 0-100: holding raises it (faster in a surge), letting go lowers it. 100 snaps the line.
-// Legendary and above (longer fights) strain the line a little more slowly.
-export const tense=(v,held,l,surge)=>Math.max(0,Math.min(100,v+(held?(l<4?6:5)+l+(surge?(l<4?4:3):0):-(9+l))));
+// Holding strains the line by 4 + half the tier per step (+3 in a surge); letting go eases it.
+export const tense=(v,held,l,surge)=>Math.max(0,Math.min(100,v+(held?4+(l>>1)+(surge?3:0):-(9+l))));
 export const SNAP=100;
 // Each surge adds 0.5 s to the fight (50 steps = 5 s, 80 for Legendary and above).
 export const ticks=(l,list)=>base(l)+5*list.length;

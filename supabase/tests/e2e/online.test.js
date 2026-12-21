@@ -18,6 +18,7 @@ async function age(secs){const c=new Client({database:process.env.TEST_DB||'frui
 const ready=async p=>{await p.waitForSelector('#loading.done',{timeout:20000});
  const go=await p.waitForSelector('#farmerGo',{timeout:1500}).catch(()=>null);
  if(go){console.log('  farmer chooser:',await p.$eval('#sheetBody h2',e=>e.textContent));await go.click();await p.waitForTimeout(400)}};
+async function q(sql,v){const c=new Client({database:process.env.TEST_DB||'fruitmy_phase2a_e2e'});await c.connect();const r=await c.query(sql,v);await c.end();return r.rows}
 const toast=p=>p.waitForTimeout(500).then(()=>p.textContent('#toast'));
 async function openProfile(p){await p.click('#btnProfile');await p.waitForSelector('#acct .btnrow',{timeout:5000})}
 (async()=>{
@@ -140,22 +141,66 @@ async function openProfile(p){await p.click('#btnProfile');await p.waitForSelect
   await B.waitForSelector('dialog.jetty[open] #jCast');
   log('Jeti early strike:',await say());
   await castJ();log('Jeti cast again at once:',await say());
-  for(let i=0;i<20&&(await say()).includes('takut');i++){await B.waitForTimeout(1000);await castJ()}
+  for(let i=0;i<20&&(await say()).includes('Rehat');i++){await B.waitForTimeout(1000);await castJ()}
   // 2. A proper cast: pecks, the long buzz, SENTAP stops it.
   const castAt=Date.now();
   await B.waitForSelector('.jBang',{timeout:12000});
   const biteMs=Date.now()-castAt,pecks=await B.evaluate(()=>window.__vib.filter(v=>Array.isArray(v)&&v[0]===22).length);
   log('Jeti bite after',(biteMs/1000).toFixed(1)+'s | pecks',pecks,'| long buzz',await B.evaluate(()=>window.__vib.some(v=>v>=1000)),'| text',await say());
   await B.$eval('#jStrike',e=>e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})));
-  log('Jeti strike stops buzz:',await B.evaluate(()=>window.__vib.includes(0)),'| fight',!!await B.$('.jMeter'),'| tension bar',!!await B.$('.jTense'));
+  log('Jeti strike stops buzz:',await B.evaluate(()=>window.__vib.includes(0)),'| fight',!!await B.$('.jMeter'),'| strain on TARIK',!!await B.$('#jPull .jStrain'));
   // 3. Hold TARIK without letting go: the line turns red and snaps.
   {const bx=await (await B.$('#jPull')).boundingBox();await B.mouse.move(bx.x+bx.width/2,bx.y+bx.height/2);await B.mouse.down();
-   await B.waitForTimeout(1100);await B.screenshot({path:out+'/online-4-tension.png'});
-   log('Jeti line red while holding:',await B.$eval('.jTense',e=>e.classList.contains('hot')).catch(()=>'(gone)'));
+   await B.waitForTimeout(1300);await B.screenshot({path:out+'/online-4-tension.png'});
+   log('Jeti TARIK while holding:',await B.$eval('.jLineTxt',e=>e.textContent).catch(()=>'(gone)'),'| red fill',await B.$eval('.jStrain',e=>e.style.height).catch(()=>'(gone)'));
    await B.waitForSelector('dialog.jetty[open] #jCast',{timeout:6000});await B.mouse.up();}
-  log('Jeti after holding:',await say());
+  log('Jeti after holding:',await say(),'| BALING',await B.$eval('#jCast',e=>e.textContent.trim()));
+  // 4. A real catch (a simple bot holds TARIK while the float is left of the fish zone).
+  //    Every fish already has a tiny best weight, so the catch is a new record.
+  const bUid=(await q("select uid from private.jetty_player order by hook_at desc nulls last limit 1"))[0].uid;
+  await q("insert into private.jetty_bag(uid,item,qty,best,worth) select $1,i,0,1,0 from generate_series(0,23) i on conflict do nothing",[bUid]);
+  await B.click('#jBack');await B.waitForFunction(()=>!document.querySelector('dialog.jetty[open]'),null,{timeout:3000});
+  await B.click('#hud .jEnter',{force:true});await B.waitForSelector('dialog.jetty[open] #jCast',{timeout:15000});
+  let caught=null;
+  for(let attempt=0;attempt<3&&!caught;attempt++){
+    await B.waitForFunction(()=>!document.querySelector('#jCast.jCool'),null,{timeout:12000});
+    await castJ();await B.waitForSelector('.jBang',{timeout:12000});
+    await B.$eval('#jStrike',e=>e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})));
+    await B.evaluate(()=>{let held=false;const key=(t)=>document.querySelector('#jPull')?.dispatchEvent(new KeyboardEvent(t,{key:' ',bubbles:true}));
+      window.__bot=setInterval(()=>{const m=document.querySelector('.jBar b'),z=document.querySelector('.jBar i'),tx=document.querySelector('.jLineTxt');
+        if(!m||!z){clearInterval(window.__bot);return}
+        const want=parseFloat(m.style.left)<parseFloat(z.style.left)&&!/putus/.test(tx?.textContent||'');
+        if(want&&!held){held=true;key('keydown')}else if(!want&&held){held=false;key('keyup')}},40)});
+    await B.waitForSelector('.jReveal, dialog.jetty[open] #jCast',{timeout:20000});
+    await B.evaluate(()=>clearInterval(window.__bot));
+    if(await B.$('.jReveal'))caught=true;else{log('  bot attempt',attempt+1,':',await say());}
+  }
+  if(caught){
+    await B.waitForTimeout(3400);
+    log('Jeti catch:',(await B.textContent('.jReveal b')).trim(),'| banner',(await B.$eval('.jRecord',e=>e.innerText.split('\n').join(' ')).catch(()=>'(none)')),'| share button',await B.$eval('.jShare',e=>!e.hidden).catch(()=>false));
+    await B.screenshot({path:out+'/online-4-record.png'});
+    const dl=B.waitForEvent('download',{timeout:8000}).catch(()=>null);await B.click('.jShare');const file=await dl;
+    log('Jeti share card:',file?file.suggestedFilename():'(no download)');
+    if(file)await file.saveAs(out+'/online-4-card.png');
+    await B.click('.jReveal');await B.waitForSelector('dialog.jetty[open] #jCast');
+    log('Jeti after catch, BALING:',await B.$eval('#jCast',e=>e.textContent.trim()));
+  }
+  // 5. Aquarium: pick two catches, save, see them in the garden.
+  await B.click('#jAqua');await B.waitForSelector('.jAquaGrid [data-a]');
+  const picks=await B.$$('.jAquaGrid [data-a]');await picks[0].click();await picks[1].click();
+  await B.waitForTimeout(400);await B.screenshot({path:out+'/online-4-aquarium-pick.png'});
+  await B.click('#jConfirm');await B.waitForSelector('dialog.jetty[open] #jCast');log('Aquarium saved:',await say());
   await B.click('#jBack');await B.waitForFunction(()=>!document.querySelector('dialog.jetty[open]'),null,{timeout:3000});
   log('Jeti back to garden | coins',coins0,'->',await B.textContent('#coinVal'),'| tile still there',!!await B.$('#hud .jEnter'));
+  await B.waitForTimeout(500);log('Garden aquarium tile:',await B.$eval('#hud .jAqua',e=>!e.hidden),'| fish',await B.$$eval('#hud .jAqua .fmFish',e=>e.length));
+  await B.screenshot({path:out+'/online-4-garden-aquarium.png'});
+  await B.click('#hud .jAqua');await B.waitForSelector('#sheetBody .fmTank.big');await B.waitForTimeout(600);
+  log('Aquarium sheet:',(await B.$$eval('#sheetBody .fmTankList b',e=>e.map(x=>x.textContent))).join(', '));
+  await B.screenshot({path:out+'/online-4-aquarium-sheet.png'});await B.evaluate(()=>document.querySelector('#scrim')?.click());await B.waitForTimeout(400);
+  await C.click('[data-panel="visit"]').catch(()=>{});await C.waitForSelector('#socTabs');await C.click('[data-tab="search"]');await C.fill('#socQ','Kak');await C.press('#socQ','Enter');await C.waitForTimeout(800);
+  await C.click('#socList .soc-player');await C.waitForSelector('.soc-plots');await C.waitForSelector('#socAqua .fmTank',{timeout:5000}).catch(()=>{});
+  log('C sees B aquarium:',(await C.$$eval('#socAqua .fmTankList b',e=>e.map(x=>x.textContent))).join(', ')||'(none)');
+  await C.waitForTimeout(500);await C.screenshot({path:out+'/online-4-visit-aquarium.png'});await C.evaluate(()=>document.querySelector('#scrim')?.click());await C.waitForTimeout(400);
   await B.click('#chatToggle').catch(()=>{});await B.waitForTimeout(1500);
   log('Jeti badges call:',JSON.stringify(await B.evaluate(()=>import('./v1/src/online/backend.js').then(m=>m.jetty('badges',{publicId:'100001'})))));
   log('B jetty announcement:',(await B.$$eval('#chatMsgs .announce',e=>e.map(x=>x.innerText.trim()))).filter(x=>/Leviathan/.test(x)));

@@ -13,6 +13,7 @@ import {petArt} from './pets.js';
 import {sfx} from '../audio/sfx.js';
 import {t} from '../i18n.js';
 import {names as JETTY_NAMES, badges as JETTY_BADGES, medal as jettyMedal} from '../../jeti/catalog.js';
+import {tank as jettyTank, tankList as jettyTankList} from '../../jeti/aquarium.js';
 import {jetty} from '../online/backend.js';
 
 const $ = id => document.getElementById(id);
@@ -132,6 +133,7 @@ export async function openGarden(hud, publicId, back) {
       <p class="lead">${pet ? `${esc(pet.name)}${pet.shiny ? ' ✦' : ''} is following this farmer.` : 'No pet equipped.'}</p></div>
       ${pet ? `<span class="soc-pet big">${petArt(pet)}</span>` : ''}</div>
     <div class="soc-badges" id="socBadges"></div>
+    <div class="soc-aqua" id="socAqua"></div>
     <div class="soc-plots">${plots}</div>
     <div class="btnrow">
       <button class="pbtn gold" id="socLike" ${c.self || d.likedToday ? 'disabled' : ''}>♥ ${d.likedToday ? 'Liked today' : 'Like garden'} · <span id="socLikes">${c.likes}</span></button>
@@ -146,6 +148,12 @@ export async function openGarden(hud, publicId, back) {
       const box = el.querySelector('#socBadges');
       if (!box || !Array.isArray(r?.badges) || !r.badges.length) return;
       box.innerHTML = `<b class="raw">Lencana Jeti</b><div>${r.badges.map(i => `<span class="soc-badge raw">${jettyMedal(i)}<small>${esc(JETTY_BADGES[i]?.name || '')}</small></span>`).join('')}</div>`;
+    }).catch(() => {});
+    // The garden aquarium: up to 3 Jeti catches this player chose to show.
+    jetty('tank', {publicId: String(publicId)}).then(r => {
+      const box = el.querySelector('#socAqua');
+      if (!box || !Array.isArray(r?.aquarium) || !r.aquarium.length) return;
+      box.innerHTML = `<b class="raw">Akuarium</b>${jettyTank(r.aquarium, 'big')}${jettyTankList(r.aquarium)}`;
     }).catch(() => {});
     const like = el.querySelector('#socLike');
     like.onclick = async () => {

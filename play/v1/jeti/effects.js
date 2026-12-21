@@ -40,6 +40,26 @@ function shadow(c,x,y,len,heading,alpha,t){
  c.beginPath();c.moveTo(-len*.42,0);c.lineTo(-len*.72,-len*.2+wag);c.lineTo(-len*.66,wag*.3);c.lineTo(-len*.72,len*.2+wag);c.closePath();c.fill();
  c.restore();c.globalAlpha=1;
 }
+// A surge: the fish leaps out of the water in an arc and splashes back (0.75 s).
+// Mythic and Secret leave a glowing trail of sparks in their tier colour.
+function leap(c,jump,now,bx,by,lvl){
+ const u=(now-jump.at)/750;if(u<0||u>1.25)return;
+ const splash=(x,y,k)=>{if(k<0||k>1)return;c.globalAlpha=1-k;
+   for(let i=0;i<9;i++){const a=-Math.PI*(.1+.8*i/8),r=6+k*30;ellipse(c,x+cos(a)*r,y+sin(a)*r*.9+k*k*18,2.6*(1-k)+.6,3.2*(1-k)+.6,'#e9fdff')}
+   c.strokeStyle='#ffffffaa';c.lineWidth=2;c.beginPath();c.ellipse(x,y+3,10+k*34,3+k*9,0,0,tau);c.stroke();c.globalAlpha=1};
+ const x0=bx-jump.dir*8,x1=bx+jump.dir*78,y0=by+4;
+ splash(x0,y0,u*1.6);splash(x1,y0,(u-.8)*2.2);
+ if(u>1)return;
+ const x=x0+(x1-x0)*u,y=y0-sin(u*Math.PI)*(92+lvl*10),tilt=Math.atan2(-cos(u*Math.PI)*(92+lvl*10)*Math.PI,(x1-x0))*.9;
+ if(lvl>=5){for(let i=1;i<7;i++){const v=Math.max(0,u-i*.035);c.globalAlpha=.55*(1-i/7);
+   ellipse(c,x0+(x1-x0)*v,y0-sin(v*Math.PI)*(92+lvl*10),4-i*.4,4-i*.4,jump.tone||'#fff')}c.globalAlpha=1}
+ c.save();c.translate(x,y);c.rotate(tilt);if(jump.dir<0)c.scale(-1,1);
+ if(lvl>=4){c.shadowBlur=18;c.shadowColor=jump.tone||'#fff'}
+ const img=jump.img,w=46+lvl*6;
+ if(img&&img.complete&&img.naturalWidth){const h=w*img.naturalHeight/img.naturalWidth;c.drawImage(img,-w/2,-h/2,w,h)}
+ else{c.fillStyle='#1d5a6a';c.beginPath();c.ellipse(0,0,w*.45,w*.17,0,0,tau);c.fill()}
+ c.restore();c.shadowBlur=0;
+}
 function bolt(c,x,y,x2,y2,seed,alpha,core,edge){
  const path=[[x,y]];
  for(let i=1;i<=12;i++){const u=i/12;path.push([x+(x2-x)*u+sin(u*Math.PI)*sin(i*2.7+seed)*24,y+(y2-y)*u])}
@@ -141,11 +161,17 @@ export function fishing(canvas,hero,poses){
    line(c,[[-5,10],[-5+cos(angle)*9,10+sin(angle)*9]],'#ffdb88',2.4);
    ellipse(c,-5+cos(angle)*9,10+sin(angle)*9,2.5,2.5,'#fff1af');c.restore();
    c.beginPath();c.moveTo(tx,ty);c.quadraticCurveTo((tx+bx)*.5+(fight?2:8),(ty+by)*.5+(fight?3:14),bx,by);
-   c.strokeStyle='#13384988';c.lineWidth=2;c.stroke();c.strokeStyle='#fffeef';c.lineWidth=1;c.stroke();
+   // The line itself shows the strain: white, then amber, then red and trembling.
+   const strain=fight?(fx.tension||0)/100:0;
+   if(strain>.7&&!reduced){c.beginPath();c.moveTo(tx,ty);c.quadraticCurveTo((tx+bx)*.5+2+sin(t*60)*3*strain,(ty+by)*.5+3,bx,by)}
+   c.strokeStyle='#13384988';c.lineWidth=2+strain*2;c.stroke();
+   c.strokeStyle=strain<.4?'#fffeef':strain<.7?'#ffd166':'#ff4a3d';c.lineWidth=1+strain*1.6;
+   if(strain>=.7){c.shadowBlur=8;c.shadowColor='#ff3b2f'}c.stroke();c.shadowBlur=0;
    c.save();c.translate(bx,by);c.rotate(.14*bob);
    line(c,[[0,-15],[0,5]],'#152932',2);ellipse(c,0,-4,6.5,9,'#711e16');ellipse(c,0,-4,5.7,8,'#ff3f16');
    line(c,[[-5,-2],[5,-2]],'#fffeeb',3);ellipse(c,-2,-8,1.5,2,'#ffecaa');c.restore();
    if(fight&&!reduced)mood(c,lvl,t,bx,by);
+   if(fight&&fx.jump&&!reduced)leap(c,fx.jump,now,bx,by,lvl);
  };
 }
 export function cinematic(canvas,l,tone){

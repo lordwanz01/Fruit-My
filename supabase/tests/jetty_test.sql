@@ -21,8 +21,7 @@ begin
     held := pos < tgt and ten + 10 + lvl < 100;
     tr := tr || case when held then '1' else '0' end;
     pos := greatest(0, least(100, pos + (case when held then 1 else -1 end) * (3 + 0.5 * lvl)));
-    ten := greatest(0, least(100, ten + case when held then (case when lvl < 4 then 6 else 5 end) + lvl
-      + case when surge then (case when lvl < 4 then 4 else 3 end) else 0 end else -(9 + lvl) end));
+    ten := greatest(0, least(100, ten + case when held then 4 + lvl / 2 + case when surge then 3 else 0 end else -(9 + lvl) end));
     if abs(pos - tgt) <= (case when lvl < 4 then 16 - 1.5 * lvl else 15 - lvl end) then good := good + 1; end if;
   end loop;
   return tr;
@@ -101,6 +100,11 @@ begin
  update private.jetty_player set hook_at=clock_timestamp()-interval '2.7 seconds',prize=0,difficulty=0 where uid=u;
  resp:=public.jetty('finish',jsonb_build_object('request',gen_random_uuid(),'token',r->>'token','trace',repeat('01',13)));
  assert resp->>'combo'='10' and resp->>'bonus'='1', resp::text;
+ -- the rod rests 3 s after a fight
+ assert public.jetty('cast',jsonb_build_object('request',gen_random_uuid()))->>'error' like 'Tunggu%';
+ update private.jetty_player set hook_at=clock_timestamp()-interval '5.1 seconds' where uid=u;
+ assert not public.jetty('cast',jsonb_build_object('request',gen_random_uuid())) ? 'error';
+ update private.jetty_player set token=null where uid=u;
  -- next day: missions and the cap start again
  update private.jetty_player set day=day-1 where uid=u;
  r:=public.jetty('load',jsonb_build_object('request',gen_random_uuid()));
@@ -111,6 +115,17 @@ begin
  assert public.jetty('badges','{}')->'badges'='[0]'::jsonb, public.jetty('badges','{}')::text;
  assert public.jetty('badges',jsonb_build_object('publicId',(select public_id from public.player_profiles where user_id=u)::text))->'badges'='[0]'::jsonb;
  assert public.jetty('badges','{"publicId":"999999999"}')->'badges'='[]'::jsonb;
+ -- aquarium: up to 3 different caught items, shown to anyone by public id
+ assert public.jetty('aquarium',jsonb_build_object('request',gen_random_uuid(),'items','[0,0]'::jsonb)) ? 'error';
+ assert public.jetty('aquarium',jsonb_build_object('request',gen_random_uuid(),'items','[0,1,2,3]'::jsonb)) ? 'error';
+ assert public.jetty('aquarium',jsonb_build_object('request',gen_random_uuid(),'items','[5]'::jsonb)) ? 'error';
+ assert public.jetty('aquarium',jsonb_build_object('request',gen_random_uuid(),'items','["x"]'::jsonb)) ? 'error';
+ r:=public.jetty('aquarium',jsonb_build_object('request',gen_random_uuid(),'items','[22,0]'::jsonb));
+ assert r->'aquarium'->0->>'id'='22' and r->'aquarium'->1->>'id'='0' and (r->'aquarium'->0->>'best')::int>0, r->>'aquarium';
+ assert public.jetty('tank',jsonb_build_object('publicId',(select public_id from public.player_profiles where user_id=u)::text))->'aquarium'=r->'aquarium';
+ assert public.jetty('tank','{"publicId":"999999999"}')->'aquarium'='[]'::jsonb;
+ assert jsonb_array_length(public.jetty('aquarium',jsonb_build_object('request',gen_random_uuid(),'items','[]'::jsonb))->'aquarium')=0;
+ raise notice 'ok - jetty: 3 s rest after a fight; aquarium of up to 3 caught items, public by id';
  raise notice 'ok - jetty daily: missions once per day, combo milestones with cap, abandoned cast resets combo, badges';
  raise notice 'ok - jetty: bite comes after 4 to 9 seconds';
  raise notice 'ok - jetty: server prize, replayed trace, catch, sale to coins, rank, news, global chat';

@@ -5,6 +5,8 @@ import {sfx} from '../src/audio/sfx.js';
 import {t} from '../src/i18n.js';
 import {loading} from './loader.js';
 import {haptics} from '../src/haptics.js';
+import {tank,tankList} from './aquarium.js';
+import {shareCard} from './card.js';
 const buzz=p=>haptics.buzz(p);
 // Window to strike after the bite mark appears (generous for touch latency).
 const STRIKE_MS=850;
@@ -22,7 +24,7 @@ export function install(g,api=jetty){
  const d=document.createElement('dialog');d.className='jetty raw';document.body.append(d);
  const $=selector=>d.querySelector(selector);
  let animator,release=0,poses,state,frame,session=0,busy=false,phase,holding=false,fx={},strikeTimer=0;
- let locked=false,castReadyAt=0,practice=null;
+ let locked=false,castReadyAt=0,practice=null,rested=false,coolTimer=0;
  const warm=new Map();
  function prepare(i){
    if(!warm.has(i)){
@@ -41,7 +43,7 @@ export function install(g,api=jetty){
    leaving=true;session++;cancelAnimationFrame(frame);practice=null;
    // Fade back to the garden; the garden kept growing on the server meanwhile.
    d.classList.add('jOut');
-   setTimeout(()=>{cancelAnimationFrame(animator);d.close();d.classList.remove('jOut','jIn');d.replaceChildren();leaving=false;alertDot();
+   setTimeout(()=>{cancelAnimationFrame(animator);d.close();d.classList.remove('jOut','jIn');d.replaceChildren();leaving=false;alertDot();showTank();
      if(g.online)g.reloadJettyBalance?.()},380);
  }
  d.oncancel=e=>{e.preventDefault();close()};
@@ -59,7 +61,9 @@ export function install(g,api=jetty){
    }
  }
  let entering=false;
- trigger.onclick=async()=>{
+ trigger.onclick=()=>enter();
+ // Open the jetty; then() runs once it is shown (e.g. go straight to the aquarium).
+ async function enter(then){
    if(d.open||busy||entering)return;
    entering=true;
    if(g.roll.auto)g.roll.setAuto(false);
@@ -74,7 +78,22 @@ export function install(g,api=jetty){
    if(failed||!data){screen.close();entering=false;g.hud.toast(failed||'Jeti tidak dapat dihubungi. Cuba lagi.',4000);return}
    state=data;try{localStorage.setItem(SEEN,mytDay())}catch{}
    d.classList.add('jIn');d.showModal();home();
-   screen.close();entering=false;
+   screen.close();entering=false;then?.();
+ }
+ // Garden aquarium tile (left, mirroring the Mancing tile). Shown once something has been caught.
+ const aqua=document.createElement('button');aqua.className='jAqua';aqua.type='button';aqua.hidden=true;
+ aqua.setAttribute('aria-label','Akuarium');bar.append(aqua);
+ function showTank(){
+   const items=state?.aquarium||[],caught=state&&Object.keys(state.bag||{}).length>0;
+   aqua.hidden=!caught;if(!caught)return;
+   aqua.innerHTML=tank(items,'mini')+'<span>Akuarium</span>'+(items.length?'':'<b class="jAlert">+</b>');
+ }
+ aqua.onclick=()=>{
+   const items=state?.aquarium||[];sfx.ui?.('open');
+   g.hud.openSheet('<h2 class="raw">Akuarium</h2><p class="lead raw">'+(items.length?'Ikan pilihan anda. Pelawat kebun juga nampak akuarium ini.':'Akuarium masih kosong. Pilih sehingga 3 tangkapan untuk dipamer.')+'</p>'+
+     tank(items,'big')+tankList(items)+'<div class="btnrow"><button class="pbtn gold raw" id="aquaEdit">'+(items.length?'Tukar ikan':'Pilih ikan')+'</button></div>',el=>{
+     el.querySelector('#aquaEdit').onclick=()=>{g.hud.closeSheet();enter(()=>aquariumPanel())};
+   });
  };
 
  function animate(draw){
@@ -116,6 +135,7 @@ export function install(g,api=jetty){
    bind('Missions',()=>panel('Misi'));
    if(state.combo>=2)$('.jWorld').insertAdjacentHTML('beforeend','<div class="jCombo">Combo ×'+state.combo+'</div>');
    bind('Odds',()=>panel('Peluang'));
+   $('main').insertAdjacentHTML('beforeend',shortcut('Aqua',16,'Akuarium'));bind('Aqua',()=>aquariumPanel());
    // Owner only (the server says who is an admin): practise Legendary, Mythic and Secret fights.
    if(g.online&&g.social)(g.isAdmin??=g.social.admin('whoami').then(r=>!!r?.admin,()=>false)).then(ok=>{
      if(!ok||phase!=='idle'||!$('main')||$('#jPractice'))return;
@@ -128,6 +148,16 @@ export function install(g,api=jetty){
    bind('Index',()=>panel('Koleksi'));bind('Bag',()=>panel('Beg Ikan'));bind('Sell',()=>panel('Jual'));
    bind('Rank',()=>request('rank',{},data=>panel('Ranking',data.rank)));
    controls($('#jCast'),charge,cast);
+   // After every cast (caught, lost, snapped or scared) the rod rests 3 s; the server checks it too.
+   if(rested){rested=false;castReadyAt=Math.max(castReadyAt,performance.now()+3000)}
+   clearInterval(coolTimer);
+   const castBtn=$('#jCast'),label=castBtn.innerHTML;
+   const cool=()=>{
+     const left=castReadyAt-performance.now();
+     if(!castBtn.isConnected||left<=0){clearInterval(coolTimer);castBtn.classList.remove('jCool');if(castBtn.isConnected)castBtn.innerHTML=label;return}
+     castBtn.classList.add('jCool');castBtn.innerHTML=hook+'TUNGGU '+Math.ceil(left/1000)+'s';
+   };
+   if(castReadyAt>performance.now()){cool();coolTimer=setInterval(cool,200)}
  }
  function controls(el,down,up){
    let key=null;
@@ -144,7 +174,7 @@ export function install(g,api=jetty){
    if(busy||phase!=='idle')return;
    // After a scared or lost fish the server needs a short pause before the next cast.
    const left=castReadyAt-performance.now();
-   if(left>0){$('output').textContent='Ikan masih takut… tunggu '+Math.ceil(left/1000)+'s';return}
+   if(left>0){$('output').textContent='Rehat sebentar… baling lagi dalam '+Math.ceil(left/1000)+'s';return}
    sfx.fishing('arm');phase='charge';t0=performance.now();
    function draw(){
      power=Math.round(100-Math.abs(100-((performance.now()-t0)/9)%200));
@@ -187,6 +217,31 @@ export function install(g,api=jetty){
      },at-performance.now()));
      setTimeout(()=>{if(id===session)bite(data)},data.wait);
  }
+ // Choose up to 3 caught items for the garden aquarium; the server checks they were caught.
+ function aquariumPanel(){
+   scene();phase='panel';
+   const ids=Object.keys(state.bag||{}).map(Number).sort((a,b)=>tier(b)-tier(a)||a-b);
+   let pick=(state.aquarium||[]).map(x=>x.id).filter(i=>ids.includes(i));
+   const items=()=>pick.map(id=>({id,best:state.bag[id]?.best||0}));
+   $('.jWorld').innerHTML='<section>'+button('Return','← Jeti')+'<h2>Akuarium Kebun</h2><p class="jInfo">Pilih sehingga 3 tangkapan untuk dipamer di kebun anda. Pelawat kebun juga nampak.</p>'+
+     '<div class="jAquaPreview"></div><div class="jAquaGrid">'+(ids.length?ids.map(i=>'<button data-a="'+i+'" style="--tone:'+colors[tier(i)]+'">'+art(i)+'<b>'+names[i]+'</b><small>'+tiers[tier(i)]+(i<24&&state.bag[i].best?' · '+kg(state.bag[i].best):'')+'</small></button>').join(''):'<p class="jInfo">Belum ada tangkapan. Pergi memancing dahulu!</p>')+
+     '</div><button id="jConfirm">Simpan akuarium</button></section>';
+   bind('Return',()=>home());
+   const draw=()=>{
+     $('.jAquaPreview').innerHTML=tank(items(),'big');
+     d.querySelectorAll('[data-a]').forEach(b=>b.classList.toggle('on',pick.includes(+b.dataset.a)));
+     $('#jConfirm').textContent='Simpan akuarium ('+pick.length+'/3)';
+   };
+   d.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{
+     const id=+b.dataset.a;
+     if(pick.includes(id))pick=pick.filter(x=>x!==id);
+     else if(pick.length>=3){g.hud.toast('Akuarium muat 3 sahaja. Buang satu dahulu.');return}
+     else pick.push(id);
+     sfx.ui?.('tap');draw();
+   });
+   bind('Confirm',()=>request('aquarium',{items:pick},()=>{sfx.ui('saved');showTank();home('Akuarium dikemas kini. Lihat di kebun anda!')}));
+   draw();
+ }
  function practicePick(){
    scene();phase='panel';
    let html='<h2>Latihan (owner)</h2><p class="jInfo">Cuba pergaduhan ikan jarang tanpa ganjaran. Tiada apa-apa disimpan di server, dan combo anda tidak terjejas.</p><div class="jPick">';
@@ -200,6 +255,7 @@ export function install(g,api=jetty){
    if(busy){phase='scared';return}  // the cast is still on its way; finish once it lands
    session++;phase='idle';haptics.stop();sfx.fishing('miss');buzz(160);
    if(state&&practice===null)state.combo=0;
+   rested=practice===null;
    home('Terlalu awal! Ikan terkejut dan lari. Tunggu getaran panjang dan tanda ! dahulu.');
  }
  // 2 to 4 pecks, spread over the wait, none in the last 0.7 s.
@@ -234,6 +290,7 @@ export function install(g,api=jetty){
    strikeTimer=setTimeout(()=>{
      if(done||id!==session)return;done=true;
      haptics.stop();sfx.fishing('miss');buzz(160);if(state&&practice===null)state.combo=0;
+     rested=practice===null;
      home('Terlalu lambat! Ikan lari. Sentap sebaik nampak tanda !');
    },STRIKE_MS);
  }
@@ -248,10 +305,12 @@ export function install(g,api=jetty){
    $('footer').innerHTML='<div class="jMeter"><div class="jCaption"><b>'+tiers[level].toUpperCase()+'</b><span>Ikut ikan!</span><strong>'+(total/10).toFixed(1)+'s</strong></div>'+
      '<div class="jBar"><i><img alt="" src="./v1/jeti/art/'+sample+'.webp"></i><b></b><u class="jArrow"></u></div>'+
      '<div class="jRow"><label>Tangkap</label><div class="jScore"><em></em></div><output class="jPct">0%</output></div>'+
-     '<div class="jRow"><label>Tali</label><div class="jTense"><em></em></div><output class="jRisk">Selamat</output></div>'+
-     '<small>Tahan TARIK, pelampung ke kanan. Lepas, ke kiri. Kekalkan pelampung dalam zon ikan.</small></div>'+button('Pull',hook+'TARIK');
+     '<small>Tahan TARIK, pelampung ke kanan. Lepas, ke kiri. Kekalkan pelampung dalam zon ikan.</small></div>'+
+     // The line's strain lives on the button you hold: it fills red from the bottom.
+     button('Pull','<i class="jStrain"></i><span class="jPullTxt">'+hook+'TARIK</span><small class="jLineTxt">Tali selamat</small>');
    const meter=$('.jMeter'),bar=$('.jBar'),marker=$('.jBar b'),zone=$('.jBar i'),score=$('.jScore em'),timer=$('.jCaption strong'),
-     line=$('.jTense em'),label=$('.jCaption span'),arrow=$('.jArrow'),pct=$('.jPct'),risk=$('.jRisk');
+     label=$('.jCaption span'),arrow=$('.jArrow'),pct=$('.jPct'),pull=$('#jPull'),strain=$('.jStrain'),lineTxt=$('.jLineTxt');
+   const leapImg=prepare(sample);
    zone.style.width=2*halfWidth(level)+'%';
    let nextClick=0,lastNote=-1,nextBuzz=0,nextJolt=performance.now()+600,nextStrain=0;
    controls($('#jPull'),()=>{holding=true;nextClick=0},()=>holding=false);
@@ -261,7 +320,7 @@ export function install(g,api=jetty){
        trace+=holding?'1':'0';pos=step(pos,holding,level);next+=100;
        const n=trace.length,s=surging(list,n);
        // The fish surges: a hard jolt, the meter shakes and the target jumps away.
-       if(s&&n===s.start){buzz([90,40,140]);sfx.fishing('surge');meter.classList.remove('jJolt');void meter.offsetWidth;meter.classList.add('jJolt')}
+       if(s&&n===s.start){fx.jump={at:performance.now(),dir:s.dir,img:leapImg,tone:colors[level]};buzz([90,40,140]);sfx.fishing('surge');meter.classList.remove('jJolt');void meter.offsetWidth;meter.classList.add('jJolt')}
        // Half a second of warning before each surge: an arrow shows which way the fish will run.
        const soon=list.find(x=>n>=x.start-5&&n<x.start+5);
        const call=s?'Ikan meronta!':soon?'Awas! Ikan nak lari':'Ikut ikan!';
@@ -277,6 +336,7 @@ export function install(g,api=jetty){
        phase='settle';world.classList.remove('jL'+level,'jPull');
        haptics.stop();sfx.fishing('snap');buzz([200,60,60]);
        if(state&&practice===null)state.combo=0;
+       rested=practice===null;
        home('Tali putus! Jangan tahan TARIK terlalu lama. Lepaskan bila tali jadi merah.');
        return;
      }
@@ -289,11 +349,12 @@ export function install(g,api=jetty){
      zone.style.left=aim+'%';
      bar.classList.toggle('safe',Math.abs(shown-aim)<=halfWidth(level));
      score.style.width=Math.min(100,good*100/need(level))+'%';
-     line.style.width=tension+'%';
-     line.parentNode.classList.toggle('hot',tension>=70);
+     fx.tension=tension;
+     strain.style.height=tension+'%';
+     pull.classList.toggle('jTaut',tension>=40&&tension<70);pull.classList.toggle('jDanger',tension>=70);
      const p=Math.min(100,Math.round(good*100/need(level)))+'%';if(pct.textContent!==p)pct.textContent=p;
-     const r=tension>=70?'Bahaya!':tension>=40?'Tegang':'Selamat';
-     if(risk.textContent!==r){risk.textContent=r;risk.dataset.r=r==='Bahaya!'?'2':r==='Tegang'?'1':'0'}
+     const r=tension>=70?'Tali hampir putus! Lepas!':tension>=40?'Tali tegang':'Tali selamat';
+     if(lineTxt.textContent!==r)lineTxt.textContent=r;
      // Near breaking point: the line creaks and the phone buzzes in warning.
      if(tension>=70&&holding&&now>=nextStrain){buzz(25);sfx.fishing('strain');nextStrain=now+260}
      timer.textContent=Math.max(0,(total-n-k)/10).toFixed(1)+'s';
@@ -314,7 +375,12 @@ export function install(g,api=jetty){
        return;
      }
      $('footer').innerHTML='<output>Menarik hasil…</output>';
+     const before=state?.bag||{};
      request('finish',{token,trace},result=>{
+       rested=true;
+       // Heavier than this fish's best so far: a record. First of its kind: new in the collection.
+       if(result.catch){const c=result.catch,old=before[c.id];
+         if(!old)c.first=true;else if(c.id<24&&old.best>0&&c.weight>old.best)c.record=old.best}
        if(result.catch&&result.bonus>0)pendingNote='Combo ×'+result.combo+'! Bonus +'+result.bonus+' coin';
        else if(result.catch&&result.combo>=2)pendingNote='Combo ×'+result.combo+' · teruskan!';
        if(result.catch)reveal(result.catch);else{sfx.fishing('miss');buzz(160);home('Ikan terlepas! Cuba lagi.')}});
@@ -323,14 +389,25 @@ export function install(g,api=jetty){
  function reveal(c,preview=false){
    const i=c.id,t=tier(i);cancelAnimationFrame(animator);
    phase='result';locked=!preview;
-   d.innerHTML='<button class="jReveal" data-tier="'+t+'" style="--tone:'+colors[t]+'"><canvas></canvas><div class="jCrown"><small>✦ ★ ✦</small><strong>'+tiers[t].toUpperCase()+'</strong></div>'+art(i)+'<img class="jCheer" src="'+poses[2]+'" alt=""><b>'+names[i]+'<small>'+(i<24?(preview?'Pratonton':kg(c.weight)):(preview?'Pratonton · ':'Eksklusif Jeti Rimba · ')+(i%2?'Pet':'Buah'))+'</small></b><span class="jHint"></span></button>';
+   d.innerHTML='<button class="jReveal" data-tier="'+t+'" style="--tone:'+colors[t]+'"><canvas></canvas><div class="jCrown"><small>✦ ★ ✦</small><strong>'+tiers[t].toUpperCase()+'</strong></div>'+art(i)+'<img class="jCheer" src="'+poses[2]+'" alt=""><b>'+names[i]+'<small>'+(i<24?(preview?'Pratonton':kg(c.weight)):(preview?'Pratonton · ':'Eksklusif Jeti Rimba · ')+(i%2?'Pet':'Buah'))+'</small></b><span class="jHint"></span></button>'+
+     (!preview&&c.record?'<div class="jRecord"><small>REKOD BAHARU!</small><b>'+kg(c.weight)+'</b><em>sebelum ini '+kg(c.record)+'</em></div>':'')+
+     (!preview&&c.first?'<div class="jRecord jFirst"><small>BAHARU</small><b>Masuk koleksi!</b></div>':'')+
+     (preview?'':'<button class="jShare" hidden>'+icon('gem')+'Kongsi</button>');
    animate(cinematic($('canvas'),t,colors[t]));
    const screen=$('.jReveal'),hint=$('.jHint');
    const img=prepare(i);
    $('.ja img').replaceWith(img);
+   const share=d.querySelector('.jShare');
    function unlock(){
      locked=false;screen.disabled=false;hint.textContent='Ketik untuk teruskan';
+     if(share)share.hidden=false;
    }
+   if(share)share.onclick=async e=>{
+     e.stopPropagation();share.disabled=true;
+     const player=document.getElementById('pName')?.textContent||'';
+     try{await shareCard({id:i,weight:c.weight,player,record:!!c.record})}catch(err){console.warn(err);g.hud.toast('Kad tidak dapat dibuat.')}
+     share.disabled=false;
+   };
    if(preview){
      unlock();sfx.fishing('catch',t);
    }else{
@@ -430,7 +507,7 @@ export function install(g,api=jetty){
      home('Ikan dijual · +'+r.gain+' coin');
    }));
  }
- return {prime(data){if(!d.open&&data&&!data.error&&data.daily){state=data;alertDot()}}};
+ return {prime(data){if(!d.open&&data&&!data.error&&data.daily){state=data;alertDot();showTank()}}};
 }
 
 // On older servers keep the garden unchanged until the fishing migration is installed.
