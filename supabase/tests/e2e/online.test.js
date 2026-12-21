@@ -192,6 +192,17 @@ async function openProfile(p){await p.click('#btnProfile');await p.waitForSelect
   await B.click('[data-t="errors"]');await B.waitForSelector('#adBody .ad-rep, #adBody .lead');await B.waitForTimeout(300);
   log('Admin errors:',(await B.$$eval('#adBody .ad-rep p',e=>e.map(x=>x.textContent.trim()))).join(' | '));
   await B.screenshot({path:out+'/online-7-errors.png'});
+  // ---- backups: list, take one now, download, restore a player
+  await B.click('[data-t="backup"]');await B.waitForSelector('#adBkNow');
+  log('Backups:',await B.$$eval('#adBody .ad-row',e=>e.length),'|',(await B.$$eval('#adBody .ad-stat',e=>e.map(x=>x.innerText.replace(/\s+/g,' ')))).join(' | '));
+  await B.click('#adBkNow');await B.waitForTimeout(1200);log('Backup now:',await toast(B),'| rows',await B.$$eval('#adBody .ad-row',e=>e.length));
+  await B.screenshot({path:out+'/online-8-backup.png'});
+  const [dl]=await Promise.all([B.waitForEvent('download'),B.click('[data-dl]')]);
+  const file=out+'/backup-download.json';await dl.saveAs(file);const j=JSON.parse(require('fs').readFileSync(file,'utf8'));
+  log('Backup download:',dl.suggestedFilename(),'| players',j.players.length,'| has seeds',!!j.players[0].data.seeds);
+  await B.click('[data-t="players"]');await B.waitForSelector('#adRes .ad-row');await B.click('#adRes .ad-row');await B.waitForSelector('#adRestore');
+  await B.click('#adRestore');await B.waitForSelector('#adBody [data-b]');log('Restore choices:',await B.$$eval('#adBody [data-b]',e=>e.length));
+  await B.click('#adBody [data-b]');await B.waitForSelector('.ad-head');log('Restore:',await toast(B));
   await B.click('[data-t="log"]');await B.waitForSelector('#adBody .ad-row');log('Admin log:',(await B.$$eval('#adBody .ad-row span',e=>e.map(x=>x.textContent.trim()))).slice(0,4).join(' | '));
   await B.click('#sheetClose');await B.waitForTimeout(300);}
  // logout -> back to the account choice

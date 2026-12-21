@@ -15,14 +15,15 @@ const ago = ms => {
 };
 const REASON = {
   harvest: 'Kutip kebun', sell_seeds: 'Jual benih', hatch_egg: 'Tetas telur', unlock_plot: 'Buka petak', tutorial: 'Tutorial',
-  daily_login: 'Ganjaran harian', jetty_sale: 'Jual ikan', jetty_combo: 'Bonus combo', jetty_mission: 'Misi Jeti', admin_grant: 'Pemberian admin',
+  daily_login: 'Ganjaran harian', admin_restore: 'Pulih dari sandaran', jetty_sale: 'Jual ikan', jetty_combo: 'Bonus combo', jetty_mission: 'Misi Jeti', admin_grant: 'Pemberian admin',
 };
 const reason = r => REASON[r] || r;
 const ACTION = {
   mute: 'Mute', unmute: 'Unmute', ban: 'Ban', unban: 'Unban', hide: 'Sorok mesej', announce: 'Pengumuman', clear_notice: 'Padam pengumuman',
   maintenance_on: 'Penyelenggaraan HIDUP', maintenance_off: 'Penyelenggaraan MATI', test_on: 'Tanda akaun ujian', test_off: 'Buang tanda ujian',
+  clear_errors: 'Padam senarai ralat', backup_now: 'Ambil sandaran', backup_download: 'Muat turun sandaran', restore: 'Pulihkan pemain',
 };
-const TABS = [['overview', 'Ringkasan'], ['players', 'Pemain'], ['reports', 'Laporan'], ['coins', 'Transaksi'], ['log', 'Log'], ['errors', 'Ralat'], ['server', 'Server']];
+const TABS = [['overview', 'Ringkasan'], ['players', 'Pemain'], ['reports', 'Laporan'], ['coins', 'Transaksi'], ['log', 'Log'], ['errors', 'Ralat'], ['backup', 'Sandaran'], ['server', 'Server']];
 
 export function openAdmin(hud, tab = 'overview', arg) {
   const S = hud.game.social;
@@ -40,7 +41,7 @@ export function openAdmin(hud, tab = 'overview', arg) {
     </div>`, el => {
     const body = el.querySelector('#adBody');
     el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { sfx.ui('tab'); openAdmin(hud, b.dataset.t); });
-    const go = {overview, players, reports, coins, log, errors, server}[tab];
+    const go = {overview, players, reports, coins, log, errors, backup, server}[tab];
     go(body, arg);
   }, 'admin');
 
@@ -108,7 +109,7 @@ export function openAdmin(hud, tab = 'overview', arg) {
         <div class="ad-stat"><small>Ikan ditangkap</small><b>${num(p.jetty?.caught)}</b></div>
         <div class="ad-stat"><small>Streak log masuk</small><b>${p.streak?.streak ?? 0}</b></div>
       </div>
-      <div class="btnrow"><button class="pbtn alt" id="adVisit">Lawat kebun</button><button class="pbtn alt" id="adTest">${p.test ? 'Buang tanda ujian' : 'Tanda akaun ujian'}</button></div>
+      <div class="btnrow"><button class="pbtn alt" id="adVisit">Lawat kebun</button><button class="pbtn alt" id="adRestore">Pulihkan</button><button class="pbtn alt" id="adTest">${p.test ? 'Buang tanda ujian' : 'Tanda akaun ujian'}</button></div>
       <h4>Tindakan</h4>
       <input id="adWhy" class="ad-input" maxlength="120" placeholder="Sebab (pilihan, direkod dalam Log)">
       <div class="ad-acts">
@@ -127,6 +128,7 @@ export function openAdmin(hud, tab = 'overview', arg) {
       <div class="list ad-table ad-scroll">${txRows(p.transactions, false)}</div>`;
     body.querySelector('#adBack').onclick = () => openAdmin(hud, 'players');
     body.querySelector('#adVisit').onclick = () => openGarden(hud, p.publicId, () => openAdmin(hud, 'players', p.publicId));
+    body.querySelector('#adRestore').onclick = () => restoreFor(body, p);
     body.querySelector('#adTest').onclick = async () => {
       if (await ask('test_flag', {publicId: p.publicId, on: !p.test})) { hud.toast(p.test ? 'Tanda ujian dibuang.' : 'Ditanda sebagai akaun ujian. Tidak dikira dalam ranking.', 2600); player(body, publicId); }
     };
@@ -197,6 +199,52 @@ ${esc(x.ua || '')}</pre></details>` : ''}
         <div class="btnrow"><button class="pbtn alt" id="adClrErr">Padam senarai ralat</button></div>` : '<p class="lead">Tiada ralat. Bagus!</p>'}`;
     const c = body.querySelector('#adClrErr');
     if (c) c.onclick = async () => { if (confirm('Padam semua ralat dalam senarai?') && await ask('clear_errors')) { hud.toast('Senarai ralat dipadam.'); openAdmin(hud, 'errors'); } };
+  }
+
+  // ------------------------------------------------------------ sandaran
+  const size = b => b > 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB';
+  async function backup(body) {
+    const r = await ask('backups'); if (!r) return;
+    body.innerHTML = `
+      <p class="lead">Server mengambil salinan data semua pemain setiap hari pada 4:17 pagi. ${r.keepDays} salinan terakhir disimpan.
+        Pelan percuma Supabase tiada sandaran sendiri, jadi inilah sandaran game anda.</p>
+      ${r.scheduled ? '' : '<p class="ad-warn">Jadual harian belum aktif di server ini.</p>'}
+      <div class="ad-stats"><div class="ad-stat"><small>Saiz pangkalan data</small><b>${size(r.dbBytes)}</b><em>had pelan percuma 500 MB</em></div>
+        <div class="ad-stat"><small>Sandaran disimpan</small><b>${r.rows.length}</b></div></div>
+      <div class="btnrow"><button class="pbtn gold" id="adBkNow">Ambil sandaran sekarang</button></div>
+      <div class="list ad-table">${r.rows.map(x => `<div class="ad-row"><span>#${x.id} · ${when(x.at)} <small>${x.kind === 'auto' ? 'harian' : 'manual'}</small></span>
+        <small>${num(x.players)} pemain · ${size(x.bytes)}</small><button class="pbtn alt ad-mini" data-dl="${x.id}">Muat turun</button></div>`).join('') || '<p class="lead">Belum ada sandaran.</p>'}</div>
+      <p class="note">Muat turun menyimpan fail salinan di telefon atau komputer anda, sebagai sandaran di luar server. Simpan fail ini dengan selamat: ia mengandungi data permainan semua pemain (tiada email atau kata laluan).
+        Untuk memulihkan seorang pemain, buka pemain itu di tab Pemain dan tekan Pulihkan.</p>`;
+    body.querySelector('#adBkNow').onclick = async e => {
+      e.currentTarget.disabled = true;
+      if (await ask('backup_now')) { sfx.ui('saved'); hud.toast('Sandaran diambil.'); }
+      openAdmin(hud, 'backup');
+    };
+    body.querySelectorAll('[data-dl]').forEach(b => b.onclick = async () => {
+      b.disabled = true;
+      const d = await ask('backup_download', {backup: +b.dataset.dl}); b.disabled = false; if (!d) return;
+      const url = URL.createObjectURL(new Blob([JSON.stringify(d)], {type: 'application/json'}));
+      const a = Object.assign(document.createElement('a'), {href: url, download: `fruitmy-sandaran-${d.backup}-${String(d.takenAt).slice(0, 10)}.json`});
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+      hud.toast('Fail sandaran dimuat turun.');
+    });
+  }
+
+  async function restoreFor(body, p) {
+    const r = await ask('backup_player', {publicId: p.publicId}); if (!r) return;
+    body.innerHTML = `<button class="ad-back" id="adBack">‹ ${esc(p.username)}</button>
+      <h4>Pulihkan ${esc(p.username)} dari sandaran</h4>
+      <p class="lead">Kebun, benih, pet, coin dan beg Jeti pemain ini akan diganti dengan salinan yang dipilih. Sekarang: ${num(p.coins)} coin, ${num(p.rolls)} roll.
+        Perubahan coin direkod dalam transaksi sebagai "Pulih dari sandaran".</p>
+      <div class="list ad-table">${r.rows.map(x => `<button class="ad-row" data-b="${x.id}"><span>#${x.id} · ${when(x.at)}</span>
+        <small>${num(x.rolls)} roll · ${x.seeds} jenis benih · ${x.pets} pet</small><b>${num(x.coins)}</b></button>`).join('') || '<p class="lead">Pemain ini tiada dalam mana-mana sandaran.</p>'}</div>`;
+    body.querySelector('#adBack').onclick = () => openAdmin(hud, 'players', p.publicId);
+    body.querySelectorAll('[data-b]').forEach(b => b.onclick = async () => {
+      if (!confirm(`Pulihkan ${p.username} (ID ${p.publicId}) dari sandaran #${b.dataset.b}? Data sekarang pemain ini akan diganti.`)) return;
+      const x = await ask('restore', {publicId: p.publicId, backup: +b.dataset.b}); if (!x) return;
+      sfx.ui('saved'); hud.toast(`${p.username} dipulihkan · ${num(x.coins)} coin`, 3000); openAdmin(hud, 'players', p.publicId);
+    });
   }
 
   // ------------------------------------------------------------ server
