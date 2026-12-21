@@ -152,8 +152,9 @@ export async function openGarden(hud, publicId, back) {
     // The garden aquarium: up to 3 Jeti catches this player chose to show.
     jetty('tank', {publicId: String(publicId)}).then(r => {
       const box = el.querySelector('#socAqua');
-      if (!box || !Array.isArray(r?.aquarium) || !r.aquarium.length) return;
-      box.innerHTML = `<b class="raw">Akuarium</b>${jettyTank(r.aquarium, 'big')}${jettyTankList(r.aquarium)}`;
+      if (!box || !Array.isArray(r?.aquarium)) return;
+      box.innerHTML = `<b class="raw">Akuarium</b>${jettyTank(r.aquarium, 'big')}` +
+        (r.aquarium.length ? jettyTankList(r.aquarium) : '<p class="lead raw">Belum ada ikan. Petani ini belum memancing di Jeti Rimba.</p>');
     }).catch(() => {});
     const like = el.querySelector('#socLike');
     like.onclick = async () => {
