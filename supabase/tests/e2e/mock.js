@@ -58,17 +58,17 @@ http.createServer(async(req,res)=>{
   }
   const m=u.pathname.match(/^\/rest\/v1\/rpc\/(\w+)$/);
   if(m){
-   if(!claims)return send(res,401,{message:'JWT required',code:'PGRST301'});
+   // No session: like PostgREST, run as role anon (only functions granted to anon work).
    const args=await body(req),keys=Object.keys(args);
    const c=await pool.connect();
    try{
     await c.query('begin');
-    await c.query("select set_config('request.jwt.claims',$1,true)",[JSON.stringify(claims)]);
-    await c.query('set local role authenticated');
+    await c.query("select set_config('request.jwt.claims',$1,true)",[JSON.stringify(claims||{role:'anon'})]);
+    await c.query(claims?'set local role authenticated':'set local role anon');
     const r=await c.query(`select public.${m[1]}(${keys.map((k,i)=>`${k} => $${i+1}`).join(',')}) as r`,keys.map(k=>typeof args[k]==='object'&&args[k]!==null?JSON.stringify(args[k]):args[k]));
     await c.query('commit');
     return send(res,200,r.rows[0].r);
-   }catch(e){await c.query('rollback');return send(res,e.code==='42501'?403:400,{message:e.message,code:e.code})}
+   }catch(e){await c.query('rollback');return send(res,e.code==='42501'?(claims?403:401):400,{message:e.message,code:e.code})}
    finally{c.release()}
   }
   return send(res,404,{message:'not mocked: '+u.pathname});
@@ -85,7 +85,7 @@ http.createServer((req,res)=>{
  }
  let f=path.join(ROOT,decodeURIComponent(u.pathname));if(f.endsWith('/'))f+='index.html';
  fs.readFile(f,(e,d)=>{if(e){res.writeHead(404);return res.end()}
-  const t={'.js':'text/javascript','.css':'text/css','.html':'text/html','.webp':'image/webp','.svg':'image/svg+xml','.json':'application/json','.mp3':'audio/mpeg','.ogg':'audio/ogg'}[path.extname(f)]||'application/octet-stream';
+  const t={'.js':'text/javascript','.css':'text/css','.html':'text/html','.webp':'image/webp','.svg':'image/svg+xml','.json':'application/json','.mp3':'audio/mpeg','.ogg':'audio/ogg','.png':'image/png','.webmanifest':'application/manifest+json'}[path.extname(f)]||'application/octet-stream';
   res.writeHead(200,{'content-type':t});res.end(d)});
 }).listen(8080);
 console.log('mock up');

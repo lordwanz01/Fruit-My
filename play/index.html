@@ -6,6 +6,12 @@
 <meta name="theme-color" content="#0c2a36">
 <title>FRUIT MY — Kebun Rimba</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Ccircle cx=%2232%22 cy=%2236%22 r=%2222%22 fill=%22%23ffb02e%22/%3E%3Cpath d=%22M33 15c4-8 14-10 20-7-3 7-12 11-20 7z%22 fill=%22%2333d17a%22/%3E%3Cellipse cx=%2232%22 cy=%2236%22 rx=%2230%22 ry=%228%22 fill=%22none%22 stroke=%22%235ff0e0%22 stroke-width=%223%22 transform=%22rotate(-16 32 36)%22/%3E%3C/svg%3E">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./v1/assets/app/apple-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FRUIT MY">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="./v1/style.css">
 </head>
 <body data-roll="closed">
@@ -211,6 +217,8 @@
 <script type="module" src="./v1/src/main.js"></script>
 <script>
   // Always load the newest release (see sw.js). Optional: the game runs without it.
+  // Keep Chrome's "install app" offer for the Pasang button (v1/src/ui/install.js).
+  addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__fmInstall = e; dispatchEvent(new Event('fm-installable')); });
   if ('serviceWorker' in navigator) addEventListener('load', function () { navigator.serviceWorker.register('./sw.js', {scope: './'}).catch(function () {}); });
 </script>
 </body>

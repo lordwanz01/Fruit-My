@@ -320,3 +320,27 @@ Ujian: `tests/phase3_test.sql` (dalam `run_local.sh`), ujian serentak 5–6, dan
   - Combo: tangkapan berturut-turut; terlepas, tidak sentap atau balingan ditinggalkan memutuskan combo. Bonus 5→+3, 10→+8, 20→+20, 30→+30 (`jetty_combo_bonus`), had 150 coin sehari (`jetty_combo_daily_cap`).
   - Lencana koleksi (kosmetik) dikira daripada koleksi: satu bagi setiap set rarity lengkap dan satu untuk 6 hadiah eksklusif. Dipaparkan dalam Koleksi Jeti dan semasa melawat kebun.
   - Semua coin melalui lejar (`jetty_mission`, `jetty_combo`); tuntutan serentak dibayar sekali.
+
+## 18. Ranking dan ganjaran log masuk harian (2026-12-21, diluluskan pemilik)
+
+Migrasi `20261231000000_ranking_daily.sql`.
+- `public.leaderboard(board)`: 6 ranking (income, rolls, collection, pets, richest, jetty). Akaun ujian dan pemain diban tidak dikira; "richest" menolak coin pemberian admin. Cache 60 saat, top 50 dipaparkan, kedudukan sendiri sentiasa ditunjukkan.
+- Ranking Jeti mingguan (Isnin 00:00 waktu Malaysia). Juara minggu yang sudah tamat dapat lencana "Juara Mingguan" (kosmetik).
+- `public.daily_reward(claim, request)`: 50/75/100/150/200/250/500 coin (cfg `daily_login_rewards`), sekali sehari waktu Malaysia, terlepas sehari mula semula dari Hari 1. Tuntutan serentak dibayar sekali.
+
+## 19. Pasang aplikasi (PWA) dan panel admin pemilik (2026-12-21, diluluskan pemilik)
+
+PWA:
+- `play/manifest.webmanifest` dan ikon `play/v1/assets/app/` (ikon dibina daripada artwork Durian sedia ada). Aplikasi terpasang dibuka terus ke `/play/?online=1` dalam skrin penuh.
+- Butang **Pasang aplikasi** di Tetapan (mod dalam talian), dan tawaran lembut sekali setiap 3 hari (paling banyak 3 kali). iPhone mendapat arahan "Kongsi → Tambah ke Skrin Utama".
+- `sw.js` tidak berubah: game masih sentiasa ambil versi terbaru.
+
+Panel admin (migrasi `20270101000000_admin_panel.sql`):
+- `public.admin(action, args)`: hanya akaun dalam `private.admins`. Disemak di server setiap panggilan; pelayar tidak pernah menerima kunci admin.
+  - Baca: `whoami`, `overview` (pemantauan ekonomi: aliran coin 24 jam ikut sebab, pemain paling banyak dapat coin), `search`, `player` (coin, benih, pet, petak, transaksi, sekatan), `transactions`, `reports`, `log`.
+  - Ubah: `announce`, `clear_notice`, `maintenance`, `test_flag`. Mute/ban/sorok mesej guna `admin_moderate` (Phase 3).
+  - Tiada tindakan untuk memberi coin atau item.
+  - Setiap perubahan direkod dalam `private.moderation_log`.
+- Mod penyelenggaraan: `private.require_user()` menolak semua panggilan pemain dengan `maintenance` kecuali admin. Pemain melihat skrin penyelenggaraan dan game dibuka semula sendiri bila mod dimatikan.
+- `public.server_status()` (tanpa log masuk): status penyelenggaraan dan pengumuman semasa. Pengumuman dipaparkan sebagai banner di atas skrin.
+- Panel dibuka dari **Profil → Panel Admin** (butang hanya muncul untuk pemilik).
