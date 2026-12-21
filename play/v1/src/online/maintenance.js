@@ -21,7 +21,8 @@ export async function showMaintenance(status, signIn) {
       ${signIn ? `<button class="mt-owner" type="button">${T.owner}</button>` : ''}
     </div>`;
   document.body.append(box);
-  document.getElementById('loading')?.classList.add('done');
+  const ld = document.getElementById('loading'); ld?.classList.add('done');
+  setTimeout(() => { if (ld?.classList.contains('done')) ld.classList.add('gone'); }, 900);
   const ob = box.querySelector('.mt-owner'); if (ob) ob.onclick = () => signIn();
   setInterval(async () => {
     const x = await status();
