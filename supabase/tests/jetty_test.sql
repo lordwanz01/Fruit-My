@@ -2,19 +2,23 @@
 begin;
 -- Plays a fight well (follows the target, eases off before the line snaps), like play/v1/jeti/catalog.js.
 create function pg_temp.win_trace(tok uuid, lvl int) returns text language plpgsql as $f$
-declare h text := replace(tok::text, '-', ''); cnt int := case when lvl < 2 then 0 else least(lvl - 1, 3) end;
-  seg int; k int; base int := case when lvl >= 4 then 80 else 50 end; ss int[] := '{}'; sd int[] := '{}'; pos numeric := 50; ten int := 0; good int := 0; tr text := '';
+-- A careful player: follows the target, eases off before the line snaps, stops when the meter is full.
+declare h text := replace(tok::text, '-', ''); seg int := case when lvl < 2 then 0 when lvl = 2 then 36 when lvl = 3 then 30 else 26 end;
+  k int; ss int[] := '{}'; sd int[] := '{}'; pos numeric := 50; ten int := 0; meter int := 300; tr text := '';
   off int; surge boolean; held boolean; tgt numeric; i int;
 begin
-  seg := (base - 12) / greatest(cnt, 1);
-  for k in 0 .. cnt - 1 loop
-    ss := ss || (6 + k * seg + (position(substr(h, k + 1, 1) in '0123456789abcdef') - 1) % greatest(1, seg - 5));
-    sd := sd || (case when (position(substr(h, k + 9, 1) in '0123456789abcdef') - 1) % 2 = 1 then -1 else 1 end);
-  end loop;
-  for i in 1 .. base + 5 * cnt loop
-    exit when good >= case when lvl < 4 then 26 + round(1.5 * lvl) else 46 + 2 * (lvl - 4) end;
+  if seg > 0 then
+    k := 0;
+    while 6 + k * seg <= 600 loop
+      ss := ss || (6 + k * seg + (position(substr(h, k % 8 + 1, 1) in '0123456789abcdef') - 1) % (seg - 5));
+      sd := sd || (case when (position(substr(h, k % 8 + 9, 1) in '0123456789abcdef') - 1) % 2 = 1 then -1 else 1 end);
+      k := k + 1;
+    end loop;
+  end if;
+  for i in 1 .. 600 loop
+    exit when meter >= 1000;
     off := 0; surge := false;
-    for k in 1 .. cnt loop
+    for k in 1 .. coalesce(array_length(ss, 1), 0) loop
       if i >= ss[k] and i < ss[k] + 5 then surge := true; off := sd[k] * (((8 + lvl) * (array[1,2,2,2,1])[i - ss[k] + 1]) / 2); end if;
     end loop;
     tgt := greatest(16, least(84, 50 + round((4 + 2 * lvl) * sin(i * (0.09 + 0.018 * lvl))) + off));
@@ -22,7 +26,8 @@ begin
     tr := tr || case when held then '1' else '0' end;
     pos := greatest(0, least(100, pos + (case when held then 1 else -1 end) * (3 + 0.5 * lvl)));
     ten := greatest(0, least(100, ten + case when held then 4 + lvl / 2 + case when surge then 3 else 0 end else -(9 + lvl) end));
-    if abs(pos - tgt) <= (case when lvl < 4 then 16 - 1.5 * lvl else 15 - lvl end) then good := good + 1; end if;
+    meter := greatest(0, least(1000, meter + case when abs(pos - tgt) <= (case when lvl < 4 then 16 - 1.5 * lvl else 15 - lvl end)
+      then (case when lvl < 4 then 24 - 3 * lvl else 15 - lvl end) else -(case when lvl < 4 then 8 + lvl else 6 end) end));
   end loop;
   return tr;
 end $f$;
@@ -41,9 +46,9 @@ begin
  foreach k in array array[0,22,24,29,1] loop
    r:=public.jetty('cast',jsonb_build_object('request',gen_random_uuid()));
    assert (r->>'wait')::int between 4000 and 8999, 'bite wait 4-9 s: '||r::text;
-   a:=jsonb_build_object('request',gen_random_uuid(),'token',r->>'token','trace',case when k=0 then repeat('01',13) when k=1 then repeat('0',50) when k=24 then pg_temp.win_trace((r->>'token')::uuid,4) when k in (22,29) then pg_temp.win_trace((r->>'token')::uuid,6) else repeat('01',25) end);
+   a:=jsonb_build_object('request',gen_random_uuid(),'token',r->>'token','trace',case when k=0 then repeat('01',15) when k=1 then repeat('0',50) when k=24 then pg_temp.win_trace((r->>'token')::uuid,4) when k in (22,29) then pg_temp.win_trace((r->>'token')::uuid,6) else repeat('01',25) end);
    assert public.jetty('finish',a) ? 'error';
-   update private.jetty_player set hook_at=clock_timestamp()-(case when k=0 then 2.7 else 10 end)*interval '1 second',prize=k,
+   update private.jetty_player set hook_at=clock_timestamp()-(length(a->>'trace')*100+100)*interval '1 millisecond',prize=k,
      difficulty=case when k=0 then 0 when k=24 then 4 else 6 end where uid=u;
    resp:=public.jetty('finish',a);
    assert (resp ? 'catch')=(k<>1);
@@ -81,8 +86,8 @@ begin
  for n in 1..5 loop
    update private.jetty_player set hook_at=clock_timestamp()-interval '6 seconds' where uid=u;
    r:=public.jetty('cast',jsonb_build_object('request',gen_random_uuid()));
-   update private.jetty_player set hook_at=clock_timestamp()-interval '2.7 seconds',prize=0,difficulty=0 where uid=u;
-   resp:=public.jetty('finish',jsonb_build_object('request',gen_random_uuid(),'token',r->>'token','trace',repeat('01',13)));
+   update private.jetty_player set hook_at=clock_timestamp()-interval '3.1 seconds',prize=0,difficulty=0 where uid=u;
+   resp:=public.jetty('finish',jsonb_build_object('request',gen_random_uuid(),'token',r->>'token','trace',repeat('01',15)));
    assert resp->>'combo'=n::text and resp->>'bonus'=case when n=5 then '3' else '0' end, resp::text;
  end loop;
  assert (select sum(delta) from public.coin_transactions where user_id=u and reason='jetty_combo')=3;
@@ -97,8 +102,8 @@ begin
  update private.jetty_player set combo=9,combo_bonus_today=149,token=null where uid=u;
  update private.jetty_player set hook_at=clock_timestamp()-interval '6 seconds' where uid=u;
  r:=public.jetty('cast',jsonb_build_object('request',gen_random_uuid()));
- update private.jetty_player set hook_at=clock_timestamp()-interval '2.7 seconds',prize=0,difficulty=0 where uid=u;
- resp:=public.jetty('finish',jsonb_build_object('request',gen_random_uuid(),'token',r->>'token','trace',repeat('01',13)));
+ update private.jetty_player set hook_at=clock_timestamp()-interval '3.1 seconds',prize=0,difficulty=0 where uid=u;
+ resp:=public.jetty('finish',jsonb_build_object('request',gen_random_uuid(),'token',r->>'token','trace',repeat('01',15)));
  assert resp->>'combo'='10' and resp->>'bonus'='1', resp::text;
  -- the rod rests 3 s after a fight
  assert public.jetty('cast',jsonb_build_object('request',gen_random_uuid()))->>'error' like 'Tunggu%';

@@ -201,10 +201,38 @@ export function cinematic(canvas,l,tone){
    }c.restore();
    glow(200,310,215,tone+'80');
    if(l===6){
-     const r=52+sin(t*1.7)*3;
-     glow(200,204,r*1.8,'#ffffff');c.shadowColor='white';c.shadowBlur=23;
-     ellipse(c,200,204,r,r,'#02010a');ellipse(c,200,204,r,r,'white',2.5);c.shadowBlur=0;
-     glow(200+r*cos(t),204+r*sin(t),24,'white');
+     // Secret: a starfield, a black sun behind the catch with a flaring white corona,
+     // shock rings every 1.6 s, two comets orbiting, and the black-and-white whirlpool below.
+     for(let i=0;i<80;i++){
+       const sx=(i*97.31)%400,sy=(i*61.7+i*i*.37)%740,tw=sin(t*2.3+i*1.7);
+       c.globalAlpha=.25+.6*tw*tw;ellipse(c,sx,sy,.6+(i%3)*.45,.6+(i%3)*.45,'white');
+     }
+     c.globalAlpha=1;
+     const R=112+sin(t*1.3)*4,ex=200,ey=340;
+     c.save();c.translate(ex,ey);c.rotate(-t*.22);c.globalCompositeOperation='lighter';
+     for(let i=0;i<60;i++){
+       c.rotate(tau/60);const len=R+26+52*sin(i*7.31+t*2.1)**2;
+       c.globalAlpha=.18+.4*sin(i*3.1+t*3)**2;line(c,[[R*.96,0],[len,0]],'#ffffff',.8+(i%3)*.9);
+     }c.restore();
+     c.globalAlpha=1;glow(ex,ey,R*1.9,'#ffffff66');
+     for(let k=0;k<3;k++){
+       const p=((t+k*.53)/1.6)%1;
+       c.globalAlpha=(1-p)*.55;ellipse(c,ex,ey,R+p*190,R+p*190,'white',2.5*(1-p)+.5);
+     }
+     c.globalAlpha=1;c.shadowColor='white';c.shadowBlur=30;
+     ellipse(c,ex,ey,R,R,'#02010a');ellipse(c,ex,ey,R,R,'white',3);c.shadowBlur=0;
+     // The diamond ring: a bright bead running round the rim.
+     glow(ex+R*cos(t*1.1),ey+R*sin(t*1.1),30,'#ffffff');
+     for(let k=0;k<2;k++){
+       const a=t*(k?-1.25:.95)+k*Math.PI,rx=R+62,ry=R*.5+18,tilt=k?.5:-.4;
+       c.save();c.translate(ex,ey);c.rotate(tilt);
+       for(let j=0;j<16;j++){
+         const u=a-j*.06;c.globalAlpha=(1-j/16)*.9;
+         ellipse(c,rx*cos(u),ry*sin(u),3.2-j*.17,3.2-j*.17,k?'#ffffff':'#c9d4ff');
+       }
+       c.restore();
+     }
+     c.globalAlpha=1;
      c.save();c.translate(200,473);c.scale(1,.24);
      for(let i=0;i<16;i++){
        c.rotate(t*.05+1.9);c.beginPath();

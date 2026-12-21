@@ -12,7 +12,7 @@ begin
     perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true);
     perform public.game_load();
     insert into private.jetty_player(uid, token, prize, difficulty, hook_at)
-    values (u, c.token, 0, c.lvl, clock_timestamp() - interval '10 seconds');
+    values (u, c.token, 0, c.lvl, clock_timestamp() - (length(c.trace) * 100 + 100) * interval '1 millisecond');
     r := public.jetty('finish', jsonb_build_object('request', gen_random_uuid(), 'token', c.token, 'trace', c.trace));
     if r ? 'error' or (r ? 'catch') <> c.expect then
       bad := bad + 1;
@@ -20,6 +20,6 @@ begin
     end if;
   end loop;
   assert bad = 0, bad || ' of ' || n || ' fights differ between game and server';
-  raise notice 'ok - jetty fight: game and server agree on % random fights (surges, line tension, snaps)', n;
+  raise notice 'ok - jetty fight: game and server agree on % random fights (surges, line tension, snaps, catch meter)', n;
 end $$;
 rollback;

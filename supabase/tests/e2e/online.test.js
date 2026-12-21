@@ -171,18 +171,18 @@ async function openProfile(p){await p.click('#btnProfile');await p.waitForSelect
         if(!m||!z){clearInterval(window.__bot);return}
         const want=parseFloat(m.style.left)<parseFloat(z.style.left)&&!/putus/.test(tx?.textContent||'');
         if(want&&!held){held=true;key('keydown')}else if(!want&&held){held=false;key('keyup')}},40)});
-    await B.waitForSelector('.jReveal, dialog.jetty[open] #jCast',{timeout:20000});
+    await B.waitForSelector('.jReveal, dialog.jetty[open] #jCast',{timeout:70000});
     await B.evaluate(()=>clearInterval(window.__bot));
     if(await B.$('.jReveal'))caught=true;else{log('  bot attempt',attempt+1,':',await say());}
   }
   if(caught){
     await B.waitForTimeout(3400);
-    log('Jeti catch:',(await B.textContent('.jReveal b')).trim(),'| banner',(await B.$eval('.jRecord',e=>e.innerText.split('\n').join(' ')).catch(()=>'(none)')),'| share button',await B.$eval('.jShare',e=>!e.hidden).catch(()=>false));
+    log('Jeti catch:',(await B.textContent('.jName')).trim(),'| tag',(await B.$eval('.jTag',e=>e.innerText.split('\n').join(' ')).catch(()=>'(none)')),'| share ready',await B.$eval('.jShare',e=>!e.disabled).catch(()=>false),'| go',await B.textContent('.jGo'));
     await B.screenshot({path:out+'/online-4-record.png'});
-    const dl=B.waitForEvent('download',{timeout:8000}).catch(()=>null);await B.click('.jShare');const file=await dl;
+    const t0=Date.now(),dl=B.waitForEvent('download',{timeout:8000}).catch(()=>null);await B.click('.jShare');const file=await dl;log('Jeti share took',Date.now()-t0,'ms');
     log('Jeti share card:',file?file.suggestedFilename():'(no download)');
-    if(file)await file.saveAs(out+'/online-4-card.png');
-    await B.click('.jReveal');await B.waitForSelector('dialog.jetty[open] #jCast');
+    if(file)await file.saveAs(out+'/online-4-card.jpg');
+    await B.click('.jGo');await B.waitForSelector('dialog.jetty[open] #jCast');
     log('Jeti after catch, BALING:',await B.$eval('#jCast',e=>e.textContent.trim()));
   }
   // 5. Aquarium: pick two catches, save, see them in the garden.
@@ -243,6 +243,10 @@ async function openProfile(p){await p.click('#btnProfile');await p.waitForSelect
   await B.waitForSelector('.jMeter .jBar.surge',{timeout:3000});await B.screenshot({path:out+'/online-6-practice-surging.png'});
   await B.waitForSelector('dialog.jetty[open] #jCast',{timeout:12000});await B.waitForTimeout(300);
   log('Practice result:',await B.textContent('.jetty footer output'),'| server casts open',calls0,'->',(await db("select count(*)::int n from private.jetty_player where token is not null"))[0].n);
+  // Secret catch screen (preview from the odds list: no reward)
+  await B.click('#jOdds');await B.waitForSelector('[data-id="23"]');await B.click('[data-id="23"]');await B.waitForSelector('.jReveal');
+  await B.waitForTimeout(1600);await B.screenshot({path:out+'/online-6-secret.png'});
+  await B.click('.jGo');await B.waitForTimeout(400);await B.click('#jReturn').catch(()=>{});await B.waitForSelector('dialog.jetty[open] #jCast',{timeout:5000});
   await B.click('#jPractice');log('Practice ended:',await B.textContent('.jetty footer output'),'| banner gone',!await B.$('.jTrain'));
   await B.click('#jBack');await B.waitForFunction(()=>!document.querySelector('dialog.jetty[open]'),null,{timeout:3000});
   await openProfile(B);await B.waitForSelector('#adminBtn',{timeout:5000});await B.click('#adminBtn');await B.waitForSelector('.ad-stat');await B.waitForTimeout(400);
