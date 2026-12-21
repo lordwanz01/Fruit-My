@@ -82,14 +82,29 @@
 .jHint{font-variant-numeric:tabular-nums}
 .jReveal:disabled .jHint{color:#e1edf4}
 
-/* Memancing entry: a dock-style tile floating above the bottom bar, so the six dock tiles keep their places. */
-#hud .jEnter{position:absolute;right:7px;bottom:calc(100% + 8px);width:calc((100% - 29px)/6);min-width:54px;max-width:84px;aspect-ratio:246/268;padding:0;border:0;background:url(../assets/art/d6.webp) center/100% 100% no-repeat;clip-path:polygon(18% 0,82% 0,100% 17%,100% 83%,82% 100%,18% 100%,0 83%,0 17%);pointer-events:auto;cursor:pointer;animation:jBob 3.2s ease-in-out infinite;filter:drop-shadow(0 0 6px #ffd76a88);touch-action:manipulation}
-#hud .jEnter:active{transform:scale(.94)}
-#hud .jEnter>span{position:absolute;left:6%;right:6%;top:73.5%;height:14.5%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:clamp(7px,2.2vw,11px);letter-spacing:-.01em;line-height:1;white-space:nowrap;overflow:hidden;text-shadow:0 1px 0 #00302c,0 0 3px #001d1a}
+/* Mancing entry: a dock-style tile floating above the bottom bar, so the six dock tiles keep their places.
+   Effects (transform/opacity only, light on Android): bob, glow ring, gold shine sweep,
+   a golden fish leaping out with a splash, and a red "!" when missions wait. */
+#hud .jEnter{position:absolute;right:7px;bottom:calc(100% + 10px);width:calc((100% - 29px)/6);min-width:56px;max-width:86px;aspect-ratio:1200/1310;padding:0;border:0;background:none;pointer-events:auto;cursor:pointer;isolation:isolate;animation:jBob 3.2s ease-in-out infinite;touch-action:manipulation}
+#hud .jEnter:active{scale:.94}
+#hud .jEnter .jTile{position:absolute;inset:0;background:url(../assets/art/d6.webp) center/100% 100% no-repeat;filter:drop-shadow(0 0 5px #ffd76a99) drop-shadow(0 3px 4px #001e27aa)}
+#hud .jEnter .jGleam{position:absolute;inset:0;overflow:hidden;-webkit-mask:url(../assets/art/d6.webp) center/100% 100% no-repeat;mask:url(../assets/art/d6.webp) center/100% 100% no-repeat;pointer-events:none}
+#hud .jEnter .jGleam:before{content:'';position:absolute;inset:-10% -40%;background:linear-gradient(105deg,transparent 38%,#fff6d055 46%,#ffffffb0 50%,#fff6d055 54%,transparent 62%);transform:translateX(-75%);animation:jShine 4s ease-in-out infinite}
+@keyframes jShine{0%,62%{transform:translateX(-75%)}86%,100%{transform:translateX(75%)}}
+#hud .jEnter .jRing{position:absolute;z-index:-1;left:50%;top:42%;width:150%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(circle,#5ff3e470 0,#2ad6cf33 38%,transparent 66%);animation:jRing 2.4s ease-in-out infinite}
+@keyframes jRing{0%,100%{scale:.82;opacity:.55}50%{scale:1.05;opacity:1}}
+#hud .jEnter .jJump{position:absolute;z-index:2;left:24%;top:2%;width:52%;opacity:0;pointer-events:none;filter:drop-shadow(0 0 4px #ffcf4a);animation:jJump 7s ease-in-out infinite}
+@keyframes jJump{0%{opacity:0;transform:translate(10%,40%) rotate(-55deg) scale(.55)}3%{opacity:1}9%{transform:translate(-8%,-78%) rotate(-5deg) scale(.8)}15%{opacity:1;transform:translate(-30%,25%) rotate(60deg) scale(.6)}17%,100%{opacity:0;transform:translate(-30%,40%) rotate(70deg) scale(.55)}}
+#hud .jEnter .jSplash{position:absolute;z-index:2;left:22%;top:14%;width:56%;height:16%;pointer-events:none;opacity:0;background:radial-gradient(circle at 20% 70%,#c9ffff 0 7%,transparent 8%),radial-gradient(circle at 40% 30%,#c9ffff 0 6%,transparent 7%),radial-gradient(circle at 62% 55%,#e6ffff 0 8%,transparent 9%),radial-gradient(circle at 82% 25%,#c9ffff 0 6%,transparent 7%),radial-gradient(ellipse at 50% 95%,#7ff7ef99 0 30%,transparent 55%);animation:jSplash 7s ease-out infinite}
+@keyframes jSplash{0%{opacity:0;transform:translateY(20%) scale(.6)}2%{opacity:1}6%{opacity:0;transform:translateY(-25%) scale(1.15)}14%{opacity:0;transform:translateY(20%) scale(.6)}16%{opacity:1}21%,100%{opacity:0;transform:translateY(-25%) scale(1.15)}}
+#hud .jEnter>span{position:absolute;z-index:1;left:10%;right:10%;top:70%;height:17%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:clamp(9px,2.7vw,13px);letter-spacing:.02em;line-height:1.25;padding-bottom:1px;white-space:nowrap;overflow:visible;text-shadow:0 1px 0 #00302c,0 0 3px #001d1a,0 0 6px #ffd76a66}
+#hud .jEnter .jAlert{position:absolute;z-index:3;top:-4%;left:-8%;width:25%;aspect-ratio:1;overflow:hidden;min-height:0;padding:0;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ff7a6a,#d4141b 60%,#8d0006);border:2px solid #fff1c2;color:#fff;font:900 clamp(9px,2.6vw,12px)/1 inherit;box-shadow:0 0 6px #ff3b3b;animation:jAlert .7s ease-in-out infinite alternate}
+#hud .jEnter .jAlert[hidden]{display:none}
+@keyframes jAlert{to{scale:1.15}}
 @keyframes jBob{0%,100%{translate:0 0}50%{translate:0 -3px}}
 #hud .bottom:has(.chat.open) .jEnter,body.chat-typing #hud .jEnter{display:none}
-@media(max-height:540px) and (orientation:landscape) and (min-aspect-ratio:4/3){#hud .jEnter{bottom:auto;top:-90px;width:58px}}
-@media(prefers-reduced-motion:reduce){#hud .jEnter{animation:none}}
+@media(max-height:540px) and (orientation:landscape) and (min-aspect-ratio:4/3){#hud .jEnter{bottom:auto;top:-92px;width:58px}}
+@media(prefers-reduced-motion:reduce){#hud .jEnter,#hud .jEnter *{animation:none!important}#hud .jEnter .jJump,#hud .jEnter .jSplash{display:none}}
 /* Fade in from the loading screen and back out to the garden. */
 .jetty.jIn{animation:jFade .45s ease both}
 .jetty.jOut{animation:jFade .38s ease reverse both}

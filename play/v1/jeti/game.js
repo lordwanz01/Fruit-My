@@ -15,7 +15,8 @@ export function install(g,api=jetty){
  // A floating world-map style tile above the bottom bar: the six-tile dock stays as it is.
  const bar=document.querySelector('#hud .bottom')||document.querySelector('#hud .dock')||document.body;
  const trigger=document.createElement('button');
- trigger.className='jEnter';trigger.type='button';trigger.innerHTML='<span>'+t('Fishing')+'</span>';
+ trigger.className='jEnter';trigger.type='button';
+ trigger.innerHTML='<i class="jRing"></i><i class="jTile"></i><i class="jGleam"></i><i class="jSplash"></i><img class="jJump" alt="" src="./v1/jeti/art/16.webp"><span>'+t('Fishing')+'</span><b class="jAlert" hidden>!</b>';
  trigger.setAttribute('aria-label',t('Fishing'));
  bar.append(trigger);
  const d=document.createElement('dialog');d.className='jetty raw';document.body.append(d);
@@ -40,7 +41,7 @@ export function install(g,api=jetty){
    leaving=true;session++;cancelAnimationFrame(frame);
    // Fade back to the garden; the garden kept growing on the server meanwhile.
    d.classList.add('jOut');
-   setTimeout(()=>{cancelAnimationFrame(animator);d.close();d.classList.remove('jOut','jIn');d.replaceChildren();leaving=false;
+   setTimeout(()=>{cancelAnimationFrame(animator);d.close();d.classList.remove('jOut','jIn');d.replaceChildren();leaving=false;alertDot();
      if(g.online)g.reloadJettyBalance?.()},380);
  }
  d.oncancel=e=>{e.preventDefault();close()};
@@ -71,7 +72,7 @@ export function install(g,api=jetty){
    const screen=loading(female);
    await screen.run([job]);
    if(failed||!data){screen.close();entering=false;g.hud.toast(failed||'Jeti tidak dapat dihubungi. Cuba lagi.',4000);return}
-   state=data;
+   state=data;try{localStorage.setItem(SEEN,mytDay())}catch{}
    d.classList.add('jIn');d.showModal();home();
    screen.close();entering=false;
  };
@@ -95,6 +96,14 @@ export function install(g,api=jetty){
  const progressOf=(m,d)=>m.id==='catch'?d.catch:m.id==='rare'?d.rare:m.id==='combo'?d.combo:0;
  const claimable=()=>{const d=state?.daily;if(!d)return 0;return (d.missions||[]).filter((m,i)=>!((d.claimed>>i)&1)&&progressOf(m,d)>=m.goal).length};
  let pendingNote='';
+ // Red "!" on the Mancing tile: a reward waits, or today's missions are new and unseen.
+ const SEEN='guest_play_jeti_seen',mytDay=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kuala_Lumpur'});
+ function alertDot(){
+   const dd=state?.daily;let on=false;
+   if(dd){let seen=null;try{seen=localStorage.getItem(SEEN)}catch{}
+     on=claimable()>0||((dd.missions||[]).some((m,i)=>!((dd.claimed>>i)&1))&&seen!==mytDay())}
+   trigger.querySelector('.jAlert').hidden=!on;
+ }
  function home(note='Tekan dan tahan untuk baling'){
    if(pendingNote){note=pendingNote;pendingNote=''}
    scene();phase='idle';
@@ -324,13 +333,20 @@ export function install(g,api=jetty){
      home('Ikan dijual · +'+r.gain+' coin');
    }));
  }
+ return {prime(data){if(!d.open&&data&&!data.error&&data.daily){state=data;alertDot()}}};
 }
 
 // On older servers keep the garden unchanged until the fishing migration is installed.
 export async function start(g){
  const ready=await jetty('ready');
  if(!ready?.ok)return;
- install(g);
+ const ui=install(g);
+ // Keep the tile's "!" current (new day, rewards) without opening the jetty.
+ const refresh=()=>{
+   if(document.hidden||document.querySelector('dialog.jetty[open],dialog.jLoad[open]'))return;
+   jetty('load').then(r=>ui.prime(r)).catch(()=>{});
+ };
+ refresh();setInterval(refresh,10*60*1000);
  let after=ready.after;
  const queue=[];
  setInterval(()=>{
