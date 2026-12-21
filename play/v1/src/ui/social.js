@@ -182,11 +182,13 @@ export async function openGarden(hud, publicId, back) {
 
 // ------------------------------------------------------------ global chat
 let chat = null;
+/** Reloads the chat box (after an owner action such as clearing the chat). */
+export const chatRefresh = (reset = false) => chat?.refresh(reset);
 /** Connects the existing chat box to the server. Polls only while the page is
  * visible: every 3 s with the chat open, every 20 s closed (ticker line). */
 export function startChat(g) {
   const S = g.social, box = $('chatMsgs'), input = $('chatInput'), send = document.querySelector('#chatForm .send');
-  let after = 0, afterRare = 0, info = {canSend: false, admin: false}, timer = 0, busy = false;
+  let after = 0, afterRare = 0, info = {canSend: false, admin: false}, timer = 0, busy = false, cleared = null;
   const items = [];
   const open = () => $('chat').classList.contains('open');
   const render = () => {
@@ -196,7 +198,8 @@ export function startChat(g) {
       : `<div class="msg" data-id="${m.id}" data-pid="${m.publicId}"><b>${raw(m.username)}</b>${raw(m.text)}</div>`).join('');
     if (atBottom || !open()) box.scrollTop = 1e6;
     const last = items[items.length - 1];
-    if (last) $('chatLast').innerHTML = last.rare ? `✦ <b>${raw(last.username)}</b> ${annText(last)}` : `<b>${raw(last.username)}:</b> ${raw(last.text)}`;
+    if (!last) $('chatLast').textContent = '';
+    else $('chatLast').innerHTML = last.rare ? `✦ <b>${raw(last.username)}</b> ${annText(last)}` : `<b>${raw(last.username)}:</b> ${raw(last.text)}`;
   };
   const refresh = async (reset = false) => {
     if (busy || document.hidden) return;
@@ -205,6 +208,9 @@ export function startChat(g) {
     const d = await safe(() => S.chatRecent(after, afterRare));
     busy = false;
     if (d.error) return;
+    // the owner cleared the chat: start again from the server's list
+    if (cleared !== null && d.clearedAt !== cleared) { cleared = d.clearedAt; return refresh(true); }
+    cleared = d.clearedAt ?? 0;
     info = d;
     for (const m of d.messages) { items.push(m); after = Math.max(after, m.id); }
     for (const r of d.rare) { items.push({...r, rare: true}); afterRare = Math.max(afterRare, r.id); }
