@@ -32,6 +32,8 @@ async function play(b,url,name){
   if(await p.$('.fruitCinema')){await p.waitForTimeout(2500);await p.mouse.click(206,435);await p.waitForTimeout(600);continue}
   const skip=await p.$('.tutBtns [data-s]');
   if(skip){await p.waitForTimeout(500);await p.screenshot({path:`${out}/tut-${name}-install.png`});log(name,'install card buttons:',await p.$$eval('.tutBtns button',b=>b.map(x=>x.textContent).join(' / ')));await skip.click();continue}
+  if(/Tulis nama|Type your farmer name/.test(c)){await p.fill('#farmerName','Tutor'+Math.floor(Math.random()*9e4));await p.waitForTimeout(500);continue}
+  if(/Simpan nama|Save name/.test(c)&&await p.$('#rename')){await p.click('#rename');await p.waitForTimeout(900);continue}
   const ring=await p.$('.tutRing.on:not(.wait)'),hand=await p.$('.tutHand.on');
   if(ring&&hand){
    const bx=await ring.boundingBox(),x=bx.x+bx.width/2,y=bx.y+bx.height/2;

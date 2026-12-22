@@ -1468,3 +1468,30 @@ body:has(.svn) #hud .gZoom{top:calc(var(--sat,0px) + 128px)}body:has(.svn) #hud 
 
 /* The Collect button is clipped (clip-path) so its box-shadow pulse never showed, yet repainted every frame. */
 #hud .collect.ready{animation:none}
+
+/* Multi-select selling (seeds, pets, fish) · owner request 2026-12-22 */
+.multiTog{flex:none;display:flex;align-items:center;gap:5px;height:32px;padding:0 10px;border-radius:11px;border:0;background:rgba(0,0,0,.22);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);color:var(--text);font:inherit;font-size:12.5px;font-weight:700;white-space:nowrap}
+.multiTog[aria-pressed="true"]{background:linear-gradient(#ffd77a,#e0a63a);color:#3b2400;box-shadow:0 0 10px #ffcf6a88}
+.inv-grid.multi .seed.sel,.petStacks.multi .petStack.picked{box-shadow:inset 0 0 0 3px var(--gold),0 0 14px rgba(255,207,106,.55)}
+.inv-grid.multi .seed.sel::after,.petStacks.multi .petStack.picked::after{content:'✓';position:absolute;left:5px;top:4px;width:18px;height:18px;border-radius:50%;background:var(--gold);color:#3b2400;font-size:12px;font-weight:900;line-height:18px;text-align:center}
+.inv-grid.multi .seed:disabled,.petStacks.multi .petStack:disabled{opacity:.38;filter:grayscale(.6)}
+.multiSum{margin:0;font-size:13px;color:var(--muted)}
+.multiSum b{color:var(--text)}.multiSum .gain{color:#ffd77a}
+#mSell.armed,#pmSell.armed{background:linear-gradient(#d9483b,#9e2219);color:#fff;box-shadow:0 0 12px #ff5a4a88}
+.petMultiBar{position:sticky;bottom:-14px;z-index:2;margin:10px -14px -14px;padding:10px 14px 12px;border-top:1px solid rgba(255,220,140,.25);background:linear-gradient(180deg,#123846,#0b2531)}
+.petMultiBar .btnrow{margin-top:6px}.petMultiBar .pbtn{min-width:0;height:40px;font-size:13px;padding:0 6px}
+.petFilterRow{display:flex;align-items:center;gap:6px}.petFilterRow .petFilter{flex:1 1 auto;min-width:0}.petFilterRow .multiTog{margin-top:6px}
+/* Feedback form */
+.fbKinds{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+.fbKind{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:8px 10px;border-radius:12px;border:0;background:rgba(0,0,0,.22);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);color:var(--text);font:inherit;text-align:left}
+.fbKind b{font-size:13px}.fbKind small{font-size:10.5px;color:var(--muted);line-height:1.25}
+.fbKind[aria-pressed="true"]{box-shadow:inset 0 0 0 2.5px var(--gold),0 0 10px #ffcf6a66;background:rgba(255,207,106,.12)}
+.fbKind:last-child{grid-column:span 2}
+#fbBody{box-sizing:border-box;width:100%;padding:10px 12px;font:inherit;font-size:14px;border-radius:12px;background:#102a42;color:#fff;border:1px solid #479798;resize:vertical;min-height:110px}
+.fbMeta{display:flex;flex-direction:column;gap:2px;margin:4px 2px 0;font-size:10.5px;color:var(--muted)}
+.fbMeta span:first-child{align-self:flex-end}
+.ad-fb .ad-tag.k-bug{background:#ff6b5a;color:#fff}.ad-fb .ad-tag.k-lag{background:#ff9f43;color:#2a1500}.ad-fb .ad-tag.k-delay{background:#feca57;color:#2a1500}.ad-fb .ad-tag.k-idea{background:#5fe0c0;color:#032a22}.ad-fb .ad-tag.k-other{background:#b7c4d0;color:#13232e}
+.ad-fb.done{opacity:.55}.ad-fb p.body{white-space:pre-wrap;word-break:break-word;margin:4px 0}
+.ad-link{border:0;background:none;padding:0;color:#7fe7ff;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+.ad-fbNew{width:100%;margin-bottom:8px;background:linear-gradient(90deg,#3a2a06,#16343c)!important;box-shadow:inset 0 0 0 1.5px #ffd77a}
+.ad-fbNew[hidden]{display:none!important}

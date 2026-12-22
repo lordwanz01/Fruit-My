@@ -19,9 +19,12 @@ export const STEPS = [
   ['grow', L('Tunggu buah masak.', 'Wait for the fruit to ripen.')],
   ['collect', L('Kutip syiling.', 'Collect coins.')],
   ['roll', L('Roll benih baharu.', 'Roll a new seed.')],
+  ['auto', L('Cuba Auto Roll.', 'Try Auto Roll.')],
   ['inventory', L('Buka beg benih.', 'Open your seeds.')],
   ['eggs', L('Kenali telur pet.', 'Meet the pet eggs.')],
   ['hatch', L('Tetaskan pet pertama.', 'Hatch your first pet.')],
+  ['equip', L('Pakai (equip) pet anda.', 'Equip your pet.')],
+  ['rename', L('Pilih nama petani anda.', 'Choose your farmer name.')],
   ['fish', L('Tangkap ikan pertama.', 'Catch your first fish.')],
 ];
 const prefKey = g => (g.online ? 'tutorial.' + (g.state.player.publicId || 'online') : 'tutorial');
@@ -43,6 +46,7 @@ export function tutorial(g) {
   if (!g.online && !saved.done && !fresh) return;           // existing local garden: no tutorial
   if (!g.online && done.has('eggs')) { done.add('hatch'); } // finished the old local tutorial
   if (saved.hidden || readPrefs('tutorial_off').on) return; // skipped under the old tutorial; browser tests of other features
+  if (!g.online && saved.end) return;                        // finished before the Auto Roll / equip / name steps were added
   const serverDone = () => steps.every(([k]) => done.has(k));
   if (serverDone() && (!saved.started || saved.end)) return;
   writePrefs(KEY, {...readPrefs(KEY), started: true});
@@ -88,7 +92,15 @@ export function tutorial(g) {
     if (d && !d.error) {
       if (type === 'plant') finish('plant');
       if (type === 'collect') { finish('grow'); finish('collect'); }
-      if (type === 'roll' && d.roll) finish('roll');
+      if (type === 'roll' && d.roll) {
+        if (current() === 'auto' && g.roll?.auto && g.state.rolls > 1) {
+          finish('auto');
+          // One Auto Roll is enough to learn it; switch it off so the next steps stay calm.
+          setTimeout(() => { if (g.roll?.auto) g.roll.setAuto(false); g.hud.toast(L('Auto Roll dimatikan. Hidupkan semula bila-bila masa dengan butang AUTO.', 'Auto Roll is off. Turn it on any time with the AUTO button.'), 3200); }, 600);
+        }
+        finish('roll');
+      }
+      if (type === 'name') finish('rename');
       if (type === 'hatch' && d.hatched) finish('hatch');
     }
     return d;
@@ -96,10 +108,15 @@ export function tutorial(g) {
   const wrap = (name, step) => { const f = g.hud[name].bind(g.hud); g.hud[name] = (...a) => { const r = f(...a); finish(step); return r; }; };
   wrap('openSeeds', 'inventory');
   wrap('kennel', 'eggs');
+  // Equip (or, for the pet already worn, "call pet") in the pet card finishes the equip step.
+  const onEquip = e => { if (e.target.closest?.('[data-equip]')) setTimeout(() => finish('equip'), 300); };
+  document.addEventListener('click', onEquip, true);
   const onCatch = () => finish('fish');
   document.addEventListener('fm:catch', onCatch);
   // Steps the player may already have done before this version (a pet, a fish).
   if (current() === 'hatch' && s.pals.length) finish('hatch');
+  const defaultName = v => /^(Farmer\d+|Fruit Farmer)$/i.test(v || '');
+  if (current() === 'rename' && !defaultName(s.player.username)) finish('rename');
   if (current() === 'fish') g.account?.tutorial('fish').then(d => { if (d && !d.error) { done.add('fish'); phase = 'end'; tick(); } }, () => {});
 
   // ------------------------------------------------------------------ what to point at
@@ -120,7 +137,7 @@ export function tutorial(g) {
     if (phase === 'install') return {install: true};
     const k = current();
     if (!k) { phase = g.online ? 'home' : 'install'; return plan(); }
-    if (g.roll?.state === 'expanded' && k !== 'roll') return {el: $('#rpClose'), text: L('Tutup panel roll untuk teruskan.', 'Close the roll panel to continue.')};
+    if (g.roll?.state === 'expanded' && k !== 'roll' && k !== 'auto') return {el: $('#rpClose'), text: L('Tutup panel roll untuk teruskan.', 'Close the roll panel to continue.')};
     if (k === 'plant') {
       if (sheetOpen() && g.hud.sheetKey === 'plot') {
         const seed = $('#plotCard .seed:not(:disabled)');
@@ -147,6 +164,12 @@ export function tutorial(g) {
       const rp = $('#rpRoll');
       return {el: seen(rp) ? rp : $('#btnRoll'), text: L('Roll sentiasa PERCUMA! Tekan ROLL untuk dapatkan benih buah baharu.', 'Rolling is always FREE! Tap ROLL to get a new fruit seed.')};
     }
+    if (k === 'auto') {
+      if (sheetOpen()) return closeSheet();
+      if (g.roll?.auto) return {el: seen($('#rpAuto')) ? $('#rpAuto') : $('#btnAuto'), wait: true, text: L('Auto Roll sedang berjalan: ia roll sendiri setiap beberapa saat, PERCUMA, selagi game dibuka. Tunggu roll seterusnya…', 'Auto Roll is on: it rolls by itself every few seconds, FREE, while the game is open. Waiting for the next roll…')};
+      const ra = $('#rpAuto');
+      return {el: seen(ra) ? ra : $('#btnAuto'), text: L('Malas tekan banyak kali? Tekan AUTO: game akan roll sendiri secara percuma selagi anda bermain.', 'Tired of tapping? Tap AUTO: the game rolls for you, free, while you play.')};
+    }
     if (k === 'inventory') {
       if (sheetOpen()) return closeSheet();
       return {el: $('.medal[data-panel="seeds"]'), text: L('Benih baharu masuk ke beg anda. Tekan Benih untuk lihat semua benih: tanam, kunci, jual dan ulang tayang animasi.', 'New seeds go to your bag. Tap Seeds to see them all: plant, lock, sell and replay animations.')};
@@ -166,6 +189,31 @@ export function tutorial(g) {
       }
       if (sheetOpen()) return closeSheet();
       return {el: $('.medal[data-panel="pets"]'), text: L('Tekan Pet untuk tetaskan pet pertama anda.', 'Tap Pets to hatch your first pet.')};
+    }
+    if (k === 'equip') {
+      if (sheetOpen() && g.hud.sheetKey === 'pet-preview') {
+        const eq = $('#sheetBody [data-equip]');
+        if (eq) return {el: eq, text: L('Tekan butang ini untuk memakai (equip) pet. Hanya satu pet boleh dipakai; pet yang dipakai memberi bonus dan ikut anda di kebun.', 'Tap here to equip the pet. Only one pet can be worn; it gives its bonus and follows you around the garden.')};
+        return closeSheet();
+      }
+      if (sheetOpen() && g.hud.sheetKey === 'pets') {
+        const pet = $('#sheetBody .petStack[data-index]');
+        if (pet) return {el: pet, text: L('Ini pet anda. Tekan pet untuk melihat kebolehannya.', 'This is your pet. Tap it to see its ability.')};
+        const mine = $('#sheetBody [data-egg="mine"]');
+        if (mine) return {el: mine, text: L('Tekan "Pet saya" untuk melihat semua pet anda.', 'Tap "My pets" to see all your pets.')};
+      }
+      if (sheetOpen()) return closeSheet();
+      return {el: $('.medal[data-panel="pets"]'), text: L('Tekan Pet untuk memakai pet anda.', 'Tap Pets to equip your pet.')};
+    }
+    if (k === 'rename') {
+      if (sheetOpen() && g.hud.sheetKey === 'profile') {
+        const input = $('#farmerName'), v = (input?.value || '').trim();
+        // The ring covers the name box and the Save button together, so the name stays editable.
+        if (input && (v.length < 3 || defaultName(v))) return {el: input, also: $('#rename'), text: L('Tulis nama petani anda di kotak ini (3-16 huruf atau nombor). Nama ini dilihat oleh pemain lain.', 'Type your farmer name in this box (3-16 letters or numbers). Other players will see it.')};
+        if (input) return {el: $('#rename'), also: input, text: L('Bagus! Tekan Simpan nama.', 'Nice! Tap Save name.')};
+      }
+      if (sheetOpen()) return closeSheet();
+      return {el: $('#btnProfile'), text: L('Beri nama kepada petani anda! Tekan gambar profil anda.', 'Give your farmer a name! Tap your profile picture.')};
     }
     if (k === 'fish') {
       if (jet) {
@@ -266,7 +314,10 @@ export function tutorial(g) {
       return;
     }
     lostSince = 0;
-    const r = el.getBoundingClientRect(), pad = 6;
+    const r0 = el.getBoundingClientRect(), r1 = p.also && seen(p.also) ? p.also.getBoundingClientRect() : r0;
+    const r = {left: Math.min(r0.left, r1.left), top: Math.min(r0.top, r1.top), right: Math.max(r0.right, r1.right), bottom: Math.max(r0.bottom, r1.bottom)};
+    r.width = r.right - r.left; r.height = r.bottom - r.top;
+    const pad = 6;
     const L1 = r.left - o.left - pad, T1 = r.top - o.top - pad, R1 = r.right - o.left + pad, B1 = r.bottom - o.top + pad;
     const key = [L1, T1, R1, B1, p.text, p.wait].map(v => typeof v === 'number' ? Math.round(v) : v).join();
     if (key === last) return;
@@ -280,7 +331,7 @@ export function tutorial(g) {
     Object.assign(ring.style, {left: L1 + 'px', top: T1 + 'px', width: (R1 - L1) + 'px', height: (B1 - T1) + 'px'});
     show(ring, true);
     ring.classList.toggle('wait', !!p.wait);
-    if (p.wait) show(hand, false); else place(r, p.hold);
+    if (p.wait) show(hand, false); else place(r0, p.hold);
     paintCard((r.top + r.height / 2 - o.top) > o.height * 0.42, p.text, total);
   }
   const timer = setInterval(tick, 250);
@@ -290,6 +341,7 @@ export function tutorial(g) {
   function stop() {
     clearInterval(timer); removeEventListener('resize', tick); removeEventListener('pointerup', soon, true);
     document.removeEventListener('fm:catch', onCatch);
+    document.removeEventListener('click', onEquip, true);
     root.remove(); marker.remove();
   }
   tick();

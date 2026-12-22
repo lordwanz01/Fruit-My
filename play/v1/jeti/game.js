@@ -519,9 +519,11 @@ export function install(g,api=jetty){
    }
    return html;
  }
+ const fishPicks=new Set();
  function panel(title,rank){
    scene();phase='panel';
    const all=title==='Koleksi',sell=title==='Jual';
+   if(!sell)fishPicks.clear();
    const ids=names.map((_,i)=>i).filter(i=>all||(i<24&&state.bag[i]?.qty));
    let html='<h2>'+title+(all?' · '+Object.keys(state.bag).length+'/30':'')+'</h2>';
    if(all)html+=badgeRow();
@@ -533,12 +535,18 @@ export function install(g,api=jetty){
      if(!rank.length)html+='<p>Belum ada rekod.</p>';
    }else{
      if(!ids.length)html+='<p>Beg ikan kosong.</p>';
-     if(sell&&ids.length)html+=button('Confirm','Jual semua ikan · '+state.value+' coin');
+     if(sell&&ids.length){
+       // Choose fish kinds to sell, or sell everything.
+       for(const k of [...fishPicks])if(!ids.includes(k))fishPicks.delete(k);
+       const picked=[...fishPicks].reduce((n,i)=>n+(state.bag[i]?.worth||0),0);
+       html+='<small>Tekan ikan untuk memilih, atau jual semua.</small>';
+       html+='<div class="jSellRow">'+(fishPicks.size?button('SellPick','Jual '+fishPicks.size+' jenis · '+picked+' coin'):'')+button('Confirm',(fishPicks.size?'Semua · ':'Jual semua ikan · ')+state.value+' coin')+'</div>';
+     }
      if(all)html+='<small>Ketik kad untuk pratonton · ??? = belum ditangkap</small>';
      html+='<div class="jGrid">';
      for(const i of ids){
        const item=state.bag[i],t=tier(i);
-       html+='<article data-id="'+i+'"'+(item?'':' class="jMyst"')+' style="--tone:'+colors[t]+'"><small>'+tiers[t]+'</small>'+(item?finders.badgeFor('jetty:'+i):'')+art(i)+(item?names[i]:'???')+'<small>'+(item?(i<24?'Rekod '+kg(item.best)+' · ':'')+'×'+item.qty:'Misteri')+'</small></article>';
+       html+='<article data-id="'+i+'"'+(item?(sell&&fishPicks.has(i)?' class="jPicked"':''):' class="jMyst"')+' style="--tone:'+colors[t]+'"><small>'+tiers[t]+'</small>'+(item?finders.badgeFor('jetty:'+i):'')+art(i)+(item?names[i]:'???')+'<small>'+(item?(i<24?'Rekod '+kg(item.best)+' · ':'')+'×'+item.qty:'Misteri')+'</small></article>';
      }html+='</div>';
    }
    $('.jWorld').innerHTML='<section>'+button('Return','← Jeti')+html+'</section>';
@@ -558,7 +566,17 @@ export function install(g,api=jetty){
      };
      card.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();card.click()}};
    });
+   if(sell)d.querySelectorAll('.jGrid article').forEach(card=>{
+     card.tabIndex=0;card.setAttribute('role','button');
+     card.onclick=()=>{const i=+card.dataset.id;fishPicks.has(i)?fishPicks.delete(i):fishPicks.add(i);sfx.ui('tap');const y=$('section').scrollTop;panel('Jual');$('section').scrollTop=y};
+   });
+   if($('#jSellPick'))bind('SellPick',()=>request('sell',{version:state.version,items:[...fishPicks]},r=>{
+     fishPicks.clear();
+     if(g.online)g.reloadJettyBalance();
+     home('Ikan pilihan dijual · +'+r.gain+' coin');
+   }));
    if($('#jConfirm'))bind('Confirm',()=>request('sell',{version:state.version},r=>{
+     fishPicks.clear();
      if(g.online)g.reloadJettyBalance();
      home('Ikan dijual · +'+r.gain+' coin');
    }));

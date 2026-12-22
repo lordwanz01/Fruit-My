@@ -216,7 +216,7 @@ select pg_temp.ok((select bool_and(private.level_for_rolls(25::bigint * l * (l -
 
 -- ------------------------------------------------------------ approved tutorial reward + no legacy import
 select pg_temp.ok((select string_agg(step || '=' || reward_coins, ',' order by sort) from public.cfg_tutorial_steps)
-   = 'plant=0,grow=0,collect=0,roll=0,inventory=0,eggs=500,hatch=0,fish=0', 'tutorial: 500 coins on the eggs step only (economy v2)');
+   = 'plant=0,grow=0,collect=0,roll=0,auto=0,inventory=0,eggs=500,hatch=0,equip=0,rename=0,fish=0', 'tutorial: 500 coins on the eggs step only (economy v2)');
 select pg_temp.ok(to_regclass('public.legacy_snapshots') is null and to_regprocedure('public.submit_legacy_snapshot(jsonb)') is null, 'old browser saves cannot be submitted');
 reset role;
 select pg_temp.ok((select count(*) from public.player_state where coins < 0) = 0, 'no negative balances');
