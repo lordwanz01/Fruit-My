@@ -81,6 +81,8 @@ export async function startOnline(choose, progress = () => {}) {
   });
   startErrorReports((fn, args) => Promise.resolve(sb.rpc(fn, args)));
   startHeartbeat();
+  // One active game per account: this page takes the account over as it opens.
+  await call('session_claim', {p_session: SESSION}).catch(() => {});
   return {api, account, social, notice: explain(authError)};
 }
 
@@ -131,6 +133,16 @@ async function call(fn, params) {
   }
 }
 
+// One active game per account (owner request 2026-12-23). Game and Jeti actions carry
+// this page's id; once another page opens the account, the server refuses them with
+// code 'session_moved' and this page stops and offers "Main di sini".
+const SESSION = uuid();
+let moved = null;
+function sessionMoved() {
+  moved ||= import('./session.js').then(m => m.showMoved(() => call('session_claim', {p_session: SESSION})));
+  return new Promise(() => {});  // stop here: no toast, no retry, Auto Roll waits
+}
+
 /** Same contract as guestAction() in guest.js: {now, revision, state, ...} or {error}. */
 export async function api(a) {
   if (a.type === 'load') {
@@ -139,7 +151,8 @@ export async function api(a) {
     return d;
   }
   const {type, revision, ...args} = a;  // args.compact: a roll reply carries only the changed seed
-  return call('game_action', {p_type: type, p_revision: revision, p_args: args, p_request: uuid()});
+  const d = await call('game_action', {p_type: type, p_revision: revision, p_args: {...args, session: SESSION}, p_request: uuid()});
+  return d?.code === 'session_moved' ? sessionMoved() : d;
 }
 
 let beat;
@@ -207,6 +220,7 @@ export const social = {
       p_reason: reason ?? null, p_message_id: messageId ?? null}),
 };
 
-export function jetty(action, args={}) {
-  return call('jetty', {p_action:action, p_args:{...args,request:uuid()}});
+export async function jetty(action, args={}) {
+  const d = await call('jetty', {p_action:action, p_args:{...args,request:uuid(),session:SESSION}});
+  return d?.code === 'session_moved' ? sessionMoved() : d;
 }

@@ -1556,3 +1556,10 @@ body:has(.svn) #hud .gZoom{top:calc(var(--sat,0px) + 128px)}body:has(.svn) #hud 
 .gpVisitDecor span{display:flex;flex-direction:column;align-items:center;width:62px}
 .gpVisitDecor img{width:48px;height:58px}.gpVisitDecor small{font-size:10.5px;text-align:center;color:var(--muted)}
 body.calm .gDecor,body.calm .gBadge *,body.calm .gPlantAll,body.calm .gVisitor img{animation:none!important}
+/* One active game per account (owner request 2026-12-23) */
+.sessionMoved{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:20px;background:#021820e6;backdrop-filter:blur(6px)}
+.smCard{max-width:340px;width:100%;text-align:center;padding:22px 20px;border-radius:22px;background:linear-gradient(#174f5f,#06303c);border:2px solid #ffd56a;box-shadow:0 10px 30px #000a;color:#fff}
+.smCard h2{margin:8px 0 6px;font-size:20px}.smCard p{margin:6px 0;color:#d5eef2;font-size:14px;line-height:1.4}
+.smCard .smNote{color:#ffe7a6;font-size:13px}.smCard .pbtn{width:100%;margin-top:12px}
+.smIco{width:64px;height:64px}
+body.sessionMoved .gVisitor,body.sessionMoved .gPlantAll{display:none}
