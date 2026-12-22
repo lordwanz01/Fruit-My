@@ -8,7 +8,7 @@ import { icon, fruitImg } from './icons.js';
 import { fmtCoins, fmtTime, fmtPct, fmtRate } from './format.js';
 import {
   petOdds, growSeconds, petRate, ROLL, MUTATIONS, MUTATION_ORDER, RARITY_ORDER, GROWTH, SEED_SELL, SEED_INVENTORY, EGGS, PET_RARITY_ODDS,
-  PETS, PET_SELL, PRODUCTS, GARDEN, SHINY, rollsForLevel,
+  PETS, petSellPrice, PRODUCTS, GARDEN, SHINY, rollsForLevel,
 } from '../config/gameConfig.js';
 import { CATALOG, getFruitInfo } from '../../../fruitmy/src/fruits/catalog.js';
 import { RARITIES } from '../../../fruitmy/src/core/rarity.js';
@@ -534,7 +534,7 @@ export class Hud {
       <div class="stats">
         <div class="stat"><small>Ability</small><b>${abText}</b></div>
         <div class="stat"><small>Hatch chance</small><b>${fmtPct(PET_RARITY_ODDS[pet.rarity])}</b></div>
-        <div class="stat"><small>Sell price</small><b>${icon('coin')}${fmtCoins(PET_SELL[pet.rarity])}</b></div>
+        <div class="stat"><small>Sell price</small><b>${icon('coin')}${fmtCoins(petSellPrice(pet))}</b></div>
       </div>
       <p class="lead">Ability active while equipped. Shiny changes appearance only.</p>
       <div class="btnrow"><button class="pbtn" id="callPet">Call pet</button><button class="pbtn alt" id="myPets">My pets</button></div>`, el=>{
@@ -601,7 +601,7 @@ export class Hud {
       // Equipped pet bonus of the given ability type, and time until the 8 h cap.
       const pal = g.state.pals?.[g.state.equipped], pd = pal && PETS.find((x) => x.id === pal.id);
       const petStat = (type) => `<div class="stat"><small>Pet bonus</small><b>${pd?.ability?.type === type ? `+${pd.ability.value}% · ${esc(pd.name)}` : 'None'}</b></div>`;
-      const capLeft = st.state === 'mature' ? Math.max(0, 8 * 3600 - ((Date.now() + (g.clock || 0)) - st.from) / 1000) : 0;
+      const capLeft = st.state === 'mature' ? Math.max(0, (d.capMs || 8 * 3600e3) / 1000 - ((Date.now() + (g.clock || 0)) - st.from) / 1000) : 0;
       const head = `<h2>${fruitImg(d.fruit, mut, 'ico')} ${esc(info.name)}</h2><div class="chips">${rchip(info.rarity)}${mchip(mut)}<span class="chip">Plot ${n}</span></div><p class="lead">${esc(info.lore)}</p>`;
       if (st.state === 'growing') {
         const stage = st.progress < 0.3 ? 'Seed' : 'Growing';

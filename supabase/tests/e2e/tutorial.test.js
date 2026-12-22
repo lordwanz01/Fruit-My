@@ -19,12 +19,16 @@ async function play(b,url,name){
  // a tap outside the pointed button does nothing
  await p.mouse.click(40,560);await p.waitForTimeout(300);
  log(name,'tap elsewhere blocked:',!await p.evaluate(()=>document.querySelector('#sheet.on')),'| auto off',await p.$eval('#btnAuto',e=>e.getAttribute('aria-pressed')));
- let seen=new Set(),shots=0,last='',firstRoll=null;
+ let seen=new Set(),shots=0,last='',firstRoll=null,waitChecked=false;
  for(let i=0;i<400;i++){
   const c=await card();
   if(c!==last){last=c;log(' ',name,'>',c.slice(0,150));
    if(shots<14&&!seen.has(c.slice(0,30))){seen.add(c.slice(0,30));await p.screenshot({path:`${out}/tut-${name}-${String(shots++).padStart(2,'0')}.png`})}}
   if(/Tutorial selesai|Tutorial complete/i.test(c))break;
+  // while waiting (fruit growing), ROLL and the dock stay locked
+  if(/tumbuh/.test(c)&&!waitChecked){waitChecked=true;
+   for(const sel of ['#btnRoll','.medal[data-panel="seeds"]','#btnProfile']){const bx=await (await p.$(sel)).boundingBox();await p.mouse.click(bx.x+bx.width/2,bx.y+bx.height/2);await p.waitForTimeout(250)}
+   log(name,'locked while growing:',await p.evaluate(()=>document.body.dataset.roll!=='expanded'&&!document.querySelector('#sheet.on')));}
   if(await p.$('.fruitCinema')){await p.waitForTimeout(2500);await p.mouse.click(206,435);await p.waitForTimeout(600);continue}
   const skip=await p.$('.tutBtns [data-s]');
   if(skip){await p.waitForTimeout(500);await p.screenshot({path:`${out}/tut-${name}-install.png`});log(name,'install card buttons:',await p.$$eval('.tutBtns button',b=>b.map(x=>x.textContent).join(' / ')));await skip.click();continue}

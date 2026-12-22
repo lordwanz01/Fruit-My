@@ -15,7 +15,7 @@ export function plotStatus(plot,now){
  if(now<matureAt)return {state:'growing',rarity,rate,matureAt,duration,
   progress:Math.max(0,1-(matureAt-now)/duration),remainingSec:(matureAt-now)/1000};
  const from=Math.max(matureAt,plot.collectedAt??0);
- const elapsed=Math.max(0,Math.min(now-from,capMs));
+ const cap=plot.capMs??capMs,elapsed=Math.max(0,Math.min(now-from,cap));
  const ticks=Math.floor(elapsed/tickMs);
  const at=from+elapsed;
  const boundary=from+ticks*tickMs;
@@ -39,7 +39,7 @@ export function setPlotAbility(plot,now,a){
 export function collectPlot(plot,now){
  const s=plotStatus(plot,now);
  if(s.state!=='mature'||!s.pending)return 0;
- const capped=now-s.from>=capMs;
+ const capped=now-s.from>=(plot.capMs??capMs);
  plot.collectedAt=capped?now:s.from+s.ticks*tickMs;
  plot.cycle={duration:s.duration,rate:s.rate,matureAt:s.matureAt,at:capped?now:s.at,
   earned:s.earned%unit,partial:s.partial};

@@ -102,13 +102,13 @@ const ROLL = {
 // ---------------------------------------------------------------- growth & income
 /** growthSec: time to maturity. coinsPer10s: base income once mature. */
 const GROWTH = {
-  common:    { growthSec: 30,        coinsPer10s: 1 },
-  uncommon:  { growthSec: 60,        coinsPer10s: 3 },
-  rare:      { growthSec: 3 * 60,    coinsPer10s: 8 },
-  epic:      { growthSec: 15 * 60,   coinsPer10s: 20 },
-  legendary: { growthSec: 60 * 60,   coinsPer10s: 60 },
-  mythic:    { growthSec: 2 * 3600,  coinsPer10s: 150 },
-  secret:    { growthSec: 6 * 3600,  coinsPer10s: 300 },
+  common:    { growthSec: 5,         coinsPer10s: 1 },
+  uncommon:  { growthSec: 30,        coinsPer10s: 3 },
+  rare:      { growthSec: 5 * 60,    coinsPer10s: 8 },
+  epic:      { growthSec: 30 * 60,   coinsPer10s: 20 },
+  legendary: { growthSec: 2 * 3600,  coinsPer10s: 60 },
+  mythic:    { growthSec: 4 * 3600,  coinsPer10s: 150 },
+  secret:    { growthSec: 8 * 3600,  coinsPer10s: 300 },
 };
 const INCOME_TICK_SEC = 10;
 const OFFLINE_INCOME_CAP_SEC = 8 * 3600;
@@ -118,7 +118,7 @@ const GARDEN = {
   startingPlots: 4,
   maxPlots: 9,
   /** coin price to unlock plot N */
-  unlockPrice: { 5: 10_000, 6: 50_000, 7: 250_000, 8: 1_000_000, 9: 100_000_000 },
+  unlockPrice: { 5: 50_000, 6: 500_000, 7: 5_000_000, 8: 50_000_000, 9: 500_000_000 },
 };
 
 // ---------------------------------------------------------------- seed inventory
@@ -139,8 +139,8 @@ const SEED_SELL = {
 
 // ---------------------------------------------------------------- pets
 const EGGS = {
-  nature:    { name: 'Nature Egg',    price: 10 },
-  celestial: { name: 'Celestial Egg', price: 10 },
+  nature:    { name: 'Nature Egg',    price: 5000 },
+  celestial: { name: 'Celestial Egg', price: 5000 },
 };
 /** Pet rarity odds in PERCENT (same for both eggs, sum = 100). */
 const PET_RARITY_ODDS = {
@@ -184,14 +184,16 @@ function levelForRolls(rolls) {
   return l;
 }
 
-const TUTORIAL_REWARD = 10; // last tutorial step, once per save (same as the server)
+const TUTORIAL_REWARD = 500; // last tutorial step, once per save (same as the server)
 
 const SHINY = { normal: 100 - PET_RARITY_ODDS.secret, shiny: PET_RARITY_ODDS.secret };
 /** Coins for selling one pet (same as the server's cfg 'pet_sell_coins'). Kept below the
  *  egg price on average, so hatching and selling never makes coins. Shiny: same price. */
 const PET_SELL = {
-  common: 2, uncommon: 3, rare: 5, epic: 10, legendary: 30, mythic: 100, secret: 500,
+  common: 1000, uncommon: 1500, rare: 2500, epic: 5000, legendary: 15000, mythic: 50000, secret: 250000,
 };
+const PET_SELL_V1 = { common: 2, uncommon: 3, rare: 5, epic: 10, legendary: 30, mythic: 100, secret: 500 };
+const capMsFor = (ability) => Math.round(OFFLINE_INCOME_CAP_SEC * 1000 * (100 + (ability?.type === 'growth' ? ability.value : 0)) / 100);
 
 // ---------------------------------------------------------------- starter account
 const STARTER = {
@@ -246,7 +248,7 @@ function plotStatus(plot,now){
  if(now<matureAt)return {state:'growing',rarity,rate,matureAt,duration,
   progress:Math.max(0,1-(matureAt-now)/duration),remainingSec:(matureAt-now)/1000};
  const from=Math.max(matureAt,plot.collectedAt??0);
- const elapsed=Math.max(0,Math.min(now-from,capMs));
+ const cap=plot.capMs??capMs,elapsed=Math.max(0,Math.min(now-from,cap));
  const ticks=Math.floor(elapsed/tickMs);
  const at=from+elapsed;
  const boundary=from+ticks*tickMs;
@@ -270,7 +272,7 @@ function setPlotAbility(plot,now,a){
 function collectPlot(plot,now){
  const s=plotStatus(plot,now);
  if(s.state!=='mature'||!s.pending)return 0;
- const capped=now-s.from>=capMs;
+ const capped=now-s.from>=(plot.capMs??capMs);
  plot.collectedAt=capped?now:s.from+s.ticks*tickMs;
  plot.cycle={duration:s.duration,rate:s.rate,matureAt:s.matureAt,at:capped?now:s.at,
   earned:s.earned%unit,partial:s.partial};
@@ -358,7 +360,7 @@ function act(s,a,now){
  }
  case 'plant':
   check(p?.unlocked&&!p.fruit&&e?.count>0&&!e.locked,'Select an empty plot and an unlocked seed.');
-  e.count--;Object.assign(p,{fruit:e.fruit,mutation:e.mutation,plantedAt:now,collectedAt:null});setPlotAbility(p,now,activeBonus(s));break;
+  e.count--;Object.assign(p,{fruit:e.fruit,mutation:e.mutation,plantedAt:now,collectedAt:null,capMs:capMsFor(activeBonus(s))});setPlotAbility(p,now,activeBonus(s));break;
  case 'removePlant':{
   check(p?.unlocked && p.fruit && p.plantedAt===a.plantedAt && a.key===p.fruit+'|'+p.mutation,'This plot has changed. Open it again.');
   check(e && e.count<SEED_INVENTORY.maxStack,'Seed stack full. Make room before removing this plant.');
@@ -375,7 +377,7 @@ function act(s,a,now){
    check(Number.isInteger(a.pet)&&s.pals[a.pet]&&s.pals[a.pet].id===a.petId);
    check(a.pet!==s.equipped,'Equip another pet before selling this one.');
    const def=PETS.find(d=>d.id===a.petId);check(def);
-   const gain=PET_SELL[def.rarity];s.pals.splice(a.pet,1);
+   const gain=(s.pals[a.pet].era===2?PET_SELL:PET_SELL_V1)[def.rarity];s.pals.splice(a.pet,1);
    if(s.equipped!==null&&s.equipped>a.pet)s.equipped--;
    s.coins+=gain;return {gain,sold:a.petId};
   }
@@ -394,20 +396,22 @@ function act(s,a,now){
   for(const d of p?[p]:s.plots){
    if(!d.fruit)continue;
    const amount=collectPlot(d,now);
-   if(amount){s.coins+=amount;gains.push({plot:d.plot,amount})}
+   if(amount){s.coins+=amount;gains.push({plot:d.plot,amount});d.capMs=capMsFor(activeBonus(s))}
   }
   check(gains.length,'No coins ready yet');return {gains};
  }
  case 'hatch':{
   check(typeof a.egg==='string'&&Object.hasOwn(EGGS,a.egg));
-  check(s.coins>=EGGS[a.egg].price,'Not enough coins');
+  // The first egg of a save is free; its pet keeps the old resale price.
+  const free=!s.pals.length&&!(s.petsFound||[]).length,price=free?0:EGGS[a.egg].price;
+  check(s.coins>=price,'Not enough coins');
   check(now>=(s.nextHatch||0),'Hatch cooling down');
   check(s.pals.length<999,'Nursery full');
   let x=rand()*100;
   const rarity=RARITY_ORDER.find(k=>(x-=PET_RARITY_ODDS[k])<0)||'common';
   const pet=PETS.find(d=>d.egg===a.egg&&d.rarity===rarity);check(pet);
-  s.coins-=EGGS[a.egg].price;s.nextHatch=now+HATCH_COOLDOWN_MS;const shiny=rand()*100<SHINY.shiny;s.pals.push({id:pet.id,shiny});foundPet(s,pet.id,shiny);
-  if(s.equipped===null)equipPet(s,0,now);return {hatched:pet.name};
+  s.coins-=price;s.nextHatch=now+HATCH_COOLDOWN_MS;const shiny=rand()*100<SHINY.shiny;s.pals.push({id:pet.id,shiny,era:free?1:2});foundPet(s,pet.id,shiny);
+  if(s.equipped===null)equipPet(s,0,now);return {hatched:pet.name,free};
  }
  case 'equip':check(Number.isInteger(a.index)&&s.pals[a.index]);equipPet(s,a.index,now);break;
  case 'renamePet':{

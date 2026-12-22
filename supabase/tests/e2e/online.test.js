@@ -67,6 +67,9 @@ async function openProfile(p){await p.click('#btnProfile');await p.waitForSelect
  log('A plot card:',(await A.$eval('#plotCard .stats',e=>e.innerText)).replace(/\n+/g,' | '));
  await A.click('#sheetClose');await A.waitForTimeout(400);
  // second pet, then sell it (two taps); the equipped first pet cannot be sold
+ // (economy v2: the first egg was free, the second costs 5,000; the test database grants them)
+ await q("select private.add_coins(user_id, 5000, 'test_grant', null, null, true) from public.player_profiles where public_id=100001");
+ await A.reload();await ready(A);
  await A.click('[data-panel="pets"]');await A.waitForSelector('[data-hatch]');await A.click('[data-hatch]');await A.waitForTimeout(1500);
  for(let i=0;i<3&&await A.$('dialog.fruitCinema[open]');i++){await A.waitForTimeout(3500);await A.mouse.click(200,400);await A.waitForTimeout(500)}
  await A.click('#sheetBody [data-back]');await A.waitForTimeout(300);await A.click('#sheetBody [data-egg="mine"]');await A.waitForTimeout(300);

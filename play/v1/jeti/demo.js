@@ -22,7 +22,7 @@ export async function demo(action,args={}){
      const weight=id<24?1+Math.floor(Math.random()*max[id]):0;
      const item=data.bag[id]??={best:0,qty:0};
      item.best=Math.max(item.best,weight);item.qty++;
-     if(id<24)data.value+=[1,2,4,8,24,60,150][level];
+     if(id<24)data.value+=[20,40,80,160,500,1200,3000][level];
      data.version++;result.catch={id,weight};
    }
  }
