@@ -1342,3 +1342,45 @@ body:has(.tutGuide) .toast{z-index:9100}
    it steps aside while one is open and comes back afterwards. */
 .svn{transition:opacity .25s}
 body:has(#sheet.on) .svn,body[data-roll="expanded"] .svn,body:has(.tutGuide) .svn{opacity:0;pointer-events:none}
+/* ---------------------------------------------------------------- Mystery Index
+   Fruits and pets never obtained are glowing silhouettes with "???", their rarity and odds. */
+.dexHead{display:flex;align-items:center;gap:12px;margin:6px 0 10px;padding:10px 12px;border-radius:16px;
+  background:radial-gradient(120% 140% at 0 0,#1d5d63,#082232 70%);border:1px solid #ffd76a55;box-shadow:inset 0 1px 0 #fff2}
+.dexRing{--p:0;flex:none;width:64px;height:64px;border-radius:50%;display:grid;place-content:center;text-align:center;line-height:1;
+  background:radial-gradient(closest-side,#0a2633 78%,transparent 80% 100%),conic-gradient(#ffd76a calc(var(--p)*360deg),#ffffff1a 0)}
+.dexRing b{font-size:22px;color:#ffe9a8}.dexRing small{font-size:10px;opacity:.75}
+.dexInfo{flex:1;min-width:0}.dexInfo>b{font-size:14px;color:#ffe9a8}.dexInfo small{display:block;font-size:11.5px;opacity:.8;margin-top:4px}
+.dexBar{height:8px;margin-top:6px;border-radius:99px;background:#ffffff14;overflow:hidden}
+.dexBar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#3ee0a6,#ffd76a);box-shadow:0 0 8px #ffd76a88}
+#sortFruit .dexDone{color:#ffe08a;border-color:#ffd76a99}
+.dexSil{position:relative;display:block}
+.dexSil img,.dexSil .petArt img,#fruitTiles .dexSil img{filter:brightness(0) drop-shadow(0 0 1.5px var(--tone,#9fe)) drop-shadow(0 0 7px color-mix(in srgb,var(--tone,#9fe) 70%,transparent))!important;-webkit-user-drag:none;user-select:none}
+.petTile.dexMystery,.petFocus.dexSpecimen{--tone:var(--pet)}
+.dexSil .petArt:before,.dexSil .petArt:after,.dexSil .petArt i{display:none}
+.dexSil>i{position:absolute;left:50%;top:44%;translate:-50% -50%;font-weight:900;font-size:clamp(24px,8vw,38px);line-height:1;font-style:normal;color:#fff;
+  text-shadow:0 0 8px var(--tone,#9fe),0 0 16px var(--tone,#9fe);animation:dexQ 2.4s ease-in-out infinite;z-index:1}
+.entry.dexMystery,.petTile.dexMystery{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 34%,color-mix(in srgb,var(--tone,#4bd) 14%,#071a26),#050f18 80%)}
+.entry.dexMystery b,.petTile.dexMystery b{letter-spacing:.18em;color:#cfe6ef}
+.entry.dexMystery:after,.petTile.dexMystery:after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(115deg,transparent 35%,#ffffff22 48%,transparent 60%);transform:translateX(-120%);animation:dexShine 3.6s ease-in-out infinite}
+.entry.dexMystery:nth-child(3n+2):after{animation-delay:1.2s}.entry.dexMystery:nth-child(3n):after{animation-delay:2.4s}
+.entry.dexMystery[data-tier=secret]{background:radial-gradient(ellipse at 50% 38%,#2a2a2a,#000 75%);border-color:#ffffff88}
+#fruitTiles .entry.dexMystery[data-tier=secret] .dexSil img{filter:brightness(0) drop-shadow(0 0 2px #fff) drop-shadow(0 0 10px #fff)!important}
+.entry.dexMystery[data-tier=mythic] .dexSil>i,.entry.dexMystery[data-tier=legendary] .dexSil>i{animation-duration:1.4s}
+.entry.dexNew{position:relative;box-shadow:0 0 0 2px #ffd76a,0 0 14px #ffd76a99;animation:dexNew 1.6s ease-in-out infinite}
+.dexTag{position:absolute;z-index:1;top:4px;left:50%;translate:-50%;padding:1px 7px;border-radius:99px;font-weight:800;font-size:9.5px;line-height:1.4;font-style:normal;letter-spacing:.08em;color:#3b2400;background:linear-gradient(#fff1b8,#f2b400)}
+.dexSpecimen{position:relative;overflow:hidden}
+.dexSpecimen img,.dexSpecimen .petArt img{filter:brightness(0) drop-shadow(0 0 2px var(--tone,#9fe)) drop-shadow(0 0 14px var(--tone,#9fe))!important}
+.dexSpecimen .petArt:before,.dexSpecimen .petArt:after,.dexSpecimen .petArt i{display:none}
+.dexRays{position:absolute;inset:-30%;pointer-events:none;opacity:.35;
+  background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--tone,#9fe) 60%,transparent) 0 8deg,transparent 8deg 24deg);animation:dexSpin 18s linear infinite;
+  -webkit-mask:radial-gradient(closest-side,#000 30%,transparent);mask:radial-gradient(closest-side,#000 30%,transparent)}
+.dexBig{position:absolute;z-index:2;left:50%;top:48%;translate:-50% -50%;font-weight:900;font-size:72px;line-height:1;font-style:normal;color:#fff;text-shadow:0 0 14px var(--tone,#9fe),0 0 30px var(--tone,#9fe);animation:dexQ 2.4s ease-in-out infinite;pointer-events:none}
+.petFocus.dexSpecimen .dexSil{display:contents}
+.dexHint{text-align:center;font-size:13.5px;line-height:1.45;margin:10px 6px;color:#d8eef3}
+.fxPick .dexLock{opacity:.5;font-weight:900;cursor:default}
+@keyframes dexQ{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.12);opacity:1}}
+@keyframes dexShine{0%,55%{transform:translateX(-120%)}85%,100%{transform:translateX(120%)}}
+@keyframes dexNew{0%,100%{box-shadow:0 0 0 2px #ffd76a,0 0 10px #ffd76a66}50%{box-shadow:0 0 0 2px #fff3c4,0 0 20px #ffd76acc}}
+@keyframes dexSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.dexSil>i,.dexBig,.dexRays,.entry.dexNew,.entry.dexMystery:after,.petTile.dexMystery:after{animation:none}}

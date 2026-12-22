@@ -12,10 +12,21 @@ const ability=({type,value})=>({growth:'Growth time −',coin:'Coins +',mutation
 export const petArt=p=>`<span class="petArt" data-tier-pet="${p.rarity}" data-shiny="${!!p.shiny}"><i aria-hidden="true"></i><img alt="" src="${base+p.id}.webp"></span>`;
 const scope={coin:'Mature fruit income. Fractional coins carry over.',growth:'Speeds up remaining growth while equipped.',mutationLuck:'Boosts Diamond, Toxic, Galaxy and Void on seed rolls.',fruitLuck:'Boosts Epic through Secret on seed rolls.'};
 const eggImg=k=>`<img alt="" src="${base+k}.webp">`;
+// A pet never hatched stays a mystery: a glowing silhouette, "???", its rarity and odds.
 function card(p,i){
+ if(!i)return `<button class="petTile dexMystery" data-mystery="${p.id}" data-tier-pet="${p.rarity}">
+ <small>${p.rarity}</small><b>???</b><span class="dexSil">${petArt(p)}<i>?</i></span><em>${fmtPct(PET_RARITY_ODDS[p.rarity])}</em></button>`;
  return `<button class="petTile" data-pet="${p.id}" data-tier-pet="${p.rarity}">
  <small>${p.rarity}</small><b>${p.name}</b>${petArt(p)}<em>${fmtPct(PET_RARITY_ODDS[p.rarity])}</em>
- ${i?' <span class="found">✓</span>':''}</button>`;
+ <span class="found">✓</span></button>`;
+}
+function mystery(h,p,tab,scroll){
+ h.openSheet(`<h2>???</h2>
+ <div class="petFocus dexSpecimen" data-tier-pet="${p.rarity}"><small>${p.rarity} · ${fmtPct(PET_RARITY_ODDS[p.rarity])}</small><span class="dexRays"></span><span class="dexSil">${petArt(p)}</span><i class="dexBig">?</i><b>${EGGS[p.egg].name}</b></div>
+ <p class="dexHint">${t('A mystery '+p.rarity[0].toUpperCase()+p.rarity.slice(1)+' pet hides in the '+EGGS[p.egg].name+'.')} ${t('Its ability is revealed when it hatches.')}</p>
+ <div class="btnrow"><button class="pbtn alt" data-back>Back</button></div>`,el=>{
+  el.querySelector('[data-back]').onclick=()=>nursery(h,tab,scroll);
+ },'pet-preview');
 }
 export function nursery(h,tab='nature',scroll=0){
  const g=h.game,st=g.state,own=tab==='mine',egg=EGGS[tab];
@@ -29,13 +40,14 @@ export function nursery(h,tab='nature',scroll=0){
  <div class="nestTabs">${tabs}<button data-egg="mine" aria-pressed="${own}">My pets (${st.pals.length})</button></div>
  <button class="albumLink" data-egg="album">${t('Pet album')} · ${st.petsFound.length} / 28 ›</button>
  ${own?owned||'<p class="lead">Hatch your first companion from either egg. Your first pet equips automatically.</p>':`
- <div class="nestInfo"><span>Tap a pet to preview</span><span>✦ Shiny ${SHINY.shiny}%</span></div>
+ <div class="nestInfo"><span>${t(found.size+' / 14 discovered')}</span><span>✦ Shiny ${SHINY.shiny}%</span></div>
  <div class="petGrid">${pets.map(p=>card(p,found.has(p.id))).join('')}</div>
  <div class="hatchBar"><button class="pbtn" data-hatch>${firstEggFree(st)?t('Hatch '+egg.name+' · FREE'):`Hatch ${egg.name} · ${amount(egg.price)} coins`}</button></div>`}
  `,el=>{
  el.scrollTop=scroll;
  el.querySelectorAll('[data-egg]').forEach(b=>b.onclick=()=>nursery(h,b.dataset.egg));
  el.querySelectorAll('[data-pet]').forEach(b=>b.onclick=()=>detail(h,PETS.find(p=>p.id===b.dataset.pet),tab,el.scrollTop));
+ el.querySelectorAll('[data-mystery]').forEach(b=>b.onclick=()=>{sfx.ui('tap');mystery(h,PETS.find(p=>p.id===b.dataset.mystery),tab,el.scrollTop)});
  el.querySelectorAll('[data-index]').forEach(b=>b.onclick=()=>detail(h,st.pals[+b.dataset.index],tab,el.scrollTop,+b.dataset.index));
  const hatch=el.querySelector('[data-hatch]');
  if(hatch){hatch.onclick=()=>hatchEgg(h,tab,hatch,el.scrollTop);holdHatch(hatch)}

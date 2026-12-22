@@ -47,7 +47,9 @@ export const GROWTH = {
   mythic:    { growthSec: 4 * 3600,  coinsPer10s: 150 },
   secret:    { growthSec: 8 * 3600,  coinsPer10s: 300 },
 };
-export const INCOME_TICK_SEC = 10;
+/** Coins are paid every INCOME_TICK_SEC; rates (coinsPer10s) are per INCOME_BASIS_SEC, so income per hour is the same. */
+export const INCOME_TICK_SEC = 5;
+export const INCOME_BASIS_SEC = 10;
 export const OFFLINE_INCOME_CAP_SEC = 8 * 3600;
 
 // ---------------------------------------------------------------- garden

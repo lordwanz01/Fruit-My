@@ -291,7 +291,8 @@ async function openProfile(p){await p.click('#btnProfile');await p.waitForSelect
   await B.click('#hud .jEnter',{force:true});await B.waitForSelector('dialog.jetty[open] #jPractice',{timeout:15000});
   await B.click('#jPractice');await B.waitForSelector('.jPick button');log('Practice tiers:',(await B.$$eval('.jPick button',e=>e.map(x=>x.textContent))).join(','));
   await B.screenshot({path:out+'/online-6-practice.png'});
-  await B.click('.jPick button[data-t="6"]');await B.waitForSelector('.jTrain');log('Practice banner:',await B.textContent('.jTrain'));
+  log('Practice prizes (Mythic + Secret):',(await B.$$eval('[data-item]',e=>e.length)));
+  await B.click('[data-item="28"]');await B.waitForSelector('.jTrain');log('Practice banner:',await B.textContent('.jTrain'));
   const calls0=(await db("select count(*)::int n from private.jetty_player where token is not null"))[0].n;
   {const bx=await (await B.$('#jCast')).boundingBox();await B.mouse.move(bx.x+bx.width/2,bx.y+bx.height/2);await B.mouse.down();await B.waitForTimeout(450);await B.mouse.up();}
   await B.waitForSelector('.jBang',{timeout:12000});
@@ -302,8 +303,11 @@ async function openProfile(p){await p.click('#btnProfile');await p.waitForSelect
   await B.waitForSelector('.jMeter .jBar.surge',{timeout:3000});await B.screenshot({path:out+'/online-6-practice-surging.png'});
   await B.waitForSelector('dialog.jetty[open] #jCast',{timeout:12000});await B.waitForTimeout(300);
   log('Practice result:',await B.textContent('.jetty footer output'),'| server casts open',calls0,'->',(await db("select count(*)::int n from private.jetty_player where token is not null"))[0].n);
-  // Secret catch screen (preview from the odds list: no reward)
-  await B.click('#jOdds');await B.waitForSelector('[data-id="23"]');await B.click('[data-id="23"]');await B.waitForSelector('.jReveal');
+  // Odds list: prizes never caught are mysteries (no preview); a caught one previews its catch screen.
+  await B.click('#jOdds');await B.waitForSelector('[data-id="23"]');
+  log('Odds mysteries:',await B.$$eval('.jGroup article.jMyst',e=>e.length),'of 8 | names',await B.$$eval('.jGroup article',e=>e.map(x=>x.querySelector('div').firstChild.textContent).join(',')));
+  const myst=await B.$('.jGroup article.jMyst');if(myst){await myst.click();await B.waitForTimeout(300);log('Mystery tap:',await B.textContent('.jNews').catch(()=>'-'),'| reveal',!!await B.$('.jReveal'))}
+  await B.click('.jGroup article:not(.jMyst)');await B.waitForSelector('.jReveal');
   await B.waitForTimeout(1600);await B.screenshot({path:out+'/online-6-secret.png'});
   await B.click('.jGo');await B.waitForTimeout(400);await B.click('#jReturn').catch(()=>{});await B.waitForSelector('dialog.jetty[open] #jCast',{timeout:5000});
   await B.click('#jPractice');log('Practice ended:',await B.textContent('.jetty footer output'),'| banner gone',!await B.$('.jTrain'));

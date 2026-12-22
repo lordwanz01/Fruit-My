@@ -120,7 +120,7 @@ export function openAdmin(hud, tab = 'overview', arg) {
         <button class="pbtn red" data-a="ban" data-m="525600">Ban 1 tahun</button><button class="pbtn alt" data-a="unban">Unban</button>
       </div>
       <h4>Kebun</h4>
-      <div class="list ad-table">${live.map(x => `<div class="ad-row"><span>Petak ${x.plot}</span><small>${x.fruit ? esc(x.fruit) + (x.mutation !== 'normal' ? ' · ' + esc(x.mutation) : '') : 'kosong'}</small><b>${x.fruit ? (x.mature ? num(x.rate) + '/10s' : 'tumbuh') : ''}</b></div>`).join('')}</div>
+      <div class="list ad-table">${live.map(x => `<div class="ad-row"><span>Petak ${x.plot}</span><small>${x.fruit ? esc(x.fruit) + (x.mutation !== 'normal' ? ' · ' + esc(x.mutation) : '') : 'kosong'}</small><b>${x.fruit ? (x.mature ? num(x.rate / 2) + '/5s' : 'tumbuh') : ''}</b></div>`).join('')}</div>
       <h4>Benih (${p.seeds.length} jenis)</h4>
       <div class="list ad-table ad-scroll">${p.seeds.length ? p.seeds.map(x => `<div class="ad-row"><span>${esc(x.name)}${x.locked ? ' (kunci)' : ''}</span><small>${esc(x.rarity)} · ${esc(x.mutation)}</small><b>×${num(x.count)}</b></div>`).join('') : '<p class="lead">Tiada benih.</p>'}</div>
       <h4>Pet (${p.pets.length})</h4>

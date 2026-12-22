@@ -77,7 +77,7 @@
         <i class="ic" data-ic="coin"></i><b id="coinVal">0</b>
       </div>
       <div class="pill income" id="income" aria-label="Garden income">
-        <i class="ic" data-ic="income"></i><b id="coinRate">0</b><small>/10s</small>
+        <i class="ic" data-ic="income"></i><b id="coinRate">0</b><small>/5s</small>
       </div>
       <button class="medal sm" id="btnSettings" aria-label="Settings"><i class="ic" data-ic="settings"></i></button>
     </div>
@@ -216,7 +216,7 @@
   })();
   // rotating loading tips (stops when the garden is ready)
   (function () {
-    var tips = ['Every seed you roll is free.', 'Collecting coins never removes your fruit.', 'Rarer fruits earn more coins every 10 seconds.', 'Mutations multiply a fruit\u2019s income.', 'Tap your farmer or pet to say hello.'];
+    var tips = ['Every seed you roll is free.', 'Collecting coins never removes your fruit.', 'Rarer fruits earn more coins every 5 seconds.', 'Mutations multiply a fruit\u2019s income.', 'Tap your farmer or pet to say hello.'];
     var i = 0, el = document.getElementById('loadTip');
     var t = setInterval(function () {
       if (document.getElementById('loading').classList.contains('done')) return clearInterval(t);
