@@ -17,7 +17,7 @@ const TIPS=[
 ];
 export function assets(female){
  const art=[...Array(30).keys(),'basket','book','coin','cup','gem','purse',
-  ...[0,1,2].map(i=>(female?'girl':'boy')+i)].map(n=>ROOT+'art/'+n+'.webp');
+  ].map(n=>ROOT+'art/'+n+'.webp').concat('./v1/assets/art/hero'+(female?1:0)+'.webp');
  return [ROOT+'lake.webp',...art];
 }
 const decoded=new Set();

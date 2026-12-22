@@ -17,6 +17,8 @@ import { ROLL_SETTINGS, mutColor } from '../roll/RollPanel.js';
 import { sfx, audio } from '../audio/sfx.js';
 import { fullscreen } from './fullscreen.js';
 import { t, lang, LANGS, setLang } from '../i18n.js';
+// Panels that never offer Back (first-time choices, confirmations shown on top).
+const NO_BACK = new Set(['farmer', 'install', 'away', 'plot', 'remove-plant']);
 const L = (ms, en) => (lang === 'en' ? en : ms);
 import { haptics } from '../haptics.js';
 import { OUTFITS, outfitOf, dressAttr, dressAsync, ORIGINAL_MAIN } from '../outfit.js';
@@ -46,6 +48,7 @@ export class Hud {
     const g = this.game;
     const click = (el, fn) => { el.addEventListener('click', (e) => { sfx.unlock(); fn(e); }); };
     click($('btnSettings'), () => { this.openSettings(); });
+    click($('sheetBack'), () => this.goBack());
     click($('btnProfile'), () => { this.openProfile(); });
     document.querySelectorAll('.side .medal[data-panel]').forEach((b) => click(b, () => { this.openPanel(b.dataset.panel); }));
     click($('btnCollect'), () => g.collectAll());
@@ -179,6 +182,16 @@ export class Hud {
 
   // ------------------------------------------------------------ sheets
   openSheet(html, onMount, key = null) {
+    // Back: opening a different panel on top of an open one remembers the one below
+    // (its screen as it was, or a fresh copy for panels that can redraw themselves).
+    this._back ||= [];
+    // A panel's own "Back" that reopens the panel below counts as going back.
+    if (!this._goingBack && this._back.at(-1)?.key === key && key !== this.sheetKey) this._back.pop();
+    else if (!this._goingBack && this.sheetOpen && this.sheetKey && key !== this.sheetKey && !NO_BACK.has(key) && !NO_BACK.has(this.sheetKey)) {
+      const body = $('sheetBody');
+      this._back.push({key: this.sheetKey, scroll: body.scrollTop, nodes: [...body.childNodes], petTab: this.petTab});
+      if (this._back.length > 8) this._back.shift();
+    }
     $('sheetBody').innerHTML = html;
     $('sheet').dataset.kind = key || '';
     $('sheet').classList.add('on'); $('sheet').setAttribute('aria-hidden', 'false');
@@ -186,9 +199,31 @@ export class Hud {
     if (!this.sheetOpen) this._openedAt = performance.now();
     this.sheetOpen = true; this.sheetKey = key;
     if (key && !['settings', 'feedback', 'profile'].includes(key)) this.lastSheet = key;  // for feedback reports
+    this._syncBack();
     onMount?.($('sheetBody'));
   }
+  _syncBack() { const b = $('sheetBack'); if (b) b.hidden = !(this.sheetOpen && this._back?.length); }
+  goBack() {
+    const last = this._back?.pop();
+    if (!last) return this.closeSheet();
+    sfx.ui?.('tap');
+    // Panels whose content may have changed meanwhile are drawn again from the latest state.
+    const redraw = {seeds: () => this.openSeeds(), pets: () => nursery(this, last.petTab || 'nature', last.scroll), profile: () => this.openProfile(), settings: () => this.openSettings()}[last.key];
+    this._goingBack = true;
+    try {
+      if (redraw) redraw();
+      else {
+        const body = $('sheetBody');
+        body.replaceChildren(...last.nodes);
+        $('sheet').dataset.kind = last.key; this.sheetKey = last.key;
+        body.scrollTop = last.scroll;
+      }
+    } finally { this._goingBack = false; }
+    this._syncBack();
+  }
   closeSheet() {
+    this._back = [];
+    $('sheetBack') && ($('sheetBack').hidden = true);
     $('sheet').classList.remove('on'); $('sheet').setAttribute('aria-hidden', 'true');
     $('scrim').classList.remove('on');
     this.sheetOpen = false; this.plotCard = null; this.sheetKey = null;
@@ -331,6 +366,7 @@ export class Hud {
       name: (a, b) => a.name.localeCompare(b.name) || mo(a) - mo(b),
       amount: (a, b) => b.count - a.count || ro(b) - ro(a),
       newest: (a, b) => b.at - a.at,
+      income: (a, b) => this._rate(b) - this._rate(a) || ro(b) - ro(a),
     };
     list.sort(sorters[v.sort]);
     const total = all.reduce((n, s) => n + s.count, 0);
@@ -356,7 +392,7 @@ export class Hud {
       <div class="inv-filters">
         <label class="dd" style="--dot:${dotR}"><i></i><select id="fRarity" aria-label="Rarity filter">${opt('all', 'All rarities', v.rarity)}${RARITY_ORDER.map((r) => opt(r, RARITIES[r].label, v.rarity)).join('')}</select></label>
         <label class="dd" style="--dot:${dotM}"><i></i><select id="fMut" aria-label="Mutation filter">${opt('all', 'All mutations', v.mutation)}${MUTATION_ORDER.map((m) => opt(m, cap(m), v.mutation)).join('')}</select></label>
-        <label class="dd sort"><select id="fSort" aria-label="Sort">${[['rarity', 'Rarity'], ['name', 'Name'], ['amount', 'Amount'], ['newest', 'Newest']].map(([k, l]) => opt(k, '↕ ' + l, v.sort)).join('')}</select></label>
+        <label class="dd sort"><select id="fSort" aria-label="Sort">${[['income', L('Pendapatan', 'Income')], ['rarity', 'Rarity'], ['name', 'Name'], ['amount', 'Amount'], ['newest', 'Newest']].map(([k, l]) => opt(k, '↕ ' + l, v.sort)).join('')}</select></label>
         <button class="multiTog" id="fMulti" aria-pressed="${v.multi}"><svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 10l3 3 5-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${L('Pilih','Select')}</span></button>
       </div>
       <div class="inv-grid${v.multi ? ' multi' : ''}" id="invGrid">${list.length ? `<div class="seeds three">${list.map((x) => this._seedCard(x, v.multi ? v.picks.has(x.key) : v.sel === x.key, '', v.multi && !sellable(x))).join('')}</div>`
@@ -373,6 +409,7 @@ export class Hud {
           ${fruitImg(s.fruit, s.mutation, 'big')}
           <div class="grow"><b>${esc(s.name)} ${s.locked ? `<span class="lockchip">${icon('lock')} Locked</span>` : ''}</b>
             <div class="chips">${rchip(s.rarity)}${mchip(s.mutation)}</div>
+            <small class="selRate">${icon('coin')} ${L('Pendapatan bila masak', 'Income when mature')}: <b>+${fmtRate(this._rate(s))} / 5s</b> · ${L('tumbuh', 'grows')} ${fmtTime(growSeconds(s.rarity, g.state.pet?.ability))}</small>
             <small>Sell: ${sellText(s.rarity)} · whole batches only</small></div>
           <div class="qtysel"><button id="qMinus" aria-label="Less">−</button><b id="qVal">${v.qty}</b><button id="qPlus" aria-label="More">+</button></div>
         </div>
@@ -430,8 +467,11 @@ export class Hud {
     return `<button class="seed${selected ? ' sel' : ''}${x.locked ? ' locked' : ''}" data-k="${x.key}" style="--rc:${RARITIES[x.rarity].ui};--mc:${mutColor(x.mutation)}" ${(x.locked && extra) || off ? 'disabled' : ''}>
       ${x.locked ? `<span class="lk" title="Locked">${icon('lock')}</span>` : ''}<span class="qty">×${x.count}</span>${finders.badgeFor('fruit:' + x.fruit)}
       ${fruitImg(x.fruit, x.mutation)}<b>${esc(x.name)}</b><small>${cap(x.mutation)}${extra}</small>
+      <em class="seedRate">${icon('coin')}+${fmtRate(this._rate(x))}<i>/5s</i></em>
     </button>`;
   }
+  // Coins per 5 s once mature: rarity × mutation × equipped coin pet (what the plot will earn).
+  _rate(x) { return petRate(x.rarity, x.mutation, this.game.state.pet?.ability) / 2; }
   _qtyLabel(el) { const b = el.querySelector('.pbtn.gold'); if (b) b.innerHTML = `${icon('coin')} Sell ×${this.seedView.qty}`; }
   refreshSeeds(seed) {
     if (this.sheetKey !== 'seeds') return;
@@ -681,9 +721,9 @@ export class Hud {
         <p class="note">Unlocks are permanent.</p>`;
     } else if (st.state === 'empty') {
       const seeds = [...g.state.seeds.values()].filter((s) => s.count > 0)
-        .sort((a, b) => RARITIES[b.rarity].order - RARITIES[a.rarity].order || MUTATION_ORDER.indexOf(b.mutation) - MUTATION_ORDER.indexOf(a.mutation));
+        .sort((a, b) => this._rate(b) - this._rate(a) || RARITIES[b.rarity].order - RARITIES[a.rarity].order || MUTATION_ORDER.indexOf(b.mutation) - MUTATION_ORDER.indexOf(a.mutation));
       html = `<h2>${icon('plus')} Plot ${n} · Plant a seed</h2>
-        <p class="lead">Choose a seed from your inventory. Growth starts right away; income starts when the fruit is mature.</p>
+        <p class="lead">${L('Pilih benih. Disusun ikut pendapatan tertinggi (coin setiap 5 saat bila masak). Buah mula tumbuh serta-merta.', 'Choose a seed. Sorted by highest income (coins every 5 s when mature). Growth starts right away.')}</p>
         ${seeds.length ? `<div class="seeds three">${seeds.map((x) => this._seedCard(x, false, ` · ${fmtTime(growSeconds(x.rarity,g.state.pet?.ability))}`)).join('')}</div>` : `<div class="empty-note">No seeds yet. Tap ROLL to get free seeds.</div>`}`;
     } else {
       const info = getFruitInfo(d.fruit);

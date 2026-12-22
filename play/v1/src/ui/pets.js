@@ -68,6 +68,7 @@ function myPets(st){
 }
 export function nursery(h,tab='nature',scroll=0){
  const g=h.game,st=g.state,own=tab==='mine',egg=EGGS[tab];
+ h.petTab=tab;  // Back returns to this tab
  if(tab==='album')return album(h,scroll);
  const pets=own?st.pals:PETS.filter(p=>p.egg===tab);
  const found=new Set(st.petsFound.map(p=>p.id));

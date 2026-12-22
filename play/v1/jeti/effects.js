@@ -137,7 +137,10 @@ export function fishing(canvas,hero,poses){
    const breathe=reduced?0:sin(t*3)*1.3, bob=sin(t*4);
    const lift=fight?8:0;
    hero.style.transform='translateY('+((breathe-lift-pull*5)/7.4)+'cqh) rotate('+(-pull*5-aim*4)+'deg)';
-   const x=pose?157-9*pull:156-aim*7,y=(pose?439:462)+breathe-lift-5*pull;
+   // Rod in the farmer's hand: the garden farmer is 38.8% of the screen width tall (as in
+   // the garden), feet on the jetty; the hand sits 35% of that height above the feet.
+   const ar=canvas.width/Math.max(1,canvas.height);
+   const x=160-9*pull-aim*7,y=546-100.5*ar+breathe-lift-5*pull;
    const bend=fight?25+pull*12+sin(8*t)*(5+lvl*2.2):bite?14:3;
    const backswing=aim*67;
    const tx=282-backswing-15*pull+sin(t*2.4)*2+sin(Math.PI*f)*32;
