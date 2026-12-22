@@ -1435,3 +1435,13 @@ body:has(#sheet.on) .svn,body[data-roll="expanded"] .svn,body:has(.tutGuide) .sv
 .petStack>.fdr{position:absolute;z-index:2;top:4px;left:4px}
 .petCopies{text-align:center;margin:4px 0 0;color:#f3c74f;font:700 14px Fredoka,sans-serif}
 @media (max-width:340px){.petStacks{grid-template-columns:repeat(2,1fr)}}
+/* Garden: drag and pinch to move / zoom a little (gardenView.js) */
+.terrace{transform:translateX(-50%) translate(var(--gx,0px),var(--gy,0px)) scale(var(--gz,1));transform-origin:50% 45%;touch-action:none;will-change:transform}
+/* Bottom bar: the roll bar sits above the chat, and the chat line always stays readable */
+#hud .row2{flex-direction:column;align-items:stretch;gap:4px}
+#hud .rollmini{order:0;flex:none;width:100%}
+#hud .row2>.chat{order:1;flex:none;width:100%;max-width:none}
+body:not([data-roll="closed"]) #hud .chat:not(.open){flex:none;width:100%}
+body:not([data-roll="closed"]) #hud .chat:not(.open) .last{display:block}
+body:not([data-roll="closed"]) #hud .chat:not(.open) .chev{display:inline-block}
+body:not([data-roll="closed"]) #hud .chat:not(.open) .chatbar{padding:0 12px 0 6px}
