@@ -4,6 +4,7 @@
 // → supabase/migrations/20261226000000_phase3_social.sql); this file only
 // shows the answers. Text written by players is marked "raw" so the
 // translator never changes it.
+import { decorStrip } from './gardenPlus.js';
 import {PETS,MUTATIONS} from '../config/gameConfig.js';
 import {fruitInfo, fruitArt} from '../fruitInfo.js';
 import {RARITIES} from '../../../fruitmy/src/core/rarity.js';
@@ -163,6 +164,7 @@ export async function openGarden(hud, publicId, back) {
       ${pet ? `<span class="soc-pet big">${petArt(pet)}${fb('pet:' + pet.id)}</span>` : ''}</div>
     <div class="soc-badges" id="socBadges"></div>
     <div class="soc-aqua" id="socAqua"></div>
+    <div class="soc-decor">${decorStrip(d.decor)}</div>
     <div class="soc-plots">${plots}</div>
     <div class="btnrow">
       <button class="pbtn gold" id="socLike" ${c.self || d.likedToday ? 'disabled' : ''}>♥ ${d.likedToday ? 'Liked today' : 'Like garden'} · <span id="socLikes">${c.likes}</span></button>

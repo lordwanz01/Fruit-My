@@ -12,4 +12,4 @@ for m in ../../migrations/*.sql; do psql -q -d "$DB" -v ON_ERROR_STOP=1 -f "$m";
 TEST_DB=$DB node mock.js > mock.log 2>&1 & MOCK=$!
 trap 'kill $MOCK' EXIT
 sleep 1
-node local.test.js "$OUT"; echo ----; node online.test.js "$OUT"; echo ----; node tutorial.test.js "$OUT"; echo ----; node sweep.test.js "$OUT"; echo ----; node finders.test.js "$OUT"; echo ----; node grants.test.js "$OUT"; echo ----; node view.test.js "$OUT"; echo ----; node layout.test.js "$OUT"; echo ----; node multisell.test.js "$OUT"
+node local.test.js "$OUT"; echo ----; node online.test.js "$OUT"; echo ----; node tutorial.test.js "$OUT"; echo ----; node sweep.test.js "$OUT"; echo ----; node finders.test.js "$OUT"; echo ----; node grants.test.js "$OUT"; echo ----; node view.test.js "$OUT"; echo ----; node layout.test.js "$OUT"; echo ----; node multisell.test.js "$OUT"; echo ----; node gardenplus.test.js "$OUT"

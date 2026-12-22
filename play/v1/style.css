@@ -1504,3 +1504,55 @@ body:has(.svn) #hud .gZoom{top:calc(var(--sat,0px) + 128px)}body:has(.svn) #hud 
 .sheet .back{position:absolute;right:54px;top:12px;z-index:2}
 .sheet .back[hidden]{display:none}
 .sheet:has(.back:not([hidden])) h2{padding-right:88px}
+/* ---------- Garden extras (owner request 2026-12-23) ---------- */
+.gDecorLayer{position:absolute;inset:0;pointer-events:none}
+.gDecor{position:absolute;width:17%;aspect-ratio:100/120;translate:-50% -96%;filter:drop-shadow(0 3px 3px #1d0f0566)}
+.gDecor.wide{width:23%}
+.gDecor[data-id="wau"]{animation:gSway 3.2s ease-in-out infinite alternate;transform-origin:50% 100%}
+.gDecor[data-id="tanglung"],.gDecor[data-id="buaian"]{animation:gSway 4.4s ease-in-out infinite alternate;transform-origin:50% 100%}
+.gDecor[data-id="pelita"],.gDecor[data-id="arca"],.gDecor[data-id="gerbang"]{animation:gGlow 2.2s ease-in-out infinite alternate}
+@keyframes gSway{from{rotate:-2deg}to{rotate:2deg}}
+@keyframes gGlow{from{filter:drop-shadow(0 3px 3px #1d0f0566) brightness(1)}to{filter:drop-shadow(0 0 7px #ffd56a99) brightness(1.08)}}
+.gBadge{position:absolute;width:0;height:0;z-index:4;pointer-events:none}
+.gBadge .gWater{position:absolute;left:-42px;top:-44px;width:30px;height:30px;padding:2px;border-radius:50%;background:radial-gradient(#e6fbff,#9fe2ff);border:2px solid #0b5f8a;box-shadow:0 2px 6px #00304a88;pointer-events:auto;animation:gBob 1.6s ease-in-out infinite}
+.gBadge .gUp{position:absolute;left:18px;top:-46px;width:24px;height:24px;animation:gBob 1.3s ease-in-out infinite;filter:drop-shadow(0 2px 2px #0006)}
+.gBadge [hidden]{display:none}
+.gpIco{width:100%;height:100%;display:block}
+@keyframes gBob{50%{translate:0 -4px}}
+.gSplash{position:absolute;width:0;height:0;z-index:5;pointer-events:none}
+.gSplash i{position:absolute;width:7px;height:11px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:#7ad8ff;border:1px solid #0b5f8a;animation:gDrop .85s ease-in forwards}
+.gSplash i:nth-child(1){left:-22px;animation-delay:0s}.gSplash i:nth-child(2){left:-8px;animation-delay:.08s}.gSplash i:nth-child(3){left:6px;animation-delay:.16s}.gSplash i:nth-child(4){left:18px;animation-delay:.05s}.gSplash i:nth-child(5){left:-2px;animation-delay:.22s}
+@keyframes gDrop{from{top:-70px;opacity:1}to{top:-8px;opacity:0}}
+.gPlantAll{position:absolute;pointer-events:auto;z-index:2;left:50%;bottom:100%;translate:-50% -8px;display:flex;align-items:center;gap:6px;padding:7px 14px 7px 9px;border-radius:999px;font-weight:800;font-size:13px;color:#13361a;background:linear-gradient(#bff58a,#5fd35a 55%,#2f9a3c);border:2px solid #fff3b0;box-shadow:0 3px 0 #1f6a28,0 4px 10px #00200f88;white-space:nowrap;animation:gBob 2s ease-in-out infinite}
+.gPlantAll .gpIco{width:20px;height:20px}
+.gPlantAll[hidden]{display:none}
+.gVisitor{position:absolute;width:15%;aspect-ratio:100/120;translate:-50% -80%;z-index:6;background:none;border:0;padding:0}
+.gVisitor img{width:100%;height:100%;animation:gHover 1.4s ease-in-out infinite;filter:drop-shadow(0 6px 4px #0005)}
+.gVisitor[data-kind="1"] img{animation:gHop 1.1s ease-in-out infinite}
+.gVisitor .gTapMe{position:absolute;left:50%;top:-14px;translate:-50% 0;font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:#fff8d6;color:#5a3a00;border:1.5px solid #e0a020;white-space:nowrap}
+.gVisitor.arrive{animation:gArrive .9s cubic-bezier(.2,.8,.3,1)}
+.gVisitor.leave{animation:gLeave .7s ease-in forwards;pointer-events:none}
+.gVisitor[hidden]{display:none}
+@keyframes gHover{50%{translate:0 -7px;rotate:3deg}}
+@keyframes gHop{0%,60%,100%{translate:0 0}30%{translate:0 -9px}}
+@keyframes gArrive{from{translate:60% -260%;opacity:0;scale:.6}to{translate:-50% -80%;opacity:1;scale:1}}
+@keyframes gLeave{to{translate:120% -320%;opacity:0;scale:.5}}
+.side .medal{position:relative}
+.mDot{position:absolute;right:4px;top:3px;width:11px;height:11px;border-radius:50%;background:#ff3b4e;border:2px solid #fff;box-shadow:0 0 6px #ff3b4e;pointer-events:none}
+.gpRow{display:flex;align-items:center;gap:10px;margin:10px 0;padding:9px 10px;border-radius:14px;background:#ffffff0d;border:1px solid #ffffff1f}
+.gpRow>.gpIco{width:30px;height:30px;flex:none}
+.gpRow .grow{flex:1;min-width:0}.gpRow small{display:block;color:var(--muted);margin-top:2px}
+.gpRow small .ico{width:12px;height:12px;vertical-align:-2px}
+.gpRow .pbtn{flex:none;min-width:84px}
+.gpRow.up{border-color:#2bd16b66;background:#2bd16b14}
+.gpDecorGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin:8px 0 14px}
+.gpDecor{display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px 8px;border-radius:14px;background:#ffffff0d;border:1px solid #ffffff1f;text-align:center}
+.gpDecor.own{border-color:#ffd56a88;background:#ffd56a12}
+.gpDecor img{width:64px;height:77px}
+.gpDecor b{font-size:13px}
+.gpDecor .pbtn,.gpDecor select{width:100%;font-size:12.5px}
+.gpDecor select{padding:7px 6px;border-radius:10px;background:#0b2f3a;color:#fff;border:1px solid #ffd56a88}
+.gpVisitDecor{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
+.gpVisitDecor span{display:flex;flex-direction:column;align-items:center;width:62px}
+.gpVisitDecor img{width:48px;height:58px}.gpVisitDecor small{font-size:10.5px;text-align:center;color:var(--muted)}
+body.calm .gDecor,body.calm .gBadge *,body.calm .gPlantAll,body.calm .gVisitor img{animation:none!important}
