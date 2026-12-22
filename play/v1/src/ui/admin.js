@@ -28,7 +28,7 @@ const ACTION = {
   maintenance_on: 'Penyelenggaraan HIDUP', maintenance_off: 'Penyelenggaraan MATI', test_on: 'Tanda akaun ujian', test_off: 'Buang tanda ujian',
   clear_errors: 'Padam senarai ralat', backup_now: 'Ambil sandaran', backup_download: 'Muat turun sandaran', restore: 'Pulihkan pemain', clear_chat: 'Kosongkan chat global', grant: 'Hadiah ujian (owner)',
 };
-const TABS = [['overview', 'Ringkasan'], ['players', 'Pemain'], ['reports', 'Laporan'], ['coins', 'Transaksi'], ['log', 'Log'], ['errors', 'Ralat'], ['backup', 'Sandaran'], ['server', 'Server'], ['test', 'Ujian']];
+const TABS = [['overview', 'Ringkasan'], ['feedback', 'Maklum balas'], ['players', 'Pemain'], ['reports', 'Laporan'], ['coins', 'Transaksi'], ['log', 'Log'], ['errors', 'Ralat'], ['backup', 'Sandaran'], ['server', 'Server'], ['test', 'Ujian']];
 
 export function openAdmin(hud, tab = 'overview', arg) {
   const S = hud.game.social;
@@ -46,7 +46,7 @@ export function openAdmin(hud, tab = 'overview', arg) {
     </div>`, el => {
     const body = el.querySelector('#adBody');
     el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { sfx.ui('tab'); openAdmin(hud, b.dataset.t); });
-    const go = {overview, players, reports, coins, log, errors, backup, server, test}[tab];
+    const go = {overview, feedback, players, reports, coins, log, errors, backup, server, test}[tab];
     go(body, arg);
   }, 'admin');
 
@@ -56,6 +56,7 @@ export function openAdmin(hud, tab = 'overview', arg) {
     const st = r.status || {};
     const card = (label, v, sub = '') => `<div class="ad-stat"><small>${label}</small><b>${v}</b>${sub ? `<em>${sub}</em>` : ''}</div>`;
     body.innerHTML = `
+      <button class="ad-row ad-fbNew" id="adFbNew" hidden></button>
       ${st.maintenance?.on ? '<p class="ad-warn">Mod penyelenggaraan sedang HIDUP. Pemain tidak boleh bermain.</p>' : ''}
       <div class="ad-stats">
         ${card('Pemain', num(r.players), `${num(r.google)} Google · ${num(r.players - r.google)} Guest`)}
@@ -77,6 +78,13 @@ export function openAdmin(hud, tab = 'overview', arg) {
       <div class="list ad-table">${r.topEarners24h.length ? r.topEarners24h.map(x => `<button class="ad-row" data-p="${x.publicId}"><span>${esc(x.username)} <small>ID ${x.publicId}</small></span><b class="pos">+${num(x.gained)}</b></button>`).join('') : '<p class="lead">Tiada.</p>'}</div>
       ${r.testAccounts ? `<p class="note">${num(r.testAccounts)} akaun ujian tidak dikira dalam angka di atas.</p>` : ''}`;
     body.querySelectorAll('[data-p]').forEach(b => b.onclick = () => openAdmin(hud, 'players', +b.dataset.p));
+    // New player feedback, shown on top so it is never missed.
+    S.adminFeedback?.('list', {status: 'new'}).then(f => {
+      const b = body.querySelector('#adFbNew'), n = f?.counts?.new || 0;
+      if (!b || !n) return;
+      b.hidden = false; b.innerHTML = `<span><b>${num(n)} maklum balas baharu</b> <small>daripada pemain</small></span><b class="pos">Baca ›</b>`;
+      b.onclick = () => openAdmin(hud, 'feedback', {status: 'new'});
+    }, () => {});
   }
 
   // ------------------------------------------------------------ pemain
@@ -204,6 +212,54 @@ ${esc(x.ua || '')}</pre></details>` : ''}
         <div class="btnrow"><button class="pbtn alt" id="adClrErr">Padam senarai ralat</button></div>` : '<p class="lead">Tiada ralat. Bagus!</p>'}`;
     const c = body.querySelector('#adClrErr');
     if (c) c.onclick = async () => { if (confirm('Padam semua ralat dalam senarai?') && await ask('clear_errors')) { hud.toast('Senarai ralat dipadam.'); openAdmin(hud, 'errors'); } };
+  }
+
+  // ------------------------------------------------------------ maklum balas pemain
+  async function feedback(body, arg) {
+    const f = arg || {status: 'open'};
+    let r; try { r = await S.adminFeedback('list', f); } catch (e) { r = {error: e.message}; }
+    if (!r || r.error) { body.innerHTML = `<p class="lead">${esc(r?.error || 'Gagal dimuat.')}</p>`; return; }
+    const K = {bug: 'Pepijat', lag: 'Lag / panas', delay: 'Lambat', idea: 'Cadangan', other: 'Lain-lain'};
+    const ST = {new: 'Baharu', read: 'Dibaca', done: 'Selesai'};
+    const c = r.counts || {};
+    const chip = (label, args, on) => `<button class="chip" data-f='${esc(JSON.stringify(args))}' aria-pressed="${on}">${label}</button>`;
+    const same = a => (a.status || 'open') === (f.status || 'open') && (a.kind || null) === (f.kind || null);
+    const dev = d => {
+      if (!d || typeof d !== 'object') return '';
+      const ua = String(d.ua || '');
+      const model = (ua.match(/\(([^)]+)\)/) || [])[1] || ua;
+      return [model, d.screen && 'skrin ' + d.screen, d.dpr && 'dpr ' + d.dpr, d.mem && d.mem + ' GB RAM', d.cpu && d.cpu + ' teras',
+        d.fps && d.fps + ' fps', d.net && 'rangkaian ' + d.net, d.app ? 'aplikasi (PWA)' : 'browser'].filter(Boolean).map(esc).join(' · ');
+    };
+    body.innerHTML = `
+      <p class="lead">Mesej daripada pemain: pepijat, lag, kelambatan dan cadangan. Maklumat telefon dilampirkan secara automatik.</p>
+      <div class="chips">
+        ${chip(`Terbuka ${num(c.open)}`, {status: 'open'}, same({status: 'open'}))}
+        ${chip(`Baharu ${num(c.new)}`, {status: 'new'}, same({status: 'new'}))}
+        ${chip(`Semua ${num(c.all)}`, {status: 'all'}, same({status: 'all'}))}
+      </div>
+      <div class="chips">
+        ${['bug', 'lag', 'delay', 'idea'].map(k => chip(`${K[k]} ${num(c[k])}`, {status: 'open', kind: k}, same({status: 'open', kind: k}))).join('')}
+      </div>
+      ${r.items.length ? `<div class="list">${r.items.map(x => `<div class="ad-rep ad-fb ${x.status}">
+          <p><i class="ad-tag k-${esc(x.kind)}">${K[x.kind] || esc(x.kind)}</i> <i class="ad-tag">${ST[x.status] || esc(x.status)}</i>
+            <button class="ad-link" data-p="${x.publicId || ''}">${esc(x.username || 'Pemain dipadam')}${x.publicId ? ' #' + x.publicId : ''}</button>
+            <small>· ${when(x.at)}${x.screen ? ' · skrin terakhir: ' + esc(({kebun: 'Kebun', jeti: 'Jeti', seeds: 'Benih', pets: 'Pet', 'pet-preview': 'Pet', plot: 'Petak', index: 'Indeks', chat: 'Chat'})[x.screen] || x.screen) : ''}${x.fromUser > 1 ? ' · ' + num(x.fromUser) + ' mesej' : ''}</small></p>
+          <p class="body">${esc(x.body)}</p>
+          <details><summary>Telefon</summary><small>${dev(x.device)}</small><pre class="ad-pre">${esc(x.device?.ua || '')}</pre></details>
+          <div class="btnrow">
+            ${x.status !== 'read' ? `<button class="pbtn alt" data-set="read" data-id="${x.id}">Tanda dibaca</button>` : ''}
+            ${x.status !== 'done' ? `<button class="pbtn" data-set="done" data-id="${x.id}">Selesai</button>` : `<button class="pbtn alt" data-set="new" data-id="${x.id}">Buka semula</button>`}
+          </div>
+        </div>`).join('')}</div>` : '<p class="lead">Tiada maklum balas dalam senarai ini.</p>'}`;
+    body.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { sfx.ui('tab'); feedback(body, JSON.parse(b.dataset.f)); });
+    body.querySelectorAll('[data-p]').forEach(b => { if (b.dataset.p) b.onclick = () => openAdmin(hud, 'players', +b.dataset.p); });
+    body.querySelectorAll('[data-set]').forEach(b => b.onclick = async () => {
+      b.disabled = true;
+      let res; try { res = await S.adminFeedback('set', {id: +b.dataset.id, status: b.dataset.set}); } catch (e) { res = {error: e.message}; }
+      if (res?.error) { hud.toast(res.error); b.disabled = false; return; }
+      sfx.ui('tap'); feedback(body, f);
+    });
   }
 
   // ------------------------------------------------------------ sandaran

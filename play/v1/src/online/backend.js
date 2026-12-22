@@ -198,6 +198,8 @@ export const social = {
   ranking: board => call('leaderboard', {p_board: board}),
   daily: claim => call('daily_reward', {p_claim: !!claim, p_request: uuid()}),
   status,
+  feedback: (kind, body, screen, device) => call('feedback_send', {p_kind: kind, p_body: body, p_screen: screen, p_device: device}),
+  adminFeedback: (action, args = {}) => call('admin_feedback', {p_action: action, p_args: args}),
   admin: (action, args = {}) => call('admin', {p_action: action, p_args: args}),
   adminGrant: (kind, item, mutation = 'normal', shiny = false) => call('admin_grant', {p_kind: kind, p_item: String(item), p_mutation: mutation, p_shiny: !!shiny}),
   moderate: (action, publicId, minutes, reason, messageId) =>

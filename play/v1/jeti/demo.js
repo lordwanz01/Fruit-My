@@ -22,13 +22,17 @@ export async function demo(action,args={}){
      const weight=id<24?1+Math.floor(Math.random()*max[id]):0;
      const item=data.bag[id]??={best:0,qty:0};
      item.best=Math.max(item.best,weight);item.qty++;
-     if(id<24)data.value+=[20,40,80,160,500,1200,3000][level];
+     if(id<24){const w=[20,40,80,160,500,1200,3000][level];data.value+=w;item.worth=(item.worth||0)+w}
      data.version++;result.catch={id,weight};
    }
  }
  if(action==='sell'){
-   result.gain=data.value;data.coins+=data.value;data.value=0;
-   for(const [i,item] of Object.entries(data.bag))if(i<24)item.qty=0;
+   // Optional list of fish kinds to sell (same as the server); none = every fish.
+   const pick=Array.isArray(args.items)?new Set(args.items.map(Number)):null;
+   let gain=0;
+   for(const [i,item] of Object.entries(data.bag))if(i<24&&(!pick||pick.has(+i))){gain+=item.worth||0;item.qty=0;item.worth=0}
+   if(!pick)gain=data.value;
+   result.gain=gain;data.coins+=gain;data.value=Math.max(0,data.value-gain);
    data.version++;
  }
  try{localStorage.setItem(key,JSON.stringify(data))}catch{/* in-memory preview */}

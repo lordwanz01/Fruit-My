@@ -386,6 +386,15 @@ function act(s,a,now){
   const {batch,coins}=SEED_SELL[e.rarity];check(a.qty%batch===0);
   e.count-=a.qty;const gain=a.qty/batch*coins;s.coins+=gain;return {gain};
  }
+ case 'sellMany':{
+  // Many seeds and pets in one go: all or nothing (same rules as each single sale).
+  const seeds=Array.isArray(a.seeds)?a.seeds:[],pets=Array.isArray(a.pets)?a.pets:[];
+  check(seeds.length+pets.length>=1&&seeds.length+pets.length<=200,'Choose 1 to 200 items.');
+  const draft=structuredClone(s);let gain=0,count=0;
+  for(const x of seeds){gain+=act(draft,{type:'sell',key:x?.key,qty:x?.qty},now).gain;count++}
+  for(const x of [...pets].sort((p,q)=>q?.pet-p?.pet)){gain+=act(draft,{type:'sell',pet:x?.pet,petId:x?.petId},now).gain;count++}
+  Object.assign(s,draft);return {gain,count};
+ }
  case 'unlock':{
   check(p&&!p.unlocked&&s.plots.find(x=>!x.unlocked)===p);
   const cost=GARDEN.unlockPrice[p.plot];check(s.coins>=cost,'Not enough coins');

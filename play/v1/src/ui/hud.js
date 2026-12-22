@@ -17,6 +17,7 @@ import { ROLL_SETTINGS, mutColor } from '../roll/RollPanel.js';
 import { sfx, audio } from '../audio/sfx.js';
 import { fullscreen } from './fullscreen.js';
 import { t, lang, LANGS, setLang } from '../i18n.js';
+const L = (ms, en) => (lang === 'en' ? en : ms);
 import { haptics } from '../haptics.js';
 import { OUTFITS, outfitOf, dressAttr, dressAsync, ORIGINAL_MAIN } from '../outfit.js';
 import { titleTag as titleTagFn } from './achievements.js';
@@ -35,7 +36,7 @@ export class Hud {
   constructor(game) {
     this.game = game;
     this.coinsShown = -1;
-    this.seedView = { rarity: 'all', mutation: 'all', sort: 'rarity', sel: null, qty: 1 };
+    this.seedView = { rarity: 'all', mutation: 'all', sort: 'rarity', sel: null, qty: 1, multi: false, picks: new Set() };
     this._bindStatic();
   }
   get roll() { return this.game.roll; }
@@ -184,6 +185,7 @@ export class Hud {
     $('scrim').classList.add('on');
     if (!this.sheetOpen) this._openedAt = performance.now();
     this.sheetOpen = true; this.sheetKey = key;
+    if (key && !['settings', 'feedback', 'profile'].includes(key)) this.lastSheet = key;  // for feedback reports
     onMount?.($('sheetBody'));
   }
   closeSheet() {
@@ -335,8 +337,15 @@ export class Hud {
     const sel = v.sel && g.state.seeds.get(v.sel);
     if (!sel || sel.count <= 0) v.sel = null;
     const empty = g.state.plots.find((p) => p.unlocked && !p.fruit);
-    const s = v.sel && g.state.seeds.get(v.sel);
+    const s = !v.multi && v.sel && g.state.seeds.get(v.sel);
     if (s) v.qty = Math.max(1, Math.min(v.qty, s.count));
+    // Multi-select: each chosen stack sells all of its whole batches (Common 10, Uncommon 5, …).
+    const sellable = x => x && !x.locked && x.count >= SEED_SELL[x.rarity].batch;
+    const sellQty = x => x.count - x.count % SEED_SELL[x.rarity].batch;
+    for (const k of [...v.picks]) if (!sellable(g.state.seeds.get(k))) v.picks.delete(k);
+    const picked = [...v.picks].map(k => g.state.seeds.get(k));
+    const pickGain = picked.reduce((n, x) => n + sellQty(x) / SEED_SELL[x.rarity].batch * SEED_SELL[x.rarity].coins, 0);
+    const pickSeeds = picked.reduce((n, x) => n + sellQty(x), 0);
     const opt = (val, label, cur) => `<option value="${val}"${cur === val ? ' selected' : ''}>${label}</option>`;
     const dotR = v.rarity === 'all' ? 'transparent' : RARITIES[v.rarity].ui, dotM = v.mutation === 'all' ? 'transparent' : mutColor(v.mutation);
     const html = `
@@ -348,10 +357,18 @@ export class Hud {
         <label class="dd" style="--dot:${dotR}"><i></i><select id="fRarity" aria-label="Rarity filter">${opt('all', 'All rarities', v.rarity)}${RARITY_ORDER.map((r) => opt(r, RARITIES[r].label, v.rarity)).join('')}</select></label>
         <label class="dd" style="--dot:${dotM}"><i></i><select id="fMut" aria-label="Mutation filter">${opt('all', 'All mutations', v.mutation)}${MUTATION_ORDER.map((m) => opt(m, cap(m), v.mutation)).join('')}</select></label>
         <label class="dd sort"><select id="fSort" aria-label="Sort">${[['rarity', 'Rarity'], ['name', 'Name'], ['amount', 'Amount'], ['newest', 'Newest']].map(([k, l]) => opt(k, '↕ ' + l, v.sort)).join('')}</select></label>
+        <button class="multiTog" id="fMulti" aria-pressed="${v.multi}"><svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 10l3 3 5-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${L('Pilih','Select')}</span></button>
       </div>
-      <div class="inv-grid" id="invGrid">${list.length ? `<div class="seeds three">${list.map((x) => this._seedCard(x, v.sel === x.key)).join('')}</div>`
+      <div class="inv-grid${v.multi ? ' multi' : ''}" id="invGrid">${list.length ? `<div class="seeds three">${list.map((x) => this._seedCard(x, v.multi ? v.picks.has(x.key) : v.sel === x.key, '', v.multi && !sellable(x))).join('')}</div>`
         : `<div class="empty-note">${all.length ? 'No seeds match these filters.' : 'No seeds yet. Tap ROLL for free seeds!'}</div>`}</div>
-      <div class="inv-detail">${s ? `
+      <div class="inv-detail">${v.multi ? `
+        <p class="multiSum"><b>${picked.length} ${L('dipilih','chosen')}</b> · ${pickSeeds.toLocaleString('en-US')} ${L('benih','seeds')} · <b class="gain">+${pickGain.toLocaleString('en-US')} ${L('coin','coins')}</b></p>
+        <div class="btnrow">
+          <button class="pbtn alt" id="mAll">${L('Pilih semua','Select all')}</button>
+          <button class="pbtn alt" id="mNone" ${picked.length ? '' : 'disabled'}>${L('Kosongkan','Clear')}</button>
+          <button class="pbtn gold" id="mSell" ${picked.length ? '' : 'disabled'}>${icon('coin')} ${L('Jual pilihan','Sell chosen')}</button>
+        </div>
+        <p class="inv-hint">${L('Tekan benih untuk memilih. Setiap timbunan yang dipilih dijual dalam kelompok penuh (contoh Common 10 benih = 1 coin). Benih berkunci dan timbunan kurang daripada satu kelompok tidak boleh dipilih.','Tap seeds to choose them. Each chosen stack sells all its whole batches. Locked seeds and stacks below one batch cannot be chosen.')}</p>` : s ? `
         <div class="inv-sel">
           ${fruitImg(s.fruit, s.mutation, 'big')}
           <div class="grow"><b>${esc(s.name)} ${s.locked ? `<span class="lockchip">${icon('lock')} Locked</span>` : ''}</b>
@@ -370,7 +387,27 @@ export class Hud {
       el.querySelector('#fRarity').onchange = set('rarity');
       el.querySelector('#fMut').onchange = set('mutation');
       el.querySelector('#fSort').onchange = set('sort');
-      el.querySelectorAll('.seed').forEach((b) => { b.onclick = () => { v.sel = v.sel === b.dataset.k ? null : b.dataset.k; v.qty = 1; this.openSeeds(); }; });
+      el.querySelector('#fMulti').onclick = () => { v.multi = !v.multi; v.picks.clear(); v.sel = null; sfx.ui('tap'); this._reSeeds(); };
+      el.querySelectorAll('.seed').forEach((b) => { b.onclick = () => {
+        if (v.multi) { const k = b.dataset.k; v.picks.has(k) ? v.picks.delete(k) : v.picks.add(k); sfx.click(); return this._reSeeds(); }
+        v.sel = v.sel === b.dataset.k ? null : b.dataset.k; v.qty = 1; this.openSeeds(); }; });
+      if (v.multi) {
+        el.querySelector('#mAll').onclick = () => { list.filter(sellable).forEach(x => v.picks.add(x.key)); sfx.click(); this._reSeeds(); };
+        el.querySelector('#mNone').onclick = () => { v.picks.clear(); sfx.click(); this._reSeeds(); };
+        const sell = el.querySelector('#mSell');
+        let armed = 0;
+        sell.onclick = async () => {
+          if (!picked.length) return;
+          // Two taps: the first shows the total for 3 s, the second sells.
+          if (Date.now() > armed) { armed = Date.now() + 3000; sell.classList.add('armed'); sell.innerHTML = icon('coin') + ' ' + L('Tekan lagi','Tap again') + ' · +' + pickGain.toLocaleString('en-US'); sfx.ui('tap');
+            setTimeout(() => { if (sell.isConnected && Date.now() > armed) { sell.classList.remove('armed'); sell.innerHTML = icon('coin') + ' ' + L('Jual pilihan','Sell chosen'); } }, 3100); return; }
+          armed = 0; sell.disabled = true;
+          const d = await g.act('sellMany', {seeds: picked.map(x => ({key: x.key, qty: sellQty(x)}))});
+          if (!d) { if (sell.isConnected) sell.disabled = false; return; }
+          v.picks.clear(); sfx.ui('sell'); haptics.buzz?.([20, 40, 30]); this._reSeeds();
+          this.toast(L('Dijual','Sold') + ' ' + d.count + ' ' + L('jenis','stacks') + ' · +' + Number(d.gain).toLocaleString('en-US') + ' ' + L('coin','coins'));
+        };
+      }
       if (s) {
         const animation=el.querySelector('#sAnimation');
         if(animation)animation.onclick=()=>this.roll.replay(s.key);
@@ -388,8 +425,9 @@ export class Hud {
       }
     }, 'seeds');
   }
-  _seedCard(x, selected, extra = '') {
-    return `<button class="seed${selected ? ' sel' : ''}${x.locked ? ' locked' : ''}" data-k="${x.key}" style="--rc:${RARITIES[x.rarity].ui};--mc:${mutColor(x.mutation)}" ${x.locked && extra ? 'disabled' : ''}>
+  _reSeeds() { const y = $('invGrid')?.scrollTop || 0; this.openSeeds(); const gEl = $('invGrid'); if (gEl) gEl.scrollTop = y; }
+  _seedCard(x, selected, extra = '', off = false) {
+    return `<button class="seed${selected ? ' sel' : ''}${x.locked ? ' locked' : ''}" data-k="${x.key}" style="--rc:${RARITIES[x.rarity].ui};--mc:${mutColor(x.mutation)}" ${(x.locked && extra) || off ? 'disabled' : ''}>
       ${x.locked ? `<span class="lk" title="Locked">${icon('lock')}</span>` : ''}<span class="qty">×${x.count}</span>${finders.badgeFor('fruit:' + x.fruit)}
       ${fruitImg(x.fruit, x.mutation)}<b>${esc(x.name)}</b><small>${cap(x.mutation)}${extra}</small>
     </button>`;
@@ -434,6 +472,8 @@ export class Hud {
       <div class="btnrow">
         <button class="pbtn alt" id="rollSet">${icon('roll')} Roll settings</button>
       </div>
+      ${g.online ? `<h4>${L('Maklum balas', 'Feedback')}</h4>
+      <button class="tog raw fbRow" id="fbOpen"><span class="grow"><b>${L('Lapor pepijat, lag atau beri cadangan', 'Report a bug or lag, or send an idea')}</b><small>${L('Pemilik game membaca setiap mesej', 'The game owner reads every message')}</small></span>${icon('send')}</button>` : ''}
 
 
 
@@ -450,6 +490,8 @@ export class Hud {
         setTimeout(() => b.setAttribute('aria-checked', fullscreen.active), 150);
       };
       el.querySelector('#rollSet').onclick = () => this.openRollSettings();
+      const fb = el.querySelector('#fbOpen');
+      if (fb) fb.onclick = () => import('./feedback.js').then(m => m.openFeedback(this));
       const pwa = el.querySelector('#pwaRow');
       if (pwa) import('./install.js').then(({T, installed, install}) => {
         const done = installed();
@@ -495,6 +537,7 @@ export class Hud {
       <input id="farmerName" aria-label="Farmer name" maxlength="16" style="box-sizing:border-box;width:100%;padding:12px;font:inherit;border-radius:12px;background:#102a42;color:white;border:1px solid #479798">
       <div class="btnrow"><button class="pbtn" id="rename">Save name</button><button class="pbtn alt" id="charBtn">Change look</button><button class="pbtn alt" id="emoteBtn">Emote</button></div>
       ${g.social ? '<div class="btnrow" id="dailyRow"><button class="pbtn gold" id="dailyBtn">Daily Reward</button><button class="pbtn alt" id="achBtn">Achievements</button></div>' : ''}
+      ${g.online ? `<div class="btnrow"><button class="pbtn alt" id="fbBtn">${icon('send')} ${L('Maklum balas / lapor masalah', 'Feedback / report a problem')}</button></div>` : ''}
       ${g.online?`<h4>Account</h4><div id="acct"><p class="lead">Checking account…</p></div>`:''}
       <p class="note">${g.online?'Saved on the FRUIT MY server.':'Saved only in this browser. Clearing site data removes your progress.'} Mature fruit earns coins for up to 8 hours between collections. Tap Collect All when you return.</p>`, el=>{
       if(g.online)this.bindAccount(el.querySelector('#acct'));
@@ -508,6 +551,8 @@ export class Hud {
         const b = document.createElement('button'); b.className = 'pbtn alt raw'; b.id = 'adminBtn'; b.textContent = 'Panel Admin';
         b.onclick = () => import('./admin.js').then(m => m.openAdmin(this)); row.append(b);
       });
+      const fbb = el.querySelector('#fbBtn');
+      if (fbb) fbb.onclick = () => import('./feedback.js').then(m => m.openFeedback(this));
       const ach = el.querySelector('#achBtn');
       if (ach) ach.onclick = () => import('./achievements.js').then(m => m.openAchievements(this));
       const daily = el.querySelector('#dailyBtn');

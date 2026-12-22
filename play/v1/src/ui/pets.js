@@ -3,7 +3,8 @@ import * as finders from './finders.js';
 import {fmtPct} from './format.js';
 import {sfx} from '../audio/sfx.js';
 import {CINEMATIC} from '../roll/SpecialReveal.js';
-import {t} from '../i18n.js';
+import {t,lang} from '../i18n.js';
+const L=(ms,en)=>lang==='en'?en:ms;
 import {haptics} from '../haptics.js';
 import {HATCH_COOLDOWN_MS} from '../guest.js';
 const base='./v1/assets/pets/';
@@ -34,10 +35,18 @@ function mystery(h,p,tab,scroll){
 // the equipped pet and named pets keep their own tile. Highest rarity first, filter by rarity.
 const ORDER=['secret','mythic','legendary','epic','rare','uncommon','common'];
 let mineFilter='all';
+// Multi-select selling: a chosen tile sells every copy in it (never the equipped pet).
+let multi=false;const picks=new Set();
+const keyOf=(st,p,i)=>i===st.equipped?'eq':p.nick?'n'+i:p.id+'|'+!!p.shiny;
+function pickedPets(st){
+ const out=[];
+ st.pals.forEach((p,i)=>{const k=keyOf(st,p,i);if(k!=='eq'&&picks.has(k))out.push({i,p})});
+ return out;
+}
 function stacks(st){
  const map=new Map();
  st.pals.forEach((p,i)=>{
-  const key=i===st.equipped?'eq':p.nick?'n'+i:p.id+'|'+!!p.shiny;
+  const key=keyOf(st,p,i);
   const s=map.get(key)||{key,p,i,n:0,eq:i===st.equipped};
   s.n++;map.set(key,s);
  });
@@ -49,7 +58,13 @@ function myPets(st){
  const count=r=>st.pals.filter(p=>p.rarity===r).length;
  const chips=`<div class="petFilter"><button data-pf="all" aria-pressed="${mineFilter==='all'}">${t('All')} ${st.pals.length}</button>${ORDER.filter(count).map(r=>`<button data-pf="${r}" data-tier-pet="${r}" aria-pressed="${mineFilter===r}">${r} ${count(r)}</button>`).join('')}</div>`;
  const list=all.filter(s=>mineFilter==='all'||s.p.rarity===mineFilter);
- return chips+`<div class="petStacks">${list.map(s=>`<button class="petStack${s.eq?' on':''}" data-index="${s.i}" data-tier-pet="${s.p.rarity}">${petArt(s.p)}${finders.badgeFor('pet:'+s.p.id)}${s.n>1?`<i class="petN">×${s.n}</i>`:''}${s.eq?`<i class="petEq">${t('Equipped')}</i>`:''}<b>${s.p.nick?esc(s.p.nick):s.p.name}</b><small>${s.p.shiny?'✦ Shiny':s.p.rarity}</small></button>`).join('')}</div>`;
+ for(const k of [...picks])if(!all.some(s=>s.key===k&&!s.eq))picks.delete(k);
+ const chosen=pickedPets(st),gain=chosen.reduce((n,x)=>n+petSellPrice(x.p),0);
+ const tog=`<button class="multiTog" data-multi aria-pressed="${multi}"><svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 10l3 3 5-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${L('Pilih','Select')}</span></button>`;
+ const bar=multi?`<div class="petMultiBar"><p class="multiSum"><b>${chosen.length} ${L('pet dipilih','pets chosen')}</b> · <b class="gain">+${amount(gain)} ${L('coin','coins')}</b></p>
+ <div class="btnrow"><button class="pbtn alt" data-pmall>${L('Pilih semua','Select all')}</button><button class="pbtn alt" data-pmnone ${chosen.length?'':'disabled'}>${L('Kosongkan','Clear')}</button><button class="pbtn gold" id="pmSell" ${chosen.length?'':'disabled'}>${L('Jual pilihan','Sell chosen')}</button></div>
+ <p class="note">${L('Tekan pet untuk memilih. Tile ×N menjual semua salinan. Pet yang dipakai tidak boleh dijual.','Tap pets to choose them. A ×N tile sells every copy. The equipped pet cannot be sold.')}</p></div>`:'';
+ return `<div class="petFilterRow">${chips}${tog}</div><div class="petStacks${multi?' multi':''}">${list.map(s=>`<button class="petStack${s.eq?' on':''}${multi&&picks.has(s.key)?' picked':''}" data-key="${esc(s.key)}" ${multi&&s.eq?'disabled':''} data-index="${s.i}" data-tier-pet="${s.p.rarity}">${petArt(s.p)}${finders.badgeFor('pet:'+s.p.id)}${s.n>1?`<i class="petN">×${s.n}</i>`:''}${s.eq?`<i class="petEq">${t('Equipped')}</i>`:''}<b>${s.p.nick?esc(s.p.nick):s.p.name}</b><small>${s.p.shiny?'✦ Shiny':s.p.rarity}</small></button>`).join('')}</div>`+bar;
 }
 export function nursery(h,tab='nature',scroll=0){
  const g=h.game,st=g.state,own=tab==='mine',egg=EGGS[tab];
@@ -71,7 +86,32 @@ export function nursery(h,tab='nature',scroll=0){
  el.querySelectorAll('[data-egg]').forEach(b=>b.onclick=()=>nursery(h,b.dataset.egg));
  el.querySelectorAll('[data-pet]').forEach(b=>b.onclick=()=>detail(h,PETS.find(p=>p.id===b.dataset.pet),tab,el.scrollTop));
  el.querySelectorAll('[data-mystery]').forEach(b=>b.onclick=()=>{sfx.ui('tap');mystery(h,PETS.find(p=>p.id===b.dataset.mystery),tab,el.scrollTop)});
- el.querySelectorAll('[data-index]').forEach(b=>b.onclick=()=>detail(h,st.pals[+b.dataset.index],tab,el.scrollTop,+b.dataset.index));
+ el.querySelectorAll('[data-index]').forEach(b=>b.onclick=()=>{
+  if(multi&&own){const k=b.dataset.key;picks.has(k)?picks.delete(k):picks.add(k);sfx.ui('tap');return nursery(h,'mine',el.scrollTop)}
+  detail(h,st.pals[+b.dataset.index],tab,el.scrollTop,+b.dataset.index)});
+ const mt=el.querySelector('[data-multi]');
+ if(mt)mt.onclick=()=>{multi=!multi;picks.clear();sfx.ui('tap');nursery(h,'mine',el.scrollTop)};
+ const pa=el.querySelector('[data-pmall]');
+ if(pa)pa.onclick=()=>{stacks(st).filter(s=>!s.eq&&(mineFilter==='all'||s.p.rarity===mineFilter)).forEach(s=>picks.add(s.key));sfx.ui('tap');nursery(h,'mine',el.scrollTop)};
+ const pn=el.querySelector('[data-pmnone]');
+ if(pn)pn.onclick=()=>{picks.clear();sfx.ui('tap');nursery(h,'mine',el.scrollTop)};
+ const ps=el.querySelector('#pmSell');
+ if(ps){
+  // Two taps: the first shows the total for 3 s, the second sells.
+  let armed=0;
+  ps.onclick=async()=>{
+   const chosen=pickedPets(st),gain=chosen.reduce((n,x)=>n+petSellPrice(x.p),0);
+   if(!chosen.length)return;
+   if(Date.now()>armed){armed=Date.now()+3000;ps.classList.add('armed');ps.textContent=L('Tekan lagi · jual ','Tap again · sell ')+chosen.length+' · +'+amount(gain);sfx.ui('tap');
+    setTimeout(()=>{if(ps.isConnected&&Date.now()>armed){ps.classList.remove('armed');ps.textContent=L('Jual pilihan','Sell chosen')}},3100);return}
+   armed=0;ps.disabled=true;
+   const r=await g.act('sellMany',{pets:chosen.map(x=>({pet:x.i,petId:x.p.id}))});
+   if(!r){if(ps.isConnected)ps.disabled=false;return}
+   picks.clear();sfx.collect?.();haptics.buzz([20,40,30]);
+   h.toast(L('Dijual ','Sold ')+r.count+L(' pet · +',' pets · +')+amount(r.gain)+L(' coin',' coins'));
+   nursery(h,'mine');
+  };
+ }
  el.querySelectorAll('[data-pf]').forEach(b=>b.onclick=()=>{sfx.ui('tap');mineFilter=b.dataset.pf;nursery(h,'mine',0)});
  const hatch=el.querySelector('[data-hatch]');
  if(hatch){hatch.onclick=()=>hatchEgg(h,tab,hatch,el.scrollTop);holdHatch(hatch)}

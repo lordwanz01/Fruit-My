@@ -619,3 +619,8 @@
 .jetty .jMyst .ja:after{content:"?";position:absolute;left:50%;top:50%;translate:-50% -50%;font-weight:900;font-size:6cqw;line-height:1;color:#fff;text-shadow:0 0 6px var(--tone,#9fe),0 0 12px var(--tone,#9fe)}
 .jetty article:has(>.fdr){position:relative}
 .jetty .jMeter img.jSil{filter:brightness(0) drop-shadow(0 0 3px var(--tone,#fff))!important;opacity:.9}
+.jSellRow{display:flex;gap:2cqw;flex-wrap:wrap}.jSellRow button{flex:1 1 40%}
+.jGrid article.jPicked{box-shadow:inset 0 0 0 .8cqw #ffd77a,0 0 3cqw #ffcf6a99;position:relative}
+.jGrid article.jPicked::after{content:'✓';position:absolute;left:1.5cqw;top:1.5cqw;width:5cqw;height:5cqw;border-radius:50%;background:#ffd77a;color:#3b2400;font-weight:900;font-size:3.4cqw;line-height:5cqw;text-align:center}
+.jetty .jSellRow #jConfirm,.jetty #jSellPick{width:auto;flex:1 1 40%;font-size:4.2cqw;min-height:7cqh;border-radius:5cqw;border:3px solid #ffe59e}
+.jetty #jSellPick{background:linear-gradient(#ffe08a,#e0a63a 60%,#a86a12);color:#3b2400;box-shadow:0 3px 0 #88501f,inset 0 2px 4px #fff9}

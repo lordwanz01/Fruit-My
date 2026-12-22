@@ -35,12 +35,14 @@ begin
   end loop;
   perform pg_temp.ok(bad = 0, 'tutorial: Jeti casts are Common before the first catch');
   -- tutorial steps hatch and fish are checked
-  insert into public.player_tutorial (user_id, step) select u, step from public.cfg_tutorial_steps where sort <= 6;
+  insert into public.player_tutorial (user_id, step) select u, step from public.cfg_tutorial_steps where sort < (select sort from public.cfg_tutorial_steps where step = 'hatch');
   r := public.complete_tutorial_step('hatch');
   perform pg_temp.ok(r->>'code' = 'not_done', 'tutorial: hatch refused before any pet');
   insert into public.player_pets (user_id, pet_id) values (u, 'banana-monkey');
   r := public.complete_tutorial_step('hatch');
   perform pg_temp.ok(r->>'error' is null, 'tutorial: hatch accepted after a pet');
+  insert into public.player_tutorial (user_id, step) select u, step from public.cfg_tutorial_steps
+   where sort > (select sort from public.cfg_tutorial_steps where step = 'hatch') and step <> 'fish' on conflict do nothing;
   r := public.complete_tutorial_step('fish');
   perform pg_temp.ok(r->>'code' = 'not_done', 'tutorial: fish refused before a catch');
   insert into private.jetty_bag (uid, item, qty, best, worth) values (u, 2, 1, 100, 1);
