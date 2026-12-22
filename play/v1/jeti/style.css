@@ -606,3 +606,8 @@
 @keyframes jPalAlert{0%,100%{transform:none}50%{transform:translateY(-28%) scale(.95,1.06)}}
 @keyframes jPalSad{0%,100%{transform:none}30%,70%{transform:translateY(6%) rotate(-7deg) scale(1.03,.94)}}
 @keyframes jPalCheer{from{transform:translateY(0) rotate(-5deg)}to{transform:translateY(-22%) rotate(5deg)}}
+/* The fight panel always stays above the pet. On tall phones the panel reaches the farmer's feet, so
+   during a fight the pet steps aside (fades) instead of floating over the panel's text. */
+.jetty .jWorld footer{z-index:2}
+.jPal{transition:opacity .25s ease}
+.jWorld:has(footer .jMeter) .jPal{opacity:0}

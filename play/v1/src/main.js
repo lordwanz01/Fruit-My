@@ -18,10 +18,9 @@ class Game {
     if(onlineWanted()){
       // Opt-in online preview (/play/?online=1). Lazy-loaded so the local playtest stays light.
       const {startOnline}=await import('./online/backend.js');
-      document.querySelector('#loading .tagline').textContent='Online preview';
       const o=await startOnline(chooseAccount,t=>loadBar(.12,t));
       useBackend(o.api);this.online=true;this.account=o.account;this.social=o.social;this.authNotice=o.notice;
-      document.getElementById('testflag').innerHTML='<b>FRUIT MY</b> Online preview';
+      document.getElementById('testflag').remove();
     }
     loadBar(.25);
     await connect(this,n=>loadBar(.3+n*.05,n?'Reconnecting… '+n+'/2':'Loading your saved garden…'));

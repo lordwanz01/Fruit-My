@@ -4,6 +4,7 @@
 import {icon} from './icons.js';
 import {sfx} from '../audio/sfx.js';
 import {openGarden, chatRefresh} from './social.js';
+import {PETS} from '../config/gameConfig.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
 const num = v => Number(v || 0).toLocaleString('en-US');
@@ -23,7 +24,7 @@ const ACTION = {
   maintenance_on: 'Penyelenggaraan HIDUP', maintenance_off: 'Penyelenggaraan MATI', test_on: 'Tanda akaun ujian', test_off: 'Buang tanda ujian',
   clear_errors: 'Padam senarai ralat', backup_now: 'Ambil sandaran', backup_download: 'Muat turun sandaran', restore: 'Pulihkan pemain', clear_chat: 'Kosongkan chat global',
 };
-const TABS = [['overview', 'Ringkasan'], ['players', 'Pemain'], ['reports', 'Laporan'], ['coins', 'Transaksi'], ['log', 'Log'], ['errors', 'Ralat'], ['backup', 'Sandaran'], ['server', 'Server']];
+const TABS = [['overview', 'Ringkasan'], ['players', 'Pemain'], ['reports', 'Laporan'], ['coins', 'Transaksi'], ['log', 'Log'], ['errors', 'Ralat'], ['backup', 'Sandaran'], ['server', 'Server'], ['test', 'Ujian']];
 
 export function openAdmin(hud, tab = 'overview', arg) {
   const S = hud.game.social;
@@ -41,7 +42,7 @@ export function openAdmin(hud, tab = 'overview', arg) {
     </div>`, el => {
     const body = el.querySelector('#adBody');
     el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { sfx.ui('tab'); openAdmin(hud, b.dataset.t); });
-    const go = {overview, players, reports, coins, log, errors, backup, server}[tab];
+    const go = {overview, players, reports, coins, log, errors, backup, server, test}[tab];
     go(body, arg);
   }, 'admin');
 
@@ -248,6 +249,31 @@ ${esc(x.ua || '')}</pre></details>` : ''}
   }
 
   // ------------------------------------------------------------ server
+  // ------------------------------------------------------------ ujian (owner only, tiada ganjaran)
+  // Plays the real animations without any server call: no seed, pet, coin or roll is given.
+  function test(body) {
+    const g = hud.game, R = [['common', 'Common'], ['uncommon', 'Uncommon'], ['rare', 'Rare'], ['epic', 'Epic'],
+      ['legendary', 'Legendary'], ['mythic', 'Mythic'], ['secret', 'Secret']];
+    const C = {common: '#c9d4cf', uncommon: '#6fe38a', rare: '#5cb8ff', epic: '#c084fc', legendary: '#ffc94a', mythic: '#ff5b5b', secret: '#f4f4f4'};
+    const pets = PETS.filter(p => ['legendary', 'mythic', 'secret'].includes(p.rarity));
+    body.innerHTML = `
+      <h4>Animasi roll buah</h4>
+      <p class="lead">Tekan satu rarity untuk lihat animasinya. Tiada benih ditambah.</p>
+      <div class="pv">${R.map(([k, l]) => `<button data-fr="${k}" style="--rc:${C[k]}">${l}</button>`).join('')}</div>
+      <h4>Animasi tetas pet</h4>
+      <p class="lead">Pet Legendary, Mythic dan Secret. Tiada pet ditambah.</p>
+      <div class="pv">${pets.map(p => `<button data-pet="${esc(p.id)}" style="--rc:${C[p.rarity]}">${esc(p.name)}</button>`).join('') || '<p class="lead">-</p>'}</div>
+      <label class="ad-row"><input type="checkbox" id="adShiny"> Shiny</label>
+      <h4>Latihan memancing</h4>
+      <p class="lead">Di Jeti Rimba, butang <b>Latihan</b> hanya muncul untuk akaun anda: cuba pergaduhan Legendary, Mythic atau Secret tanpa ganjaran.</p>`;
+    body.querySelectorAll('[data-fr]').forEach(b => b.onclick = () => { hud.closeSheet(); g.roll.preview(b.dataset.fr); });
+    body.querySelectorAll('[data-pet]').forEach(b => b.onclick = () => {
+      const p = pets.find(x => x.id === b.dataset.pet), shiny = body.querySelector('#adShiny').checked;
+      hud.closeSheet();
+      g.roll.present({pet: p.id, name: p.name, rarity: p.rarity, shiny, egg: p.egg === 'celestial' ? 'Celestial Egg' : 'Nature Egg'}, 'Preview');
+    });
+  }
+
   async function server(body) {
     const st = await S.status().catch(() => null) || {};
     const ci = await ask('chat_info') || {};

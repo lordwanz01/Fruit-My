@@ -423,9 +423,9 @@ export class Hud {
       <h2>${icon('roll')} Roll settings</h2>
       <div class="list">${ROLL_SETTINGS.map(([k, l, d]) => tog('rs-' + k, l, d, !!r.settings[k])).join('')}</div>
       <p class="note">Rolling is always free · cooldown ${ROLL.cooldownMs / 1000}s (Fast Roll ${ROLL.fastRollCooldownMs / 1000}s). Auto Roll keeps going while the panel is minimized or closed, and stops if your seed storage is full. Legendary, Mythic and Secret reveals pause Auto Roll until you tap to dismiss them.</p>
-      <h4>Preview reveal animations <span class="soon">TEST</span></h4>
+      ${this.game.online ? '' : `<h4>Preview reveal animations <span class="soon">TEST</span></h4>
       <p class="lead">Tap a rarity to preview its animation. No seed is added.</p>
-      <div class="pv">${RARITY_ORDER.map((k) => `<button data-r="${k}" style="--rc:${RARITIES[k].ui}">${RARITIES[k].label}</button>`).join('')}</div>`, (el) => {
+      <div class="pv">${RARITY_ORDER.map((k) => `<button data-r="${k}" style="--rc:${RARITIES[k].ui}">${RARITIES[k].label}</button>`).join('')}</div>`}`, (el) => {
       ROLL_SETTINGS.forEach(([k]) => {
         const b = el.querySelector('#rs-' + k);
         b.onclick = () => { r.setSetting(k, !r.settings[k]); b.setAttribute('aria-checked', !!r.settings[k]); };

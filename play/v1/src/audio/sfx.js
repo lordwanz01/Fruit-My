@@ -37,7 +37,7 @@ function ensure() {
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
-  if (ctx.state === 'suspended' && !hidden) ctx.resume();
+  if (ctx.state === 'suspended' && !hidden) ctx.resume().catch(() => {});
   return ctx;
 }
 
@@ -401,7 +401,7 @@ export const audio = {
   setMusic(on) { prefs.music = on; save(); if (on) ensure(); music.sync(); },
   setSfx(on) { prefs.sfx = on; save(); if(ctx)sfxBus.gain.setTargetAtTime(on ? .34 : 0,ctx.currentTime,.012); },
   /** Browser tab hidden: stop everything (no audio in the background). */
-  suspend() { hidden = true; music.sync(); if (ctx && ctx.state === 'running') ctx.suspend(); },
-  resume() { hidden = false; if (ctx) ctx.resume(); music.sync(); },
+  suspend() { hidden = true; music.sync(); if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); },
+  resume() { hidden = false; if (ctx) ctx.resume().catch(() => {}); music.sync(); },
   get musicPlaying() { return music.playing; },
 };
