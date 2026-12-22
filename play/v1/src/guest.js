@@ -347,7 +347,8 @@ function act(s,a,now){
  }
  case 'roll':{
   check(now>=s.nextRoll,'Roll cooling down');
-  const r=testRoll({ability:activeBonus(s)});delete r.__TEST__;
+  // Tutorial: the very first roll is always Common (mutation rolled as usual).
+  const r=testRoll({ability:activeBonus(s),forceRarity:s.rolls===0?'common':null});delete r.__TEST__;r.preview=false;
   let item=s.seeds.find(x=>x.fruit===r.fruit&&x.mutation===r.mutation);
   if(!item)s.seeds.push(item=stack(r.fruit,r.mutation,0,now));
   s.nextRoll=now+ROLL.cooldownMs;

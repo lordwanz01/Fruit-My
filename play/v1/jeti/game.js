@@ -396,6 +396,7 @@ export function install(g,api=jetty){
  }
  function reveal(c,preview=false){
    if(!preview)g.checkAchievements?.();
+   if(!preview&&practice===null)document.dispatchEvent(new CustomEvent('fm:catch'));
    const i=c.id,t=tier(i);cancelAnimationFrame(animator);
    phase='result';locked=!preview;
    const tag=preview?'':c.record?'<span class="jTag jRec"><b>REKOD BAHARU!</b><em>sebelum ini '+kg(c.record)+'</em></span>':c.first?'<span class="jTag jNew"><b>BAHARU</b><em>Masuk koleksi</em></span>':'';
