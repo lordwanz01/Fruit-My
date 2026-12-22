@@ -101,6 +101,10 @@ export const PETS = [
   { id: 'mango-pegasus',        name: 'Mango Pegasus',         egg: 'celestial', rarity: 'legendary', ability: { type: 'growth',       value: 25 } },
   { id: 'matoa-lunar-dragon',   name: 'Matoa Lunar Dragon',    egg: 'celestial', rarity: 'mythic',    ability: { type: 'mutationLuck', value: 40 } },
   { id: 'eclipse-sukang-spirit',name: 'Eclipse Sukang Spirit', egg: 'celestial', rarity: 'secret',    ability: { type: 'fruitLuck',    value: 30 } },
+  // Jeti Rimba exclusives: only from fishing (never from an egg). Owner-approved abilities 2026-12-22.
+  { id: 'golden-turtle',        name: 'Golden Turtle',         egg: 'jetty',     rarity: 'legendary', ability: { type: 'coin',         value: 18 }, art: './v1/jeti/art/25.webp' },
+  { id: 'thunder-shark',        name: 'Thunder Shark',         egg: 'jetty',     rarity: 'mythic',    ability: { type: 'growth',       value: 40 }, art: './v1/jeti/art/27.webp' },
+  { id: 'eclipse-leviathan',    name: 'Eclipse Leviathan',     egg: 'jetty',     rarity: 'secret',    ability: { type: 'fruitLuck',    value: 35 }, art: './v1/jeti/art/29.webp' },
 ];
 export const PET_RULES = { maxEquipped: 1, maxStack: 999, autoSell: false, upgrades: false, fusion: false };
 /** Fruit Luck boosts these rarities relatively, taking the difference from Common. */
@@ -172,3 +176,13 @@ export function petOdds(ability){
 }
 export const growSeconds=(rarity,a)=>GROWTH[rarity].growthSec*(100-(a?.type==='growth'?a.value:0))/100;
 export const petRate=(rarity,m,a)=>incomePer10s(rarity,m)*(100+(a?.type==='coin'?a.value:0))/100;
+
+/** Jeti Rimba exclusive fruits: only from fishing (never from a roll). They grow and pay
+ * exactly like any fruit of their rarity. Art comes from the Jeti collection. */
+export const JETI_FRUITS = [
+  { id: 'jeti-ocean-pearl', name: 'Ocean Pearl Fruit', rarity: 'legendary', jetty: 24, art: './v1/jeti/art/24.webp', lore: 'A pearl-bright fruit fished from the Jeti Rimba lake.' },
+  { id: 'jeti-poseidon',    name: 'Poseidon Fruit',    rarity: 'mythic',    jetty: 26, art: './v1/jeti/art/26.webp', lore: 'Crowned by a golden trident, it hums with the sound of waves.' },
+  { id: 'jeti-abyss',       name: 'Abyss Fruit',       rarity: 'secret',    jetty: 28, art: './v1/jeti/art/28.webp', lore: 'A silver fruit around a black whirlpool from the deepest water.' },
+];
+/** A pet's eggs: Jeti pets have none. */
+export const eggName = egg => EGGS[egg]?.name || 'Jeti Rimba';

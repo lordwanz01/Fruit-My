@@ -1,5 +1,6 @@
 import {power} from './power.js';
 import {CATALOG} from '../../../fruitmy/src/fruits/catalog.js';
+import {JETI_FRUITS,PETS} from '../config/gameConfig.js';
 import {auraLayer} from '../ui/aura.js';
 import {sfx} from '../audio/sfx.js';
 
@@ -11,9 +12,10 @@ const styles={
 export const CINEMATIC=new Set(Object.keys(styles));
 export function sceneFor(r){
  const index=CATALOG.findIndex(f=>f.id===r.fruit && f.rarity===r.rarity);
- if(index<0||!Object.hasOwn(styles,r.rarity))return null;
+ const jeti=index<0?JETI_FRUITS.find(f=>f.id===r.fruit&&f.rarity===r.rarity):null;
+ if((index<0&&!jeti)||!Object.hasOwn(styles,r.rarity))return null;
  const [duration,charge,stage,tone,light]=styles[r.rarity];
- return {index,name:CATALOG[index].name,duration,charge,stage,tone,light};
+ return {index,name:jeti?jeti.name:CATALOG[index].name,img:jeti?.art,duration,charge,stage,tone,light};
 }
 
 // One small drawing surface for all trails, arcs and sparks. No permanent game loop.
@@ -84,7 +86,7 @@ function sky(canvas,tier,{tone,light,charge,duration},still){
 function petScene(r){
  if(!Object.hasOwn(styles,r.rarity))return null;
  const [duration,charge,stage,tone,light]=styles[r.rarity];
- return {name:r.name,img:'./v1/assets/pets/'+r.pet+'.webp',sub:(r.shiny?'✦ Shiny · ':'')+r.egg,duration,charge,stage,tone,light};
+ return {name:r.name,img:PETS.find(p=>p.id===r.pet)?.art||'./v1/assets/pets/'+r.pet+'.webp',sub:(r.shiny?'✦ Shiny · ':'')+r.egg,duration,charge,stage,tone,light};
 }
 export function playReveal(r,label,colour,done){
  const scene=r.pet?petScene(r):sceneFor(r);

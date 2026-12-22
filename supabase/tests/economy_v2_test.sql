@@ -51,7 +51,7 @@ select public.game_load() is not null;
 -- ------------------------------------------------------------ approved values
 select pg_temp.ok((select string_agg(plot || '=' || unlock_price, ',' order by plot) from public.cfg_plots where plot >= 5)
   = '5=50000,6=500000,7=5000000,8=50000000,9=500000000', 'plots 5-9: 50k / 500k / 5M / 50M / 500M');
-select pg_temp.ok((select bool_and(price = 5000) from public.cfg_eggs), 'eggs: 5,000 coins');
+select pg_temp.ok((select bool_and(price = 5000) from public.cfg_eggs where shop), 'eggs: 5,000 coins');
 select pg_temp.ok((select string_agg(growth_sec::text, ',' order by sort) from public.cfg_rarities) = '5,30,300,1800,7200,14400,28800',
   'growth: 5 s / 30 s / 5 min / 30 min / 2 h / 4 h / 8 h');
 select pg_temp.ok((select reward_coins from public.cfg_tutorial_steps where step = 'eggs') = 500, 'tutorial reward 500');

@@ -57,6 +57,15 @@ function shadow(c,x,y,len,heading,alpha,t){
 }
 // A surge: the fish leaps out of the water in an arc and splashes back (0.75 s).
 // Mythic and Secret leave a glowing trail of sparks in their tier colour.
+// The hooked fish stays a mystery until it is landed: a dark shape of its kind.
+const shades=new WeakMap();
+function shade(img){
+ if(!img?.complete||!img.naturalWidth)return null;
+ let s=shades.get(img);if(s)return s;
+ s=document.createElement('canvas');s.width=img.naturalWidth;s.height=img.naturalHeight;
+ const x=s.getContext('2d');x.drawImage(img,0,0);x.globalCompositeOperation='source-in';x.fillStyle='#06141c';x.fillRect(0,0,s.width,s.height);
+ shades.set(img,s);return s;
+}
 function leap(c,jump,now,bx,by,lvl){
  const u=(now-jump.at)/750;if(u<0||u>1.25)return;
  const splash=(x,y,k)=>{if(k<0||k>1)return;c.globalAlpha=1-k;
@@ -70,8 +79,8 @@ function leap(c,jump,now,bx,by,lvl){
    ellipse(c,x0+(x1-x0)*v,y0-sin(v*Math.PI)*(92+lvl*10),4-i*.4,4-i*.4,jump.tone||'#fff')}c.globalAlpha=1}
  c.save();c.translate(x,y);c.rotate(tilt);if(jump.dir<0)c.scale(-1,1);
  if(lvl>=4){c.shadowBlur=18;c.shadowColor=jump.tone||'#fff'}
- const img=jump.img,w=46+lvl*6;
- if(img&&img.complete&&img.naturalWidth){const h=w*img.naturalHeight/img.naturalWidth;c.drawImage(img,-w/2,-h/2,w,h)}
+ const img=jump.sil?shade(jump.img):jump.img,w=46+lvl*6;
+ if(img&&(img.width||img.naturalWidth)&&(jump.sil||img.complete)){const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height,h=w*ih/iw;c.drawImage(img,-w/2,-h/2,w,h)}
  else{c.fillStyle='#1d5a6a';c.beginPath();c.ellipse(0,0,w*.45,w*.17,0,0,tau);c.fill()}
  c.restore();c.shadowBlur=0;
 }

@@ -1,4 +1,4 @@
-import {PETS,EGGS,PET_RARITY_ODDS,SHINY,petSellPrice,firstEggFree} from '../config/gameConfig.js';
+import {PETS,EGGS,PET_RARITY_ODDS,SHINY,petSellPrice,firstEggFree,eggName} from '../config/gameConfig.js';
 import * as finders from './finders.js';
 import {fmtPct} from './format.js';
 import {sfx} from '../audio/sfx.js';
@@ -10,7 +10,7 @@ const base='./v1/assets/pets/';
 const amount=n=>n.toLocaleString('en-US');
 const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const ability=({type,value})=>({growth:'Growth time −',coin:'Coins +',mutationLuck:'Mutation luck +',fruitLuck:'Fruit luck +'})[type]+value+'%';
-export const petArt=p=>`<span class="petArt" data-tier-pet="${p.rarity}" data-shiny="${!!p.shiny}"><i aria-hidden="true"></i><img alt="" src="${base+p.id}.webp"></span>`;
+export const petArt=p=>`<span class="petArt" data-tier-pet="${p.rarity}" data-shiny="${!!p.shiny}"><i aria-hidden="true"></i><img alt="" src="${PETS.find(d=>d.id===p.id)?.art||base+p.id+'.webp'}"></span>`;
 const scope={coin:'Mature fruit income. Fractional coins carry over.',growth:'Speeds up remaining growth while equipped.',mutationLuck:'Boosts Diamond, Toxic, Galaxy and Void on seed rolls.',fruitLuck:'Boosts Epic through Secret on seed rolls.'};
 const eggImg=k=>`<img alt="" src="${base+k}.webp">`;
 // A pet never hatched stays a mystery: a glowing silhouette, "???", its rarity and odds.
@@ -23,8 +23,8 @@ function card(p,i){
 }
 function mystery(h,p,tab,scroll){
  h.openSheet(`<h2>???</h2>
- <div class="petFocus dexSpecimen" data-tier-pet="${p.rarity}"><small>${p.rarity} · ${fmtPct(PET_RARITY_ODDS[p.rarity])}</small><span class="dexRays"></span><span class="dexSil">${petArt(p)}</span><i class="dexBig">?</i><b>${EGGS[p.egg].name}</b></div>
- <p class="dexHint">${t('A mystery '+p.rarity[0].toUpperCase()+p.rarity.slice(1)+' pet hides in the '+EGGS[p.egg].name+'.')} ${t('Its ability is revealed when it hatches.')}</p>
+ <div class="petFocus dexSpecimen" data-tier-pet="${p.rarity}"><small>${p.rarity} · ${fmtPct(PET_RARITY_ODDS[p.rarity])}</small><span class="dexRays"></span><span class="dexSil">${petArt(p)}</span><i class="dexBig">?</i><b>${eggName(p.egg)}</b></div>
+ <p class="dexHint">${t('A mystery '+p.rarity[0].toUpperCase()+p.rarity.slice(1)+' pet hides in the '+eggName(p.egg)+'.')} ${t('Its ability is revealed when it hatches.')}</p>
  ${finders.RANKED(p.rarity)&&h.game.online?`<p class="fdrLine">${finders.line('pet:'+p.id,false)}</p>`:''}
  <div class="btnrow"><button class="pbtn alt" data-back>Back</button></div>`,el=>{
   el.querySelector('[data-back]').onclick=()=>nursery(h,tab,scroll);
@@ -84,7 +84,7 @@ async function hatchEgg(h,tab,btn,scroll){
   const index=result.state.pals.length-1,pet=result.state.pals[index];
   const cine=CINEMATIC.has(pet.rarity)&&g.roll?.present;
   const fdr=g.online&&(pet.rarity==='mythic'||pet.rarity==='secret')?import('./finders.js').then(f=>f.fresh(f.key('pet',pet.id))).catch(()=>0):null;
-  if(cine)g.roll.present({pet:pet.id,name:pet.name,rarity:pet.rarity,shiny:!!pet.shiny,egg:EGGS[pet.egg].name,fdr},t('New companion'));
+  if(cine)g.roll.present({pet:pet.id,name:pet.name,rarity:pet.rarity,shiny:!!pet.shiny,egg:eggName(pet.egg),fdr},t('New companion'));
   else sfx.hatch(pet.shiny,matchMedia('(prefers-reduced-motion: reduce)').matches);
   if(!h.sheetOpen||!btn.isConnected)return h.toast('Hatched '+result.hatched+'!');
   g.checkAchievements?.();
@@ -126,7 +126,7 @@ function detail(h,p,tab,scroll,index=-1,born=false){
  <div class="petFocus ${born?'newborn':''}" data-tier-pet="${p.rarity}">
  <small>${p.rarity} · ${fmtPct(PET_RARITY_ODDS[p.rarity])}</small>
  ${petArt(p)}${born?eggImg(p.egg):''}
- <b>${born||p.nick?p.name:EGGS[p.egg].name}${p.shiny?' · ✦ Shiny':''}</b>${finders.badgeFor('pet:'+p.id)}</div>
+ <b>${born||p.nick?p.name:eggName(p.egg)}${p.shiny?' · ✦ Shiny':''}</b>${finders.badgeFor('pet:'+p.id)}</div>
  ${finders.RANKED(p.rarity)&&g.online?`<p class="fdrLine">${finders.line('pet:'+p.id,!preview||!!finders.mine('pet:'+p.id))}</p>`:''}
  ${preview?'':`<form class="petNick" data-nickform><input id="petNick" maxlength="16" autocomplete="off" enterkeyhint="done" placeholder="${t('Name your pet')}" value="${esc(p.nick||'')}"><button class="pbtn alt" data-nick>${t('Save name')}</button></form>`}
  <p class="lead">${active?'Active':'When equipped'} · ${ability(p.ability)}<br>${scope[p.ability.type]}<br>Shiny · ${SHINY.shiny}% per hatch, same as Secret. White aura only.</p>
@@ -135,11 +135,11 @@ function detail(h,p,tab,scroll,index=-1,born=false){
  ${CINEMATIC.has(p.rarity)&&g.roll?.present?'<div class="btnrow"><button class="pbtn alt" data-watch>▶ <span>Watch animation</span></button></div>':''}
  ${preview||born?'':`<div class="btnrow"><button class="pbtn alt petSell" data-sell ${active?'disabled':''}>Sell · ${amount(petSellPrice(p))} coins</button></div>
  <p class="note">${active?'Equip another pet before selling this one.':'Sold pets are gone for good. Shiny pets sell for the same price.'}</p>`}
- ${born?`<div class="btnrow"><button class="pbtn gold" data-again>Hatch again · ${EGGS[p.egg].name} · ${amount(EGGS[p.egg].price)} coins</button></div><p class="lead hatchCoins">${amount(g.state.coins)} coins</p>`:''}`,el=>{
+ ${born&&EGGS[p.egg]?`<div class="btnrow"><button class="pbtn gold" data-again>Hatch again · ${eggName(p.egg)} · ${amount(EGGS[p.egg].price)} coins</button></div><p class="lead hatchCoins">${amount(g.state.coins)} coins</p>`:''}`,el=>{
  el.scrollTop=0;
  el.querySelector('[data-back]').onclick=()=>nursery(h,tab,scroll);
  const watch=el.querySelector('[data-watch]');
- if(watch)watch.onclick=()=>g.roll.present({pet:p.id,name:p.name,rarity:p.rarity,shiny:!!p.shiny,egg:EGGS[p.egg].name},t('Preview'));
+ if(watch)watch.onclick=()=>g.roll.present({pet:p.id,name:p.name,rarity:p.rarity,shiny:!!p.shiny,egg:eggName(p.egg)},t('Preview'));
  const again=el.querySelector('[data-again]');
  if(again){again.onclick=()=>hatchEgg(h,p.egg,again,scroll);holdHatch(again)}
  const nick=el.querySelector('[data-nickform]');

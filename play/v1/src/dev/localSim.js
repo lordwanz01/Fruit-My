@@ -1,7 +1,7 @@
 // Shared prediction and server accounting. A checkpoint freezes only elapsed
 // time at the previous rate. Equipping never pays or resets the offline cap.
 import {INCOME_TICK_SEC,INCOME_BASIS_SEC,OFFLINE_INCOME_CAP_SEC,petRate,growSeconds} from '../config/gameConfig.js';
-import {getFruitInfo} from '../../../fruitmy/src/fruits/catalog.js';
+import {fruitInfo as getFruitInfo} from '../fruitInfo.js';
 const tickMs=INCOME_TICK_SEC*1000,capMs=OFFLINE_INCOME_CAP_SEC*1000;
 const unit=INCOME_BASIS_SEC*1000*1000; // one whole coin, in milli-coins times milliseconds
 
