@@ -158,7 +158,7 @@ export function install(g,api=jetty){
      $('main').insertAdjacentHTML('beforeend',shortcut('Practice','cup',practice===null?'Latihan':'Tamat'));
      bind('Practice',()=>{if(practice!==null){practice=null;practiceItem=null;home('Latihan tamat. Kembali memancing biasa.')}else practicePick()});
    });
-   if(practice!==null)$('.jWorld').insertAdjacentHTML('beforeend','<div class="jTrain">LATIHAN · '+(practiceItem!==null?names[practiceItem]:tiers[practice].toUpperCase())+' · <span>tiada ganjaran</span></div>');
+   if(practice!==null)$('.jWorld').insertAdjacentHTML('beforeend','<div class="jTrain">LATIHAN · '+(practiceItem!==null?names[practiceItem]:tiers[practice].toUpperCase())+' · <span>masuk ke akaun anda</span></div>');
    $('footer').innerHTML='<output></output><div>'+shortcut('Bag','basket','Beg Ikan')+button('Cast',hook+'BALING')+shortcut('Sell','purse','Jual')+'</div>';
    $('output').textContent=note;
    bind('Index',()=>panel('Koleksi'));bind('Bag',()=>panel('Beg Ikan'));bind('Sell',()=>panel('Jual'));
@@ -250,7 +250,7 @@ export function install(g,api=jetty){
  }
  function practicePick(){
    scene();phase='panel';
-   let html='<h2>Latihan (owner)</h2><p class="jInfo">Cuba pergaduhan tanpa ganjaran. Tiada apa-apa disimpan di server, dan combo anda tidak terjejas. Tangkap untuk lihat skrin hadiah sebenar.</p><div class="jPick">';
+   let html='<h2>Latihan (owner)</h2><p class="jInfo">Pilih hadiah, baling dan tangkap. Bila berjaya, hadiah itu betul-betul masuk ke akaun anda: ikan ke Beg Ikan, buah ke Benih, pet ke Pet saya. Combo anda tidak terjejas. Akaun anda dikira akaun ujian (tiada ranking, pengumuman atau nombor #).</p><div class="jPick">';
    for(const t of [2,3,4])html+='<button data-t="'+t+'" style="--tone:'+colors[t]+'">'+tiers[t]+'</button>';
    html+='</div>';
    // Mythic and Secret: choose the exact prize (fish, exclusive fruit or exclusive pet).
@@ -391,11 +391,18 @@ export function install(g,api=jetty){
      phase='settle';world.classList.remove('jL'+level);
      const won=f.end==='catch';
      if(practice!==null){
-       if(!won){sfx.fishing('miss');buzz(160);home('Latihan '+tiers[level]+': ikan terlepas. Tiada ganjaran.');return}
-       // Caught: the real prize screen of the chosen item (or a random one of the tier), nothing saved.
+       if(!won){sfx.fishing('miss');buzz(160);home('Latihan '+tiers[level]+': ikan terlepas. Cuba lagi.');return}
+       // Caught: the owner really gets the item (public.admin_grant): a fish goes to the bag,
+       // an exclusive fruit to Benih, an exclusive pet to Pet saya. Then the real prize screen.
        const pool=names.map((_,i)=>i).filter(i=>tier(i)===level);
        const id=practiceItem??pool[Math.floor(Math.random()*pool.length)];
-       reveal({id,weight:id<24?1+Math.floor(Math.random()*5000):0},{practice:true,secs:(f.n/10).toFixed(1)});
+       const secs=(f.n/10).toFixed(1),weight=id<24?1+Math.floor(Math.random()*5000):0;
+       $('footer').innerHTML='<output>Menyimpan ke akaun anda…</output>';
+       Promise.resolve(g.social?.adminGrant?.('jetty',id)).catch(e=>({error:e.message})).then(r=>{
+         const ok=r&&!r.error,c={id,weight,...(ok?r.catch:{})};
+         if(ok){g.reloadJettyBalance?.();if(state?.bag){const b=state.bag[id]||{qty:0,best:0};state.bag={...state.bag,[id]:{...b,qty:b.qty+1}}}}
+         reveal(c,{practice:true,secs,saved:ok,error:r?.error});
+       });
        return;
      }
      $('footer').innerHTML='<output>'+(won?'Menarik hasil…':'Ikan terlepas…')+'</output>';
@@ -417,7 +424,7 @@ export function install(g,api=jetty){
    const tag=preview?'':c.record?'<span class="jTag jRec"><b>REKOD BAHARU!</b><em>sebelum ini '+kg(c.record)+'</em></span>':c.first?'<span class="jTag jNew"><b>BAHARU</b><em>Masuk koleksi</em></span>':'';
    const got=c.seed?(c.seed.full?' · Stok benih penuh (999)':' · '+(c.seed.mutation&&c.seed.mutation!=='normal'?c.seed.mutation[0].toUpperCase()+c.seed.mutation.slice(1)+' · ':'')+'Masuk ke Benih')
      :c.pet?(c.pet.full?' · Senarai pet penuh':(c.pet.shiny?' · ✦ Shiny':'')+' · Masuk ke Pet saya'):'';
-   const sub=preview?.practice?'Latihan · '+preview.secs+'s · tiada ganjaran':i<24?(preview?'Pratonton':kg(c.weight)):(preview?'Pratonton · ':'Eksklusif Jeti Rimba · ')+(i%2?'Pet':'Buah')+got;
+   const sub=preview?.practice?'Latihan · '+preview.secs+'s'+(preview.saved?(got?'':' · masuk ke Beg Ikan'):' · tidak disimpan'+(preview.error?' ('+preview.error+')':''))+got:i<24?(preview?'Pratonton':kg(c.weight)):(preview?'Pratonton · ':'Eksklusif Jeti Rimba · ')+(i%2?'Pet':'Buah')+got;
    if((c.seed||c.pet)&&g.online)g.reloadJettyBalance?.();
    d.innerHTML='<button class="jReveal" data-tier="'+t+'" style="--tone:'+colors[t]+'"><canvas></canvas><i class="jFlash"></i>'+
      '<div class="jCrown"><small class="jStars">'+'<i></i>'.repeat(t+1)+'</small><strong><span>'+tiers[t].toUpperCase()+'</span></strong>'+tag+'</div>'+

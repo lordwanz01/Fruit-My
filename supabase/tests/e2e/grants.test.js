@@ -52,6 +52,28 @@ const dismiss=async p=>{for(let i=0;i<4&&await p.$('dialog.fruitCinema[open]');i
   await p.click('#sheetBody [data-equip]');await p.waitForTimeout(1500);
   const [st]=await q('select c.id from public.player_state s join public.player_pets x on x.id=s.equipped_pet join public.cfg_pets c on c.id=x.pet_id where s.user_id=$1',[me]);
   log('equipped:',st?.id,'| garden pet img:',await p.$eval('#pal img',e=>e.getAttribute('src')).catch(()=>'none'));
+  // gacha buttons: a Secret fruit really goes to Benih
+  await close(p);await admin();await p.click('#sheetBody [data-fr="secret"]');
+  const sc=await p.waitForSelector('dialog.fruitCinema[open]',{timeout:8000}).catch(()=>null);await p.waitForTimeout(1500);await dismiss(p);
+  const [sf]=await q("select count(*)::int n from public.player_seeds s join public.cfg_fruits f on f.id=s.fruit_id where s.user_id=$1 and f.rarity='secret' and f.source='roll' and s.count>0",[me]);
+  log('gacha Secret fruit: cinematic',!!sc,'| in Benih:',sf.n);
+  // Jeti practice: catching the chosen Secret pet really gives it
+  await close(p);
+  await p.click('.jEnter',{force:true});await p.waitForSelector('dialog.jetty[open] #jPractice',{timeout:30000});
+  await p.click('#jPractice');await p.waitForSelector('[data-item="29"]');await p.click('[data-item="29"]');await p.waitForSelector('.jTrain');
+  log('practice banner:',await p.textContent('.jTrain'));
+  {const bx=await (await p.$('#jCast')).boundingBox();await p.mouse.move(bx.x+bx.width/2,bx.y+bx.height/2);await p.mouse.down();await p.waitForTimeout(450);await p.mouse.up();}
+  await p.waitForSelector('#jStrike.jNow',{timeout:20000});await p.$eval('#jStrike',e=>e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})));
+  await p.waitForSelector('footer .jMeter',{timeout:8000});
+  log('fight picture (practice shows the item):',await p.$eval('.jBar i img',e=>e.getAttribute('src')+' '+e.className));
+  await p.evaluate(()=>{let held=false;const key=t=>document.querySelector('#jPull')?.dispatchEvent(new KeyboardEvent(t,{key:' ',bubbles:true}));
+   window.__bot=setInterval(()=>{const m=document.querySelector('.jBar b'),z=document.querySelector('.jBar i');if(!m||!z){clearInterval(window.__bot);return}
+    const want=parseFloat(m.style.left)<parseFloat(z.style.left);if(want&&!held){held=true;key('keydown')}else if(!want&&held){held=false;key('keyup')}},40)});
+  await p.waitForSelector('.jReveal',{timeout:90000}).catch(()=>null);await p.waitForTimeout(1200);
+  log('practice reveal:',await p.$eval('.jName',e=>e.innerText.replace(/\s+/g,' ')).catch(()=>'NO CATCH'));
+  await p.screenshot({path:out+'/grants-practice.png'});
+  const [lv]=await q("select count(*)::int n from public.player_pets where user_id=$1 and pet_id='eclipse-leviathan'",[me]);
+  log('practice catch in Pet saya:',lv.n);
   const [pr]=await q('select is_test from public.player_profiles where user_id=$1',[me]);
   log('owner is test account:',pr.is_test);
   await close(p);await p.screenshot({path:out+'/grants-garden-pet.png'});
