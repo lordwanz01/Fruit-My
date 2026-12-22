@@ -155,6 +155,9 @@ export class RollPanel {
     const cine = CINEMATIC.has(res.rarity);
     const special = cine && (force || (!this.settings.skipAnim && this.settings.rareCinematic));
     if(!quiet&&!special)sfx.roll();
+    // Online Mythic/Secret: the finder number (#1, #2 ...) is added to the cinematic once known.
+    if (cine && !force && this.game.online && (res.rarity === 'mythic' || res.rarity === 'secret'))
+      res.fdr = import('../ui/finders.js').then(f => f.fresh(f.key('fruit', res.fruit))).catch(() => 0);
     if (special) this.present(res,force?'Preview':'Seed obtained');
     if (this.state === 'expanded') {
       this.stage.show(res, this.settings.skipAnim || special ? 'instant' : 'short');

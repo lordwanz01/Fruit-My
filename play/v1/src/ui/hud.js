@@ -20,6 +20,7 @@ import { haptics } from '../haptics.js';
 import { OUTFITS, outfitOf, dressAttr, dressAsync, ORIGINAL_MAIN } from '../outfit.js';
 import { titleTag as titleTagFn } from './achievements.js';
 import { readPrefs, writePrefs } from '../preferences.js';
+import * as finders from './finders.js';
 
 const $ = (id) => document.getElementById(id);
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
@@ -211,7 +212,7 @@ export class Hud {
       const tone=RARITIES[f.rarity].led;
       if(!on(f))return `<button class="entry dexMystery" data-fruit="${i}" data-tier="${f.rarity}" style="--tone:${tone}"><span class="dexSil"><img loading="lazy" src="./v1/assets/art/f${i}.webp" alt="" draggable="false"><i>?</i></span><b>???</b><small>${RARITIES[f.rarity].label}</small></button>`;
       const fresh=!seen.has(f.id);
-      return `<button class="entry${fresh?' dexNew':''}" data-fruit="${i}" style="--tone:${tone}">${fresh?'<em class="dexTag">BAHARU</em>':''}<img loading="lazy" src="./v1/assets/art/f${i}.webp" alt=""><b>${esc(f.name)}</b><small>${RARITIES[f.rarity].label}</small></button>`;
+      return `<button class="entry${fresh?' dexNew':''}" data-fruit="${i}" style="--tone:${tone}">${fresh?'<em class="dexTag">BAHARU</em>':''}${finders.badgeFor('fruit:'+f.id)}<img loading="lazy" src="./v1/assets/art/f${i}.webp" alt=""><b>${esc(f.name)}</b><small>${RARITIES[f.rarity].label}</small></button>`;
     }).join('');
     const tab=r=>{
       if(r==='all')return `<button data-tier="all" class="on">${t('All')} ${n}/48</button>`;
@@ -245,11 +246,12 @@ export class Hud {
         // A mystery fruit: its silhouette, rarity and odds only.
         view.innerHTML=`<h2>??? ${rchip(f.rarity)}</h2><div class="specimen dexSpecimen" data-tier="${f.rarity}"><span class="catalogNo">#${String(i+1).padStart(2,"0")} / 48</span><span class="dexRays"></span><img src="./v1/assets/art/f${i}.webp" alt="" draggable="false"><i class="dexBig">?</i></div>
           <p class="dexHint">${t('A mystery '+tier.label+' fruit.')} ${t('Each roll has a '+fmtPct(odds().fruit[f.rarity])+' chance of '+tier.label+'.')} ${t('Keep rolling to discover it!')}</p>
+          ${finders.RANKED(f.rarity)&&this.game.online?`<p class="fdrLine">${finders.line('fruit:'+f.id,false)}</p>`:''}
           <div class="stats"><div class="stat"><small>Grow time</small><b>???</b></div><div class="stat"><small>Coins / 5s</small><b>???</b></div></div>${nav}`;
       }else{
         const have=m=>F.has(f.id+'|'+m);
         if(!have(chosen))chosen=MUTATION_ORDER.find(have)||'normal';
-        view.innerHTML=`<h2>${esc(f.name)} ${rchip(f.rarity)}</h2><div class="specimen"><span class="catalogNo">#${String(i+1).padStart(2,"0")} / 48</span><img src="./v1/assets/art/f${i}.webp" alt="${esc(f.name)}"></div><div class="fxPick" aria-label="Aura preview">${MUTATION_ORDER.map(m=>have(m)?`<button data-choice="${m}" style="--tint:${mutColor(m)}">${cap(m)}</button>`:`<button class="dexLock" disabled style="--tint:${mutColor(m)}" title="???">?</button>`).join("")}</div><div class="fxSummary" aria-live="polite"></div><div class="stats"><div class="stat"><small>Grow time</small><b>${fmtTime(growSeconds(f.rarity,this.game.state.pet?.ability))}</b></div><div class="stat"><small>Coins / 5s</small><b data-rate aria-live="polite"></b></div></div><p class="note">${t('Mutations found')}: ${MUTATION_ORDER.filter(have).length} / ${MUTATION_ORDER.length}</p>${nav}`;
+        view.innerHTML=`<h2>${esc(f.name)} ${rchip(f.rarity)}</h2><div class="specimen"><span class="catalogNo">#${String(i+1).padStart(2,"0")} / 48</span><img src="./v1/assets/art/f${i}.webp" alt="${esc(f.name)}"></div><div class="fxPick" aria-label="Aura preview">${MUTATION_ORDER.map(m=>have(m)?`<button data-choice="${m}" style="--tint:${mutColor(m)}">${cap(m)}</button>`:`<button class="dexLock" disabled style="--tint:${mutColor(m)}" title="???">?</button>`).join("")}</div><div class="fxSummary" aria-live="polite"></div><div class="stats"><div class="stat"><small>Grow time</small><b>${fmtTime(growSeconds(f.rarity,this.game.state.pet?.ability))}</b></div><div class="stat"><small>Coins / 5s</small><b data-rate aria-live="polite"></b></div></div><p class="note">${t('Mutations found')}: ${MUTATION_ORDER.filter(have).length} / ${MUTATION_ORDER.length}</p>${finders.RANKED(f.rarity)&&this.game.online?`<p class="fdrLine">${finders.line('fruit:'+f.id)}</p>`:''}${nav}`;
         const seen=readPrefs('index_seen');
         if(!(seen.ids||[]).includes(f.id)){writePrefs('index_seen',{ids:[...(seen.ids||[]),f.id]});grid.children[i]?.classList.remove('dexNew');grid.children[i]?.querySelector('.dexTag')?.remove()}
         const choices=view.querySelectorAll('[data-choice]');
@@ -387,7 +389,7 @@ export class Hud {
   }
   _seedCard(x, selected, extra = '') {
     return `<button class="seed${selected ? ' sel' : ''}${x.locked ? ' locked' : ''}" data-k="${x.key}" style="--rc:${RARITIES[x.rarity].ui};--mc:${mutColor(x.mutation)}" ${x.locked && extra ? 'disabled' : ''}>
-      ${x.locked ? `<span class="lk" title="Locked">${icon('lock')}</span>` : ''}<span class="qty">×${x.count}</span>
+      ${x.locked ? `<span class="lk" title="Locked">${icon('lock')}</span>` : ''}<span class="qty">×${x.count}</span>${finders.badgeFor('fruit:' + x.fruit)}
       ${fruitImg(x.fruit, x.mutation)}<b>${esc(x.name)}</b><small>${cap(x.mutation)}${extra}</small>
     </button>`;
   }
@@ -644,7 +646,7 @@ export class Hud {
       const pal = g.state.pals?.[g.state.equipped], pd = pal && PETS.find((x) => x.id === pal.id);
       const petStat = (type) => `<div class="stat"><small>Pet bonus</small><b>${pd?.ability?.type === type ? `+${pd.ability.value}% · ${esc(pd.name)}` : 'None'}</b></div>`;
       const capLeft = st.state === 'mature' ? Math.max(0, (d.capMs || 8 * 3600e3) / 1000 - ((Date.now() + (g.clock || 0)) - st.from) / 1000) : 0;
-      const head = `<h2>${fruitImg(d.fruit, mut, 'ico')} ${esc(info.name)}</h2><div class="chips">${rchip(info.rarity)}${mchip(mut)}<span class="chip">Plot ${n}</span></div><p class="lead">${esc(info.lore)}</p>`;
+      const head = `<h2>${fruitImg(d.fruit, mut, 'ico')} ${esc(info.name)} ${finders.badgeFor('fruit:' + d.fruit)}</h2><div class="chips">${rchip(info.rarity)}${mchip(mut)}<span class="chip">Plot ${n}</span></div><p class="lead">${esc(info.lore)}</p>`;
       if (st.state === 'growing') {
         const stage = st.progress < 0.3 ? 'Seed' : 'Growing';
         html = `${head}<div class="stats">

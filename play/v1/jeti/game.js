@@ -8,6 +8,7 @@ import {haptics} from '../src/haptics.js';
 import {tank,tankList} from './aquarium.js';
 import {prepareCard,shareCard} from './card.js';
 import {petArt} from '../src/ui/pets.js';
+import * as finders from '../src/ui/finders.js';
 const buzz=p=>haptics.buzz(p);
 // Window to strike after the bite mark appears (generous for touch latency).
 const STRIKE_MS=850;
@@ -419,6 +420,8 @@ export function install(g,api=jetty){
      '<div class="jName"><strong>'+names[i]+'</strong><span>'+sub+'</span></div></button>'+
      '<div class="jActs">'+(preview?'':'<button class="jShare" disabled>'+icon('gem')+'<span>Kongsi</span></button>')+'<button class="jGo" disabled><span class="jHint"></span></button></div>';
    animate(cinematic($('canvas'),t,colors[t]));
+   // Mythic/Secret catch: finder number (#1 = first in the server) once the server has it.
+   if(!preview&&t>=5&&g.online)import('../src/ui/finders.js').then(f=>f.fresh(f.key('jetty',i)).then(n=>{const el=$('.jReveal');if(n&&el)f.showOn(el,n)})).catch(()=>{});
    const screen=$('.jReveal'),hint=$('.jHint'),go=$('.jGo');
    const img=prepare(i);
    $('.ja img').replaceWith(img);
@@ -516,7 +519,7 @@ export function install(g,api=jetty){
      html+='<div class="jGrid">';
      for(const i of ids){
        const item=state.bag[i],t=tier(i);
-       html+='<article data-id="'+i+'"'+(item?'':' class="jMyst"')+' style="--tone:'+colors[t]+'"><small>'+tiers[t]+'</small>'+art(i)+(item?names[i]:'???')+'<small>'+(item?(i<24?'Rekod '+kg(item.best)+' · ':'')+'×'+item.qty:'Misteri')+'</small></article>';
+       html+='<article data-id="'+i+'"'+(item?'':' class="jMyst"')+' style="--tone:'+colors[t]+'"><small>'+tiers[t]+'</small>'+(item?finders.badgeFor('jetty:'+i):'')+art(i)+(item?names[i]:'???')+'<small>'+(item?(i<24?'Rekod '+kg(item.best)+' · ':'')+'×'+item.qty:'Misteri')+'</small></article>';
      }html+='</div>';
    }
    $('.jWorld').innerHTML='<section>'+button('Return','← Jeti')+html+'</section>';

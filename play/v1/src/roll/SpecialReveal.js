@@ -101,6 +101,7 @@ export function playReveal(r,label,colour,done){
  <div class="fcName"><b>${name}</b><span></span></div></div><button type="button">Tap to skip</button>`;
  box.querySelector('.fcName span').textContent=r.pet?scene.sub:r.mutation;
  document.body.append(box);box.showModal();
+ r.fdr?.then(n=>{if(n&&box.isConnected)import('../ui/finders.js').then(f=>f.showOn(box.querySelector('.fcStage'),n))});
  let stop,silence;
  function close(){
   if(!box.isConnected)return;

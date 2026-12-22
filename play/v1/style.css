@@ -1389,3 +1389,33 @@ body:has(#sheet.on) .svn,body[data-roll="expanded"] .svn,body:has(.tutGuide) .sv
 /* Beta label (online, while cfg 'beta' is on) */
 .testflag.beta{color:#3b2400;background:linear-gradient(#fff1b8,#f2b400);border:1px solid #fff6;box-shadow:0 2px 8px #0006;font-weight:800;letter-spacing:.14em}
 .testflag.beta b{color:#0c5a50}
+/* ---------------------------------------------------------------- Finder numbers #1 #2 ...
+   Mythic/Secret finds are numbered by the server; #1 (first in the server) has a crown. */
+.fdr{display:inline-flex;align-items:center;gap:2px;padding:1px 6px;border-radius:99px;font-style:normal;font-weight:800;font-size:11px;line-height:1.35;
+  color:#fff;background:linear-gradient(#7a3cff,#4a1fa8);border:1px solid #ffffff55;box-shadow:0 1px 4px #0007;vertical-align:middle;white-space:nowrap}
+.fdr.first{color:#3b2400;background:linear-gradient(#fff3b8,#f2b400);border-color:#fff;box-shadow:0 0 8px #ffd76a,0 1px 4px #0007}
+.fdr svg{width:12px;height:12px;fill:currentColor}
+.seed>.fdr,.entry>.fdr,.petTile>.fdr,.petOwned>.fdr,.soc-plot>.fdr,.jetty article>.fdr{position:absolute;z-index:2;top:4px;left:4px}
+.seed,.entry,.petOwned,.soc-plot{position:relative}
+.soc-pet.big{position:relative}.soc-pet.big>.fdr{position:absolute;top:-4px;right:-6px}
+.petFocus>.fdr{margin-top:4px}
+.fdrLine{text-align:center;font-size:12.5px;line-height:1.5;margin:6px 4px 8px;color:#ffe9a8}
+.fdrFirst{color:#ffd76a;text-shadow:0 0 6px #ffb300;font-weight:900;letter-spacing:.04em}
+.fdrCine{position:absolute;z-index:6;left:50%;bottom:16%;translate:-50%;padding:6px 16px;border-radius:99px;white-space:nowrap;
+  font-weight:900;font-size:clamp(14px,4.4vw,20px);letter-spacing:.06em;color:#fff;background:linear-gradient(#7a3cff,#3a148a);
+  border:1px solid #ffffffaa;box-shadow:0 0 18px #7a3cffaa;animation:fdrPop .6s cubic-bezier(.2,1.6,.4,1) both;pointer-events:none}
+.fdrCine.first{color:#3b2400;background:linear-gradient(#fff6c8,#f2b400);box-shadow:0 0 26px #ffd76a,0 0 60px #ffb30088;animation:fdrPop .6s cubic-bezier(.2,1.6,.4,1) both,fdrGlow 1.6s ease-in-out .6s infinite}
+.jReveal .fdrCine{bottom:24%}
+@keyframes fdrPop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes fdrGlow{50%{box-shadow:0 0 40px #ffe27a,0 0 90px #ffb300aa}}
+.fdrBanner{position:fixed;z-index:80;left:50%;top:calc(8px + var(--sat,0px));translate:-50% -140%;display:flex;align-items:center;gap:10px;
+  max-width:min(94vw,520px);padding:8px 14px 8px 8px;border-radius:16px;color:#fff;font-size:13.5px;line-height:1.35;pointer-events:none;
+  background:linear-gradient(120deg,#5a0a12,#b3121f 55%,#3a0508);border:1px solid #ff8a8a;box-shadow:0 6px 24px #000a,0 0 22px #ff2a3a88;transition:translate .45s cubic-bezier(.2,1.3,.4,1)}
+.fdrBanner.on{translate:-50% 0}
+.fdrBanner.secret{background:linear-gradient(120deg,#000,#2b2b2b 50%,#000);border-color:#fff;box-shadow:0 6px 24px #000c,0 0 26px #ffffff88}
+.fdrBanner.first{border-width:2px;border-color:#ffd76a;box-shadow:0 6px 24px #000c,0 0 34px #ffd76acc}
+.fdrBanner .ann-pic{width:42px;height:42px;flex:none;object-fit:contain;display:grid;place-items:center}
+.fdrBanner .ann-pic .petArt{width:42px;height:42px}
+.fdrBanner small{display:block;color:#ffd76a;font-weight:900;letter-spacing:.08em;font-size:11px}
+.fdrBanner em{font-style:normal;font-weight:800}
+@media(prefers-reduced-motion:reduce){.fdrCine,.fdrCine.first{animation:none}.fdrBanner{transition:none}}
