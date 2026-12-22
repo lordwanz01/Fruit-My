@@ -14,6 +14,7 @@ export function setLang(value) { writePrefs('lang', {value}); location.reload();
 const MS = new Map(Object.entries({
   // loading + account choice
   'Growing your garden…': 'Menanam kebun anda…',
+  'Loading fruits…': 'Memuatkan buah…',
   'Guest playtest': 'Ujian main Guest',
   'Online preview': 'Pratonton dalam talian',
   'Every seed you roll is free.': 'Setiap benih yang anda roll adalah percuma.',

@@ -8,7 +8,7 @@ import {injectIconSprite} from './ui/icons.js';
 import {plotStatus} from './dev/localSim.js';
 
 const EMOTES=['wave','jump','spin','cheer'];
-const loadBar = (p, text) => { document.getElementById('loadBar').style.width = `${Math.round(p * 100)}%`; if (text) document.getElementById('loadText').textContent = text; };
+const loadBar = (p, text) => { window.__ldSet?.(p); if (text) document.getElementById('loadText').textContent = text; };
 
 class Game {
   async init() {
@@ -19,14 +19,16 @@ class Game {
       // Opt-in online preview (/play/?online=1). Lazy-loaded so the local playtest stays light.
       const {startOnline}=await import('./online/backend.js');
       document.querySelector('#loading .tagline').textContent='Online preview';
-      const o=await startOnline(chooseAccount,t=>loadBar(.01,t));
+      const o=await startOnline(chooseAccount,t=>loadBar(.12,t));
       useBackend(o.api);this.online=true;this.account=o.account;this.social=o.social;this.authNotice=o.notice;
       document.getElementById('testflag').innerHTML='<b>FRUIT MY</b> Online preview';
     }
-    await connect(this,n=>loadBar(.01+n*.015,n?'Reconnecting… '+n+'/2':'Loading your saved garden…'));
-    loadBar(0.05);
+    loadBar(.25);
+    await connect(this,n=>loadBar(.3+n*.05,n?'Reconnecting… '+n+'/2':'Loading your saved garden…'));
+    loadBar(.6,'Loading fruits…');
     try { await Promise.race([document.fonts.load('600 40px Fredoka'),new Promise(r=>setTimeout(r,2000))]); } catch { /* fallback font is fine */ }
 
+    loadBar(.8);
     illustrated(this);
     await chooseFarmer(this);
     tutorial(this);
@@ -54,7 +56,7 @@ function chooseAccount(notice){
       '<p class="ld-note">Guest progress is saved online for this browser. Link Google later to keep it on every device.</p>';
     if(notice)box.firstChild.textContent=notice;
     document.getElementById('loadText').textContent='Choose how to play';
-    document.getElementById('loadText').after(box);
+    document.querySelector('#loading .ld-ui').insertBefore(box,document.getElementById('loadTip'));
     box.querySelectorAll('button').forEach(b=>b.onclick=()=>{box.remove();resolve(b.dataset.c)});
   });
 }
