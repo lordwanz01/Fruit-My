@@ -137,7 +137,7 @@ const MS = new Map(Object.entries({
   'Coins / 5s': 'Syiling / 5s',
   'All': 'Semua',
   'You own': 'Anda ada',
-  'Pinch or double-tap the garden to zoom, then drag to look around': 'Cubit atau ketik dua kali kebun untuk zum, kemudian leret untuk melihat sekeliling',
+  'Tap + to zoom the garden, then drag to look around': 'Tekan + untuk zum kebun, kemudian leret untuk melihat sekeliling',
   'Fruits discovered': 'Buah ditemui',
   'Mutations': 'Mutasi',
   'Mutations found': 'Mutasi ditemui',

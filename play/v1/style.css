@@ -1250,7 +1250,7 @@ i.ttl{display:inline-block;font-style:normal;font-size:.72em;font-weight:700;let
 .outfit[aria-pressed=true]{border-color:#ffd25c;box-shadow:0 0 12px #ffcd4355,inset 0 0 14px #ffcd4322;color:#ffe9a6}
 .outfit:disabled{opacity:.6}
 /* Daily login tile: left edge, above the aquarium tile when that is shown. */
-#hud .dlTile{--aq:calc(clamp(56px,(min(99vw,510px) - 43px)/6,86px)*1.0917);position:absolute;left:9px;bottom:calc(100% + 12px);width:clamp(54px,14vw,66px);aspect-ratio:1;padding:0;
+#hud .dlTile{--aq:calc(clamp(46px,(min(99vw,510px) - 43px)/6*.8,68px)*1.0917);position:absolute;left:9px;bottom:calc(100% + 12px);width:clamp(44px,11.5vw,54px);aspect-ratio:1;padding:0;
  border:2px solid #f8cc68;border-radius:16px;background:radial-gradient(circle at 50% 30%,#1f7b86,#073246 70%);box-shadow:0 0 0 1px #6b4a16,0 4px 8px #001e27aa,0 0 10px #5ff3e444;
  color:#fff;pointer-events:auto;cursor:pointer;touch-action:manipulation;isolation:isolate;overflow:visible}
 #hud .dlTile[hidden]{display:none}
@@ -1258,7 +1258,7 @@ i.ttl{display:inline-block;font-style:normal;font-size:.72em;font-weight:700;let
 #hud .dlTile svg{position:absolute;left:18%;top:7%;width:64%;filter:drop-shadow(0 2px 2px #0007)}
 #hud .dlTile .dlTick{opacity:0}
 #hud .dlTile.done .dlTick{opacity:1}
-#hud .dlTile span{position:absolute;left:0;right:0;bottom:5%;font:800 clamp(10px,2.8vw,12px)/1 Fredoka,system-ui,sans-serif;text-shadow:0 1px 2px #000}
+#hud .dlTile span{position:absolute;left:0;right:0;bottom:5%;font:800 clamp(9px,2.4vw,11px)/1 Fredoka,system-ui,sans-serif;text-shadow:0 1px 2px #000}
 #hud .dlTile em{position:absolute;left:50%;top:-11px;translate:-50% 0;padding:1px 6px;border-radius:9px;background:#0a2c3b;border:1px solid #f8cc68;color:#ffe9a6;font:700 9px/1.3 Fredoka,system-ui,sans-serif;font-style:normal;white-space:nowrap}
 #hud .dlTile .dlDot{position:absolute;right:-6px;top:-7px;width:20px;height:20px;border-radius:50%;display:none;place-items:center;background:radial-gradient(circle at 40% 35%,#ff7a6a,#d4141b 60%,#8d0006);border:2px solid #fff1c2;font:900 12px/1 system-ui,sans-serif;box-shadow:0 0 6px #ff3b3b;animation:dlDot .7s ease-in-out infinite alternate}
 #hud .dlTile.ready .dlDot{display:grid}
@@ -1445,3 +1445,11 @@ body:not([data-roll="closed"]) #hud .chat:not(.open){flex:none;width:100%}
 body:not([data-roll="closed"]) #hud .chat:not(.open) .last{display:block}
 body:not([data-roll="closed"]) #hud .chat:not(.open) .chev{display:inline-block}
 body:not([data-roll="closed"]) #hud .chat:not(.open) .chatbar{padding:0 12px 0 6px}
+/* Garden zoom buttons (gardenView.js), side by side just above the Mancing tile */
+#hud .gZoom{--jw:clamp(60px,(min(99vw,510px) - 43px)/6*1.05,90px);position:absolute;right:9px;bottom:calc(100% + 18px + var(--jw)*1.0917);z-index:2;display:flex;gap:6px;pointer-events:auto}
+.gZoom button{width:38px;height:38px;padding:0;border-radius:12px;border:1px solid #bbffff;background:linear-gradient(#204050,#052735 55%,#095262);box-shadow:0 2px 0 #004a58,inset 0 -3px 5px #25dcc24d,0 4px 10px #001a344d;color:#ffe9a6;font:800 24px/1 Fredoka,system-ui,sans-serif;text-shadow:0 1px 2px #000;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.gZoom button:active{scale:.92}
+.gZoom button:disabled{opacity:.65;color:#8fb3bb}
+.terrace.glide{transition:transform .28s ease-out}
+body.chat-typing .gZoom,body.jettyOpen .gZoom,#hud .bottom:has(.chat.open) .gZoom{display:none}
+@media(max-height:540px) and (orientation:landscape) and (min-aspect-ratio:4/3){#hud .gZoom{bottom:auto;top:-140px}}

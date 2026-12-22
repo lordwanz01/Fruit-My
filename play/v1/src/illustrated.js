@@ -73,7 +73,7 @@ export function illustrated(g){
  });
  g.view=gardenView(garden);
  // One tip per device: the zoom gestures are not visible otherwise (not during the tutorial).
- setTimeout(()=>{if(readPrefs('zoom_tip').on||document.querySelector('#hud .tutorial'))return;writePrefs('zoom_tip',{on:true});g.hud.toast(tr('Pinch or double-tap the garden to zoom, then drag to look around'),5000)},9000);
+ setTimeout(()=>{if(readPrefs('zoom_tip2').on||document.querySelector('#hud .tutorial'))return;writePrefs('zoom_tip2',{on:true});g.hud.toast(tr('Tap + to zoom the garden, then drag to look around'),5000)},9000);
  g.plots={celebrate:n=>pop(buttons[n-1]),burst:()=>{},screenPos(n){const r=buttons[n-1].getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}}};
  g.size={width:innerWidth,height:innerHeight};
  let lastPaint=-Infinity,lastState;
