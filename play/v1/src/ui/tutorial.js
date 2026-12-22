@@ -136,7 +136,7 @@ export function tutorial(g) {
       if (st && st.state === 'growing') { return {el: plotBtn(i), wait: true, text: L('Benih sedang tumbuh… ' + Math.ceil(st.remainingSec) + ' saat lagi. Buah jarang ambil masa lebih lama untuk masak.', 'Growing… ' + Math.ceil(st.remainingSec) + ' s left. Rarer fruits take longer to ripen.')}; }
       if (st && st.state === 'mature') {
         if (k === 'grow') finish('grow');
-        if (st.pending < 1) return {el: plotBtn(i), wait: true, text: L('Buah sudah masak! Buah masak menghasilkan syiling setiap 10 saat. Tunggu syiling pertama…', 'Ripe! Ripe fruit makes coins every 10 seconds. Waiting for the first coin…')};
+        if (st.pending < 1) return {el: plotBtn(i), wait: true, text: L('Buah sudah masak! Buah masak menghasilkan syiling setiap 5 saat. Tunggu syiling pertama…', 'Ripe! Ripe fruit makes coins every 10 seconds. Waiting for the first coin…')};
         return {el: $('#btnCollect'), text: L('Syiling sudah terkumpul! Tekan Kutip Semua.', 'Coins are ready! Tap Collect All.')};
       }
       return {text: STEPS.find(x => x[0] === k)[1], pass: true};

@@ -103,4 +103,18 @@ select pg_temp.age(1, 12 * 3600);
 create temp table c1 as select (pg_temp.act('collect', '{"plot":1}')->'gains'->0->>'amount')::bigint g;
 select pg_temp.ok((select g from c1) between 3888 and 4472, 'collect after 12 h away: 10.8 h of income paid (more than an 8 h cap, less than 12 h)');
 select pg_temp.ok((pg_temp.plot(1)).cap_ms = 28800000, 'after collecting, the cap follows the pet now equipped (8 h)');
+-- ------------------------------------------------------------ income every 5 s (same income per hour)
+select pg_temp.ok((private.cfg('income_tick_sec'))::int = 5 and (private.cfg('income_basis_sec'))::int = 10, 'coins paid every 5 s, rates per 10 s');
+select pg_temp.give('rambutan', 'normal', 1);
+select pg_temp.act('plant', '{"plot":2,"key":"rambutan|normal"}');
+update public.player_plots set rate = 8, mature_at = now() - interval '5.2 seconds', collected_at = null, accrual_at = null, earned = 0, partial = 0
+ where user_id = auth.uid() and plot = 2;
+select pg_temp.ok((private.plot_status(pg_temp.plot(2), private.ms(now()))).pending = 4, 'Rare (8 per 10 s): 4 coins after 5 s');
+update public.player_plots set mature_at = now() - interval '60.2 seconds' where user_id = auth.uid() and plot = 2;
+select pg_temp.ok((private.plot_status(pg_temp.plot(2), private.ms(now()))).pending = 48, 'Rare: 48 coins after 60 s (per hour unchanged)');
+update public.player_plots set rate = 1, mature_at = now() - interval '5.2 seconds' where user_id = auth.uid() and plot = 2;
+select pg_temp.ok((private.plot_status(pg_temp.plot(2), private.ms(now()))).pending = 0
+  and (private.plot_status(pg_temp.plot(2), private.ms(now()))).earned = 5000 * 1000, 'Common: half a coin after 5 s, kept as a fraction');
+-- ------------------------------------------------------------ Fruit Index list
+select pg_temp.ok((public.game_load()->'state'->'found') @> '["pisang|normal","rambutan|normal"]'::jsonb, 'state.found lists fruits owned or planted');
 select 'ALL PASSED';

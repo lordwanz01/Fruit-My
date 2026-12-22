@@ -19,6 +19,7 @@ import { t, lang, LANGS, setLang } from '../i18n.js';
 import { haptics } from '../haptics.js';
 import { OUTFITS, outfitOf, dressAttr, dressAsync, ORIGINAL_MAIN } from '../outfit.js';
 import { titleTag as titleTagFn } from './achievements.js';
+import { readPrefs, writePrefs } from '../preferences.js';
 
 const $ = (id) => document.getElementById(id);
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
@@ -74,7 +75,7 @@ export class Hud {
       if (this.coinsShown >= 0 && n > this.coinsShown) { const c = $('coins'); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); }
       this.coinsShown = n;
     }
-    const r = '+' + fmtRate(ratePer10s);
+    const r = '+' + fmtRate(ratePer10s / 2); // shown per 5 s (coins are paid every 5 s)
     if ($('coinRate').textContent !== r) $('coinRate').textContent = r;
   }
   setPending(total) {
@@ -190,16 +191,43 @@ export class Hud {
   }
 
   kennel(){nursery(this)}
+  // Fruit Index: only fruits (and mutations) the player has really had are shown.
+  // The rest are glowing silhouettes with "???", their rarity and its odds, to make
+  // players wonder what they are. A fruit found since the Index was last opened is BAHARU.
+  foundKeys(){
+    const st=this.game.state,k=new Set(st.found||[]);
+    for(const e of st.seeds.values())k.add(e.fruit+'|'+e.mutation);
+    for(const p of st.plots)if(p.fruit)k.add(p.fruit+'|'+(p.mutation||'normal'));
+    return k;
+  }
   album(){
-    const list=CATALOG.map((f,i)=>`<button class="entry" data-fruit="${i}" style="--tone:${RARITIES[f.rarity].led}"><img loading="lazy" src="./v1/assets/art/f${i}.webp" alt=""><b>${esc(f.name)}</b><small>${RARITIES[f.rarity].label}</small></button>`).join('');
-    return `<div class="album"><div class="seg" id="sortFruit">${['all',...RARITY_ORDER].map(r=>`<button data-tier="${r}" class="${r==='all'?'on':''}">${r==='all'?'All 48':RARITIES[r].label}</button>`).join('')}</div><div id="fruitTiles">${list}</div></div>`;
+    const F=this.foundKeys(),on=f=>MUTATION_ORDER.some(m=>F.has(f.id+'|'+m));
+    const seenPref=readPrefs('index_seen');
+    // First visit after this update: everything already found counts as seen.
+    if(!Array.isArray(seenPref.ids))writePrefs('index_seen',{ids:CATALOG.filter(on).map(f=>f.id)});
+    const seen=new Set(readPrefs('index_seen').ids||[]);
+    const n=CATALOG.filter(on).length,muts=CATALOG.reduce((a,f)=>a+MUTATION_ORDER.filter(m=>F.has(f.id+'|'+m)).length,0);
+    const list=CATALOG.map((f,i)=>{
+      const tone=RARITIES[f.rarity].led;
+      if(!on(f))return `<button class="entry dexMystery" data-fruit="${i}" data-tier="${f.rarity}" style="--tone:${tone}"><span class="dexSil"><img loading="lazy" src="./v1/assets/art/f${i}.webp" alt="" draggable="false"><i>?</i></span><b>???</b><small>${RARITIES[f.rarity].label}</small></button>`;
+      const fresh=!seen.has(f.id);
+      return `<button class="entry${fresh?' dexNew':''}" data-fruit="${i}" style="--tone:${tone}">${fresh?'<em class="dexTag">BAHARU</em>':''}<img loading="lazy" src="./v1/assets/art/f${i}.webp" alt=""><b>${esc(f.name)}</b><small>${RARITIES[f.rarity].label}</small></button>`;
+    }).join('');
+    const tab=r=>{
+      if(r==='all')return `<button data-tier="all" class="on">${t('All')} ${n}/48</button>`;
+      const all=CATALOG.filter(f=>f.rarity===r),k=all.filter(on).length;
+      return `<button data-tier="${r}" class="${k===all.length?'dexDone':''}">${RARITIES[r].label} ${k}/${all.length}${k===all.length?' ✓':''}</button>`;
+    };
+    return `<div class="album"><div class="dexHead"><div class="dexRing" style="--p:${n/48}"><b>${n}</b><small>/ 48</small></div><div class="dexInfo"><b>${t('Fruits discovered')}</b><div class="dexBar"><i style="width:${(n/48*100).toFixed(1)}%"></i></div><small>${t('Mutations')} ${muts} / ${48*MUTATION_ORDER.length} · ${t((48-n)+' mystery fruits left')}</small></div></div>
+      <div class="seg" id="sortFruit">${['all',...RARITY_ORDER].map(tab).join('')}</div><div id="fruitTiles">${list}</div></div>`;
   }
   bindAlbum(el,start,initial){
     el.scrollTop=0;
-    const grid=el.querySelector('#fruitTiles'), tabs=el.querySelectorAll('[data-tier]');
+    const grid=el.querySelector('#fruitTiles'), tabs=el.querySelectorAll('[data-tier]:not(.entry)');
+    const F=this.foundKeys(),on=f=>MUTATION_ORDER.some(m=>F.has(f.id+'|'+m));
     let group=CATALOG.map((_,i)=>i);
     for(const b of tabs)b.onclick=()=>{
-      tabs.forEach(t=>t.classList.toggle('on',t===b));
+      tabs.forEach(x=>x.classList.toggle('on',x===b));
       group=[];
       Array.from(grid.children).forEach((cell,i)=>{
         cell.hidden=b.dataset.tier!=='all'&&CATALOG[i].rarity!==b.dataset.tier;
@@ -207,21 +235,34 @@ export class Hud {
       });
     };
     let chosen=initial??(start==null?"normal":"gold");
+    const odds=()=>petOdds(this.game.state.pet?.ability);
     const inspect=i=>{
-      const f=CATALOG[i],tier=RARITIES[f.rarity],growth=GROWTH[f.rarity],idx=group.indexOf(i);
+      const f=CATALOG[i],tier=RARITIES[f.rarity],idx=group.indexOf(i),known=on(f);
       const restore=el.scrollTop;
-      const view=document.createElement('div');view.className='fruitLens';view.style.setProperty('--tone',tier.led);
-      view.innerHTML=`<h2>${esc(f.name)} ${rchip(f.rarity)}</h2><div class="specimen"><span class="catalogNo">#${String(i+1).padStart(2,"0")} / 48</span><img src="./v1/assets/art/f${i}.webp" alt="${esc(f.name)}"></div><div class="fxPick" aria-label="Aura preview">${MUTATION_ORDER.map(m=>`<button data-choice="${m}" style="--tint:${mutColor(m)}">${cap(m)}</button>`).join("")}</div><div class="fxSummary" aria-live="polite"></div><div class="stats"><div class="stat"><small>Grow time</small><b>${fmtTime(growSeconds(f.rarity,this.game.state.pet?.ability))}</b></div><div class="stat"><small>Coins / 10s</small><b data-rate aria-live="polite">${growth.coinsPer10s}</b></div></div><div class="btnrow"><button class="pbtn alt">Prev</button><button class="pbtn">Index</button><button class="pbtn alt">Next</button></div>`;
-      const choices=view.querySelectorAll('[data-choice]');
-      const show=m=>{
-        chosen=m;
-        choices.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.choice===m)));
-        view.querySelector('.fxSummary').textContent=cap(m)+' · '+fmtPct(petOdds(this.game.state.pet?.ability).mutation[m])+' · ×'+MUTATIONS[m].income;
-        setAura(view.querySelector('.specimen img'),chosen);
-        view.style.setProperty('--tone',chosen==='normal'?tier.led:mutColor(chosen));
-        view.querySelector('[data-rate]').textContent=petRate(f.rarity,chosen,this.game.state.pet?.ability).toLocaleString('en-US');
-      };
-      choices.forEach(b=>b.onclick=()=>show(b.dataset.choice));show(chosen);
+      const view=document.createElement('div');view.className='fruitLens'+(known?'':' dexLens');view.style.setProperty('--tone',tier.led);
+      const nav=`<div class="btnrow"><button class="pbtn alt">Prev</button><button class="pbtn">Index</button><button class="pbtn alt">Next</button></div>`;
+      if(!known){
+        // A mystery fruit: its silhouette, rarity and odds only.
+        view.innerHTML=`<h2>??? ${rchip(f.rarity)}</h2><div class="specimen dexSpecimen" data-tier="${f.rarity}"><span class="catalogNo">#${String(i+1).padStart(2,"0")} / 48</span><span class="dexRays"></span><img src="./v1/assets/art/f${i}.webp" alt="" draggable="false"><i class="dexBig">?</i></div>
+          <p class="dexHint">${t('A mystery '+tier.label+' fruit.')} ${t('Each roll has a '+fmtPct(odds().fruit[f.rarity])+' chance of '+tier.label+'.')} ${t('Keep rolling to discover it!')}</p>
+          <div class="stats"><div class="stat"><small>Grow time</small><b>???</b></div><div class="stat"><small>Coins / 5s</small><b>???</b></div></div>${nav}`;
+      }else{
+        const have=m=>F.has(f.id+'|'+m);
+        if(!have(chosen))chosen=MUTATION_ORDER.find(have)||'normal';
+        view.innerHTML=`<h2>${esc(f.name)} ${rchip(f.rarity)}</h2><div class="specimen"><span class="catalogNo">#${String(i+1).padStart(2,"0")} / 48</span><img src="./v1/assets/art/f${i}.webp" alt="${esc(f.name)}"></div><div class="fxPick" aria-label="Aura preview">${MUTATION_ORDER.map(m=>have(m)?`<button data-choice="${m}" style="--tint:${mutColor(m)}">${cap(m)}</button>`:`<button class="dexLock" disabled style="--tint:${mutColor(m)}" title="???">?</button>`).join("")}</div><div class="fxSummary" aria-live="polite"></div><div class="stats"><div class="stat"><small>Grow time</small><b>${fmtTime(growSeconds(f.rarity,this.game.state.pet?.ability))}</b></div><div class="stat"><small>Coins / 5s</small><b data-rate aria-live="polite"></b></div></div><p class="note">${t('Mutations found')}: ${MUTATION_ORDER.filter(have).length} / ${MUTATION_ORDER.length}</p>${nav}`;
+        const seen=readPrefs('index_seen');
+        if(!(seen.ids||[]).includes(f.id)){writePrefs('index_seen',{ids:[...(seen.ids||[]),f.id]});grid.children[i]?.classList.remove('dexNew');grid.children[i]?.querySelector('.dexTag')?.remove()}
+        const choices=view.querySelectorAll('[data-choice]');
+        const show=m=>{
+          chosen=m;
+          choices.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.choice===m)));
+          view.querySelector('.fxSummary').textContent=cap(m)+' · '+fmtPct(odds().mutation[m])+' · ×'+MUTATIONS[m].income;
+          setAura(view.querySelector('.specimen img'),chosen);
+          view.style.setProperty('--tone',chosen==='normal'?tier.led:mutColor(chosen));
+          view.querySelector('[data-rate]').textContent=fmtRate(petRate(f.rarity,chosen,this.game.state.pet?.ability)/2);
+        };
+        choices.forEach(b=>b.onclick=()=>show(b.dataset.choice));show(chosen);
+      }
       const old=document.createDocumentFragment();while(el.firstChild)old.append(el.firstChild);
       el.append(view);el.scrollTop=0;
       const back=()=>{view.remove();el.append(old);el.scrollTop=restore};
@@ -251,7 +292,7 @@ export class Hud {
           <div class="stat"><small>Pet variations</small><b>${PETS.length * 2}</b></div>
         </div>
         <h4>Fruit rarity</h4>
-        <div class="list">${RARITY_ORDER.map((r) => `<div class="row">${rchip(r)}<span class="grow"><small>${CATALOG.filter((f) => f.rarity === r).length} fruits · grows ${fmtTime(growSeconds(r,bonus))} · ${fmtRate(petRate(r,'normal',bonus))}/10s</small></span><b>${fmtPct(odds.fruit[r])}</b></div>`).join('')}</div>
+        <div class="list">${RARITY_ORDER.map((r) => `<div class="row">${rchip(r)}<span class="grow"><small>${CATALOG.filter((f) => f.rarity === r).length} fruits · grows ${fmtTime(growSeconds(r,bonus))} · ${fmtRate(petRate(r,'normal',bonus)/2)}/5s</small></span><b>${fmtPct(odds.fruit[r])}</b></div>`).join('')}</div>
         <h4>Mutations</h4>
         <div class="list">${MUTATION_ORDER.map((m) => `<div class="row">${mchip(m)}<span class="grow"></span><b>${fmtPct(odds.mutation[m])}</b></div>`).join('')}</div>`,
       visit: () => `
@@ -608,15 +649,15 @@ export class Hud {
         html = `${head}<div class="stats">
           <div class="stat"><small>${stage}</small><b>${Math.floor(st.progress * 100)}%</b></div>
           <div class="stat"><small>Ready in</small><b>${fmtTime(st.remainingSec)}</b></div>
-          <div class="stat"><small>Income when mature</small><b>${fmtRate(st.rate)} / 10s</b></div>
+          <div class="stat"><small>Income when mature</small><b>${fmtRate(st.rate/2)} / 5s</b></div>
           ${petStat('growth')}</div>
           <p class="note">Income starts only after the fruit is mature.</p>
           <div class="btnrow"><button class="pbtn alt" id="removePlant">Remove plant</button></div>`;
       } else {
         html = `${head}<div class="stats">
-          <div class="stat"><small>Income</small><b>${fmtRate(st.rate)} / 10s</b></div>
+          <div class="stat"><small>Income</small><b>${fmtRate(st.rate/2)} / 5s</b></div>
           <div class="stat"><small>Ready to collect</small><b>${icon('coin')}${fmtCoins(st.pending)}</b></div>
-          <div class="stat"><small>Base × mutation</small><b>${GROWTH[info.rarity].coinsPer10s} × ${MUTATIONS[mut].income}</b></div>
+          <div class="stat"><small>Base × mutation</small><b>${fmtRate(GROWTH[info.rarity].coinsPer10s/2)} × ${MUTATIONS[mut].income}</b></div>
           ${petStat('coin')}
           <div class="stat"><small>${capLeft > 0 ? 'Full in' : 'Storage'}</small><b class="${capLeft > 0 ? '' : 'short'}">${capLeft > 0 ? fmtTime(capLeft) : 'Full · collect now'}</b></div></div>
           <div class="btnrow">

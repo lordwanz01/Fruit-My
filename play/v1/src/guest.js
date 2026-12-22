@@ -110,7 +110,7 @@ const GROWTH = {
   mythic:    { growthSec: 4 * 3600,  coinsPer10s: 150 },
   secret:    { growthSec: 8 * 3600,  coinsPer10s: 300 },
 };
-const INCOME_TICK_SEC = 10;
+const INCOME_TICK_SEC = 5, INCOME_BASIS_SEC = 10; // paid every 5 s, rates per 10 s
 const OFFLINE_INCOME_CAP_SEC = 8 * 3600;
 
 // ---------------------------------------------------------------- garden
@@ -236,7 +236,7 @@ const petRate=(rarity,m,a)=>incomePer10s(rarity,m)*(100+(a?.type==='coin'?a.valu
 
 
 const tickMs=INCOME_TICK_SEC*1000,capMs=OFFLINE_INCOME_CAP_SEC*1000;
-const unit=tickMs*1000; // one whole coin, in milli-coins times milliseconds
+const unit=INCOME_BASIS_SEC*1000*1000; // one whole coin, in milli-coins times milliseconds
 
 function plotStatus(plot,now){
  if(!plot?.fruit)return {state:'empty'};
@@ -353,6 +353,7 @@ function act(s,a,now){
   const r=testRoll({ability:activeBonus(s),forceRarity:s.rolls===0?'common':null});delete r.__TEST__;r.preview=false;
   let item=s.seeds.find(x=>x.fruit===r.fruit&&x.mutation===r.mutation);
   if(!item)s.seeds.push(item=stack(r.fruit,r.mutation,0,now));
+  s.found||=[];if(!s.found.includes(r.fruit+'|'+r.mutation))s.found.push(r.fruit+'|'+r.mutation); // Fruit Index
   s.nextRoll=now+ROLL.cooldownMs;
   if(item.count>=SEED_INVENTORY.maxStack)return {full:true};
   item.at=now;r.count=++item.count;s.rolls++;s.player.level=levelForRolls(s.rolls);

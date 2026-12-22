@@ -30,7 +30,7 @@ export function install(g,api=jetty){
  d.addEventListener('close',()=>document.body.classList.remove('jettyOpen'));
  const $=selector=>d.querySelector(selector);
  let animator,release=0,poses,state,frame,session=0,busy=false,phase,holding=false,fx={},strikeTimer=0;
- let locked=false,practice=null,biteTimer=0,wary=0;
+ let locked=false,practice=null,practiceItem=null,biteTimer=0,wary=0;
  const warm=new Map();
  function prepare(i){
    if(!warm.has(i)){
@@ -46,7 +46,7 @@ export function install(g,api=jetty){
  let leaving=false;
  function close(){
    if(busy||locked||leaving||!d.open)return;
-   leaving=true;session++;cancelAnimationFrame(frame);practice=null;
+   leaving=true;session++;cancelAnimationFrame(frame);practice=null;practiceItem=null;
    // Fade back to the garden; the garden kept growing on the server meanwhile.
    d.classList.add('jOut');
    setTimeout(()=>{cancelAnimationFrame(animator);d.close();d.classList.remove('jOut','jIn');d.replaceChildren();leaving=false;alertDot();showTank();
@@ -155,9 +155,9 @@ export function install(g,api=jetty){
    if(g.online&&g.social)(g.isAdmin??=g.social.admin('whoami').then(r=>!!r?.admin,()=>false)).then(ok=>{
      if(!ok||phase!=='idle'||!$('main')||$('#jPractice'))return;
      $('main').insertAdjacentHTML('beforeend',shortcut('Practice','cup',practice===null?'Latihan':'Tamat'));
-     bind('Practice',()=>{if(practice!==null){practice=null;home('Latihan tamat. Kembali memancing biasa.')}else practicePick()});
+     bind('Practice',()=>{if(practice!==null){practice=null;practiceItem=null;home('Latihan tamat. Kembali memancing biasa.')}else practicePick()});
    });
-   if(practice!==null)$('.jWorld').insertAdjacentHTML('beforeend','<div class="jTrain">LATIHAN · '+tiers[practice].toUpperCase()+' · <span>tiada ganjaran</span></div>');
+   if(practice!==null)$('.jWorld').insertAdjacentHTML('beforeend','<div class="jTrain">LATIHAN · '+(practiceItem!==null?names[practiceItem]:tiers[practice].toUpperCase())+' · <span>tiada ganjaran</span></div>');
    $('footer').innerHTML='<output></output><div>'+shortcut('Bag','basket','Beg Ikan')+button('Cast',hook+'BALING')+shortcut('Sell','purse','Jual')+'</div>';
    $('output').textContent=note;
    bind('Index',()=>panel('Koleksi'));bind('Bag',()=>panel('Beg Ikan'));bind('Sell',()=>panel('Jual'));
@@ -249,11 +249,20 @@ export function install(g,api=jetty){
  }
  function practicePick(){
    scene();phase='panel';
-   let html='<h2>Latihan (owner)</h2><p class="jInfo">Cuba pergaduhan ikan jarang tanpa ganjaran. Tiada apa-apa disimpan di server, dan combo anda tidak terjejas.</p><div class="jPick">';
-   for(const t of [2,3,4,5,6])html+='<button data-t="'+t+'" style="--tone:'+colors[t]+'">'+tiers[t]+'</button>';
-   $('.jWorld').innerHTML='<section>'+button('Return','← Jeti')+html+'</div></section>';
+   let html='<h2>Latihan (owner)</h2><p class="jInfo">Cuba pergaduhan tanpa ganjaran. Tiada apa-apa disimpan di server, dan combo anda tidak terjejas. Tangkap untuk lihat skrin hadiah sebenar.</p><div class="jPick">';
+   for(const t of [2,3,4])html+='<button data-t="'+t+'" style="--tone:'+colors[t]+'">'+tiers[t]+'</button>';
+   html+='</div>';
+   // Mythic and Secret: choose the exact prize (fish, exclusive fruit or exclusive pet).
+   for(const t of [5,6]){
+     const group=rare.filter(i=>tier(i)===t);
+     html+='<div class="jGroup" style="--tone:'+colors[t]+'"><h3>'+tiers[t]+'</h3>';
+     for(const i of group)html+='<article data-item="'+i+'">'+art(i)+'<div>'+names[i]+'<small>'+(i<24?'Ikan':i%2?'Pet eksklusif':'Buah eksklusif')+'</small></div><b>Cuba</b></article>';
+     html+='</div>';
+   }
+   $('.jWorld').innerHTML='<section>'+button('Return','← Jeti')+html+'</section>';
    bind('Return',()=>home());
-   d.querySelectorAll('.jPick button').forEach(b=>b.onclick=()=>{practice=+b.dataset.t;home('Latihan '+tiers[practice]+': baling seperti biasa.')});
+   d.querySelectorAll('.jPick button').forEach(b=>b.onclick=()=>{practice=+b.dataset.t;practiceItem=null;home('Latihan '+tiers[practice]+': baling seperti biasa.')});
+   d.querySelectorAll('[data-item]').forEach(b=>b.onclick=()=>{practiceItem=+b.dataset.item;practice=tier(practiceItem);home('Latihan '+names[practiceItem]+': baling seperti biasa.')});
  }
  // Struck before the real bite: no rest and no lost cast, but the fish grows wary and bites
  // 2 s later (at most 8 s in all), so tapping SENTAP all the time does not help.
@@ -379,8 +388,11 @@ export function install(g,api=jetty){
      phase='settle';world.classList.remove('jL'+level);
      const won=f.end==='catch';
      if(practice!==null){
-       if(won){sfx.fishing('catch',level);buzz([60,40,120])}else{sfx.fishing('miss');buzz(160)}
-       home('Latihan '+tiers[level]+': '+(won?'BERJAYA ditangkap dalam '+(f.n/10).toFixed(1)+'s!':'ikan terlepas.')+' Tiada ganjaran.');
+       if(!won){sfx.fishing('miss');buzz(160);home('Latihan '+tiers[level]+': ikan terlepas. Tiada ganjaran.');return}
+       // Caught: the real prize screen of the chosen item (or a random one of the tier), nothing saved.
+       const pool=names.map((_,i)=>i).filter(i=>tier(i)===level);
+       const id=practiceItem??pool[Math.floor(Math.random()*pool.length)];
+       reveal({id,weight:id<24?1+Math.floor(Math.random()*5000):0},{practice:true,secs:(f.n/10).toFixed(1)});
        return;
      }
      $('footer').innerHTML='<output>'+(won?'Menarik hasil…':'Ikan terlepas…')+'</output>';
@@ -400,7 +412,7 @@ export function install(g,api=jetty){
    const i=c.id,t=tier(i);cancelAnimationFrame(animator);
    phase='result';locked=!preview;
    const tag=preview?'':c.record?'<span class="jTag jRec"><b>REKOD BAHARU!</b><em>sebelum ini '+kg(c.record)+'</em></span>':c.first?'<span class="jTag jNew"><b>BAHARU</b><em>Masuk koleksi</em></span>':'';
-   const sub=i<24?(preview?'Pratonton':kg(c.weight)):(preview?'Pratonton · ':'Eksklusif Jeti Rimba · ')+(i%2?'Pet':'Buah');
+   const sub=preview?.practice?'Latihan · '+preview.secs+'s · tiada ganjaran':i<24?(preview?'Pratonton':kg(c.weight)):(preview?'Pratonton · ':'Eksklusif Jeti Rimba · ')+(i%2?'Pet':'Buah');
    d.innerHTML='<button class="jReveal" data-tier="'+t+'" style="--tone:'+colors[t]+'"><canvas></canvas><i class="jFlash"></i>'+
      '<div class="jCrown"><small class="jStars">'+'<i></i>'.repeat(t+1)+'</small><strong><span>'+tiers[t].toUpperCase()+'</span></strong>'+tag+'</div>'+
      '<i class="jPedestal"></i>'+art(i)+'<img class="jCheer" src="'+poses[2]+'" alt="">'+(preview?'':palHtml('jPalCheer'))+
@@ -414,7 +426,7 @@ export function install(g,api=jetty){
    // The card is drawn in the background now, so Kongsi opens the share sheet at once.
    const player=document.getElementById('pName')?.textContent||'';
    const card=preview?null:prepareCard({id:i,weight:c.weight,player,record:c.record||0,first:!!c.first});
-   function proceed(){if(locked)return;if(preview){panel(preview.title);$('section').scrollTop=preview.top}else home()}
+   function proceed(){if(locked)return;if(preview?.practice)home('Latihan: baling lagi, atau tekan Tamat.');else if(preview){panel(preview.title);$('section').scrollTop=preview.top}else home()}
    function unlock(){
      locked=false;screen.disabled=false;go.disabled=false;hint.textContent='Teruskan';
      if(share)share.disabled=false;
@@ -473,12 +485,13 @@ export function install(g,api=jetty){
    return html;
  }
  function odds(){
-   let html='<p class="jInfo">Peluang setiap balingan sebelum cabaran tarik. Ketik hadiah untuk pratonton.</p>';
+   let html='<p class="jInfo">Peluang setiap balingan sebelum cabaran tarik. Hadiah misteri (???) terdedah bila anda menangkapnya.</p>';
    for(const t of [5,6]){
      const group=rare.filter(i=>tier(i)===t);
      html+='<div class="jGroup" style="--tone:'+colors[t]+'"><h3>'+tiers[t]+' <b>'+pct(group.reduce((sum,i)=>sum+weights[i],0))+'</b></h3>';
      for(const i of group){
-       html+='<article data-id="'+i+'">'+art(i)+'<div>'+names[i]+'<small>'+(i<24?'Ikan':i%2?'Pet eksklusif':'Buah eksklusif')+'</small></div><b>'+pct(weights[i])+'</b></article>';
+       const own=!!state?.bag?.[i];
+       html+='<article data-id="'+i+'"'+(own?'':' class="jMyst"')+'>'+art(i)+'<div>'+(own?names[i]:'???')+'<small>'+(i<24?'Ikan':i%2?'Pet eksklusif':'Buah eksklusif')+'</small></div><b>'+pct(weights[i])+'</b></article>';
      }
      html+='</div>';
    }
@@ -499,11 +512,11 @@ export function install(g,api=jetty){
    }else{
      if(!ids.length)html+='<p>Beg ikan kosong.</p>';
      if(sell&&ids.length)html+=button('Confirm','Jual semua ikan · '+state.value+' coin');
-     if(all)html+='<small>Ketik kad untuk pratonton</small>';
+     if(all)html+='<small>Ketik kad untuk pratonton · ??? = belum ditangkap</small>';
      html+='<div class="jGrid">';
      for(const i of ids){
        const item=state.bag[i],t=tier(i);
-       html+='<article data-id="'+i+'" style="--tone:'+colors[t]+'"><small>'+tiers[t]+'</small>'+art(i)+names[i]+'<small>'+(item?(i<24?'Rekod '+kg(item.best)+' · ':'')+'×'+item.qty:'Belum dapat')+'</small></article>';
+       html+='<article data-id="'+i+'"'+(item?'':' class="jMyst"')+' style="--tone:'+colors[t]+'"><small>'+tiers[t]+'</small>'+art(i)+(item?names[i]:'???')+'<small>'+(item?(i<24?'Rekod '+kg(item.best)+' · ':'')+'×'+item.qty:'Misteri')+'</small></article>';
      }html+='</div>';
    }
    $('.jWorld').innerHTML='<section>'+button('Return','← Jeti')+html+'</section>';
@@ -516,7 +529,11 @@ export function install(g,api=jetty){
    }));
    if(all||title==='Peluang')d.querySelectorAll('article').forEach(card=>{
      card.tabIndex=0;card.setAttribute('role','button');
-     card.onclick=()=>reveal({id:+card.dataset.id},{title,top:$('section').scrollTop});
+     card.onclick=()=>{
+       // A prize never caught stays a mystery: no preview of it.
+       if(card.classList.contains('jMyst')){sfx.ui('tap');const msg=document.createElement('div');msg.className='jNews';msg.textContent='Hadiah misteri '+tiers[tier(+card.dataset.id)]+'. Tangkap untuk mendedahkannya!';d.append(msg);setTimeout(()=>msg.remove(),2200);return}
+       reveal({id:+card.dataset.id},{title,top:$('section').scrollTop});
+     };
      card.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();card.click()}};
    });
    if($('#jConfirm'))bind('Confirm',()=>request('sell',{version:state.version},r=>{

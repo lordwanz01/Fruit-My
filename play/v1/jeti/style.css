@@ -611,3 +611,9 @@
 .jetty .jWorld footer{z-index:2}
 .jPal{transition:opacity .25s ease}
 .jWorld:has(footer .jMeter) .jPal{opacity:0}
+/* Prizes never caught: glowing silhouette and "???" (Koleksi and Peluang). */
+.jetty .jMyst .ja img{filter:brightness(0) drop-shadow(0 0 1.5px var(--tone,#9fe)) drop-shadow(0 0 7px var(--tone,#9fe))!important}
+.jetty .jGroup .jMyst .ja img{filter:brightness(0) drop-shadow(0 0 1.5px var(--tone)) drop-shadow(0 0 7px var(--tone))}
+.jetty .jMyst{position:relative}
+.jetty .jMyst .ja{position:relative}
+.jetty .jMyst .ja:after{content:"?";position:absolute;left:50%;top:50%;translate:-50% -50%;font-weight:900;font-size:6cqw;line-height:1;color:#fff;text-shadow:0 0 6px var(--tone,#9fe),0 0 12px var(--tone,#9fe)}

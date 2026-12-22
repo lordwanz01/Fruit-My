@@ -18,14 +18,14 @@ const T = EN ? {
   ends: 'Minggu tamat dalam', champ: 'Ikan paling berat minggu ini dapat lencana "Juara Mingguan".', fruits: 'buah', pets: 'pet', d: 'h', h: 'j',
 };
 export const BOARDS = EN ? [
-  ['income', 'Garden', 'Highest garden income now (mature fruit, coins per 10 s)'],
+  ['income', 'Garden', 'Highest garden income now (mature fruit, coins per 5 s)'],
   ['rolls', 'Rolls', 'Most seed rolls'],
   ['collection', 'Collection', 'Rarest fruit collection (rarer fruit score more)'],
   ['pets', 'Pets', 'Most different pets'],
   ['richest', 'Richest', 'Most coins earned in play'],
   ['jetty', 'Jeti', 'Heaviest fish this week (Malaysia time, from Monday)'],
 ] : [
-  ['income', 'Kebun', 'Pendapatan kebun tertinggi sekarang (buah masak, coin setiap 10 s)'],
+  ['income', 'Kebun', 'Pendapatan kebun tertinggi sekarang (buah masak, coin setiap 5 s)'],
   ['rolls', 'Roll', 'Paling banyak roll benih'],
   ['collection', 'Koleksi', 'Koleksi buah paling jarang (buah jarang lebih banyak mata)'],
   ['pets', 'Pet', 'Paling banyak jenis pet'],
@@ -35,7 +35,7 @@ export const BOARDS = EN ? [
 const num = v => Number(v || 0).toLocaleString('en-US', {maximumFractionDigits: 2});
 function value(board, v, x) {
   if (v == null) return '-';
-  if (board === 'income') return num(v) + ' /10s';
+  if (board === 'income') return num(v / 2) + ' /5s';
   if (board === 'collection') return num(v) + (x?.fruits ? ` · ${x.fruits} ${T.fruits}` : '');
   if (board === 'pets') return num(v) + ' ' + T.pets + (x?.shiny ? ` · ✦${x.shiny}` : '');
   if (board === 'richest') return num(v) + ' coin';
