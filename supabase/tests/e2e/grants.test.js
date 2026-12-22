@@ -47,8 +47,8 @@ const dismiss=async p=>{for(let i=0;i<4&&await p.$('dialog.fruitCinema[open]');i
   log('pet cinematic:',!!pc,'| picture:',await p.$eval('dialog.fruitCinema .fcFruit img',e=>e.getAttribute('src')).catch(()=>'none'));
   await p.screenshot({path:out+'/grants-pet-cinema.png'});await dismiss(p);
   await p.click('.medal[data-panel="pets"]');await p.waitForTimeout(700);await p.click('#sheetBody [data-egg="mine"]');await p.waitForTimeout(700);
-  log('my pets:',await p.$$eval('.petOwned',l=>l.map(e=>e.innerText.split('\n')[0]+' '+e.querySelector('img').getAttribute('src')).join(' ; ')));
-  await p.click('.petOwned:has-text("Thunder Shark")');await p.waitForTimeout(700);await p.screenshot({path:out+'/grants-pet-detail.png'});
+  log('my pets:',await p.$$eval('.petStack',l=>l.map(e=>e.querySelector('b').textContent+' '+e.querySelector('img').getAttribute('src')).join(' ; ')));
+  await p.click('.petStack:has-text("Thunder Shark")');await p.waitForTimeout(700);await p.screenshot({path:out+'/grants-pet-detail.png'});
   await p.click('#sheetBody [data-equip]');await p.waitForTimeout(1500);
   const [st]=await q('select c.id from public.player_state s join public.player_pets x on x.id=s.equipped_pet join public.cfg_pets c on c.id=x.pet_id where s.user_id=$1',[me]);
   log('equipped:',st?.id,'| garden pet img:',await p.$eval('#pal img',e=>e.getAttribute('src')).catch(()=>'none'));
@@ -74,6 +74,15 @@ const dismiss=async p=>{for(let i=0;i<4&&await p.$('dialog.fruitCinema[open]');i
   await p.screenshot({path:out+'/grants-practice.png'});
   const [lv]=await q("select count(*)::int n from public.player_pets where user_id=$1 and pet_id='eclipse-leviathan'",[me]);
   log('practice catch in Pet saya:',lv.n);
+  // My pets: copies stack as one tile with ×N, rarity filter
+  await p.evaluate(()=>import('./v1/src/online/backend.js').then(async m=>{for(let i=0;i<3;i++)await m.social.adminGrant('pet','banana-monkey')}));
+  await p.reload();await ready(p);await close(p);
+  await p.click('[data-panel="pets"]');await p.waitForSelector('#sheetBody [data-egg="mine"]');await p.click('#sheetBody [data-egg="mine"]');await p.waitForSelector('.petStack');
+  log('pet stacks:',await p.$$eval('.petStack',l=>l.map(e=>e.querySelector('b').textContent+(e.querySelector('.petN')?.textContent||'')).join(' ; ')));
+  await p.screenshot({path:out+'/grants-pet-stacks.png'});
+  await p.click('.petFilter [data-pf="common"]');await p.waitForTimeout(300);log('filter common:',await p.$$eval('.petStack',l=>l.length));
+  await p.click('.petStack:has-text("Banana Monkey")');await p.waitForSelector('.petCopies');log('detail copies:',await p.textContent('.petCopies'));
+  await p.click('#sheetBody [data-back]');await p.waitForTimeout(300);log('back keeps filter:',await p.$eval('.petFilter [aria-pressed=true]',e=>e.textContent));
   const [pr]=await q('select is_test from public.player_profiles where user_id=$1',[me]);
   log('owner is test account:',pr.is_test);
   await close(p);await p.screenshot({path:out+'/grants-garden-pet.png'});

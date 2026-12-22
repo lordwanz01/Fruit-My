@@ -1419,3 +1419,19 @@ body:has(#sheet.on) .svn,body[data-roll="expanded"] .svn,body:has(.tutGuide) .sv
 .fdrBanner small{display:block;color:#ffd76a;font-weight:900;letter-spacing:.08em;font-size:11px}
 .fdrBanner em{font-style:normal;font-weight:800}
 @media(prefers-reduced-motion:reduce){.fdrCine,.fdrCine.first{animation:none}.fdrBanner{transition:none}}
+/* My pets: stacked tiles (×N), rarity filter */
+.petFilter{display:flex;gap:6px;overflow-x:auto;margin:10px 0 4px;padding-bottom:2px;scrollbar-width:none}
+.petFilter button{flex:none;border:1px solid #668d9a85;border-radius:99px;background:#081725;color:#cfeef5;font:600 12px Fredoka,sans-serif;padding:5px 11px;text-transform:capitalize}
+.petFilter button[data-tier-pet]{color:var(--pet)}
+.petFilter button[aria-pressed="true"]{background:linear-gradient(#1a5f60,#0d3a43);border-color:#7ff1df;color:#fff}
+.petStacks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.petStack{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;padding:8px 4px 7px;border:1.5px solid var(--pet,#668d9a85);border-radius:14px;background:radial-gradient(circle at 50% 35%,#16354288,#081725 70%);color:#e9faff;font:600 12.5px Fredoka,sans-serif;content-visibility:auto;contain-intrinsic-size:auto 118px}
+.petStack .petArt{width:66px;height:62px;flex:none}
+.petStack b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;line-height:1.2}
+.petStack small{color:var(--pet);text-transform:capitalize;font-size:11px}
+.petStack.on{box-shadow:0 0 0 2px #7ff1df,0 0 14px #7ff1df55}
+.petStack .petN{position:absolute;top:5px;right:6px;z-index:2;padding:1px 7px;border-radius:99px;background:#f3c74f;color:#2a1a00;font:800 12px Fredoka,sans-serif;font-style:normal;box-shadow:0 2px 4px #0007}
+.petStack .petEq{position:absolute;top:5px;right:6px;z-index:2;padding:1px 6px;border-radius:99px;background:#7ff1df;color:#05252a;font:700 10px Fredoka,sans-serif;font-style:normal}
+.petStack>.fdr{position:absolute;z-index:2;top:4px;left:4px}
+.petCopies{text-align:center;margin:4px 0 0;color:#f3c74f;font:700 14px Fredoka,sans-serif}
+@media (max-width:340px){.petStacks{grid-template-columns:repeat(2,1fr)}}

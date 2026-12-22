@@ -30,13 +30,34 @@ function mystery(h,p,tab,scroll){
   el.querySelector('[data-back]').onclick=()=>nursery(h,tab,scroll);
  },'pet-preview');
 }
+// My pets, tidy: copies of the same pet (same kind, same Shiny, no name) share one tile with ×N,
+// the equipped pet and named pets keep their own tile. Highest rarity first, filter by rarity.
+const ORDER=['secret','mythic','legendary','epic','rare','uncommon','common'];
+let mineFilter='all';
+function stacks(st){
+ const map=new Map();
+ st.pals.forEach((p,i)=>{
+  const key=i===st.equipped?'eq':p.nick?'n'+i:p.id+'|'+!!p.shiny;
+  const s=map.get(key)||{key,p,i,n:0,eq:i===st.equipped};
+  s.n++;map.set(key,s);
+ });
+ return [...map.values()].sort((a,b)=>b.eq-a.eq||ORDER.indexOf(a.p.rarity)-ORDER.indexOf(b.p.rarity)||!!b.p.shiny-!!a.p.shiny||a.p.name.localeCompare(b.p.name));
+}
+function myPets(st){
+ const all=stacks(st);
+ if(mineFilter!=='all'&&!all.some(s=>s.p.rarity===mineFilter))mineFilter='all';
+ const count=r=>st.pals.filter(p=>p.rarity===r).length;
+ const chips=`<div class="petFilter"><button data-pf="all" aria-pressed="${mineFilter==='all'}">${t('All')} ${st.pals.length}</button>${ORDER.filter(count).map(r=>`<button data-pf="${r}" data-tier-pet="${r}" aria-pressed="${mineFilter===r}">${r} ${count(r)}</button>`).join('')}</div>`;
+ const list=all.filter(s=>mineFilter==='all'||s.p.rarity===mineFilter);
+ return chips+`<div class="petStacks">${list.map(s=>`<button class="petStack${s.eq?' on':''}" data-index="${s.i}" data-tier-pet="${s.p.rarity}">${petArt(s.p)}${finders.badgeFor('pet:'+s.p.id)}${s.n>1?`<i class="petN">×${s.n}</i>`:''}${s.eq?`<i class="petEq">${t('Equipped')}</i>`:''}<b>${s.p.nick?esc(s.p.nick):s.p.name}</b><small>${s.p.shiny?'✦ Shiny':s.p.rarity}</small></button>`).join('')}</div>`;
+}
 export function nursery(h,tab='nature',scroll=0){
  const g=h.game,st=g.state,own=tab==='mine',egg=EGGS[tab];
  if(tab==='album')return album(h,scroll);
  const pets=own?st.pals:PETS.filter(p=>p.egg===tab);
  const found=new Set(st.petsFound.map(p=>p.id));
  const tabs=Object.keys(EGGS).map(k=>`<button data-egg="${k}" aria-pressed="${tab===k}">${eggImg(k)}${EGGS[k].name}</button>`).join('');
- const owned=own?st.pals.map((p,i)=>`<button class="petOwned" data-index="${i}" data-tier-pet="${p.rarity}">${petArt(p)}${finders.badgeFor('pet:'+p.id)}<span>${p.nick?esc(p.nick)+' <em>'+p.name+'</em>':p.name}<small>${p.shiny?'✦ Shiny · ':''}${p.rarity}</small></span><strong>${i===st.equipped?'Equipped':'View'}</strong></button>`).join(''):'';
+ const owned=own?myPets(st):'';
  h.openSheet(`<h2>Pet Nursery</h2><p class="lead">${amount(st.coins)} coins · ${found.size} / 14 discovered</p>
  ${st.pet?`<div class="activePet">✦ ${st.pet.name} · ${ability(st.pet.ability)}</div>`:''}
  <div class="nestTabs">${tabs}<button data-egg="mine" aria-pressed="${own}">My pets (${st.pals.length})</button></div>
@@ -51,6 +72,7 @@ export function nursery(h,tab='nature',scroll=0){
  el.querySelectorAll('[data-pet]').forEach(b=>b.onclick=()=>detail(h,PETS.find(p=>p.id===b.dataset.pet),tab,el.scrollTop));
  el.querySelectorAll('[data-mystery]').forEach(b=>b.onclick=()=>{sfx.ui('tap');mystery(h,PETS.find(p=>p.id===b.dataset.mystery),tab,el.scrollTop)});
  el.querySelectorAll('[data-index]').forEach(b=>b.onclick=()=>detail(h,st.pals[+b.dataset.index],tab,el.scrollTop,+b.dataset.index));
+ el.querySelectorAll('[data-pf]').forEach(b=>b.onclick=()=>{sfx.ui('tap');mineFilter=b.dataset.pf;nursery(h,'mine',0)});
  const hatch=el.querySelector('[data-hatch]');
  if(hatch){hatch.onclick=()=>hatchEgg(h,tab,hatch,el.scrollTop);holdHatch(hatch)}
  },'pets');
@@ -128,6 +150,7 @@ function detail(h,p,tab,scroll,index=-1,born=false){
  ${petArt(p)}${born?eggImg(p.egg):''}
  <b>${born||p.nick?p.name:eggName(p.egg)}${p.shiny?' · ✦ Shiny':''}</b>${finders.badgeFor('pet:'+p.id)}</div>
  ${finders.RANKED(p.rarity)&&g.online?`<p class="fdrLine">${finders.line('pet:'+p.id,!preview||!!finders.mine('pet:'+p.id))}</p>`:''}
+ ${preview||p.nick?'':(n=>n>1?`<p class="petCopies">${t('You own')} ×${n}</p>`:'')(g.state.pals.filter(x=>x.id===p.id&&!!x.shiny===!!p.shiny&&!x.nick).length)}
  ${preview?'':`<form class="petNick" data-nickform><input id="petNick" maxlength="16" autocomplete="off" enterkeyhint="done" placeholder="${t('Name your pet')}" value="${esc(p.nick||'')}"><button class="pbtn alt" data-nick>${t('Save name')}</button></form>`}
  <p class="lead">${active?'Active':'When equipped'} · ${ability(p.ability)}<br>${scope[p.ability.type]}<br>Shiny · ${SHINY.shiny}% per hatch, same as Secret. White aura only.</p>
  <div class="btnrow"><button class="pbtn alt" data-back>Back</button>
