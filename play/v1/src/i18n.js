@@ -136,6 +136,7 @@ const MS = new Map(Object.entries({
   'Coins / 10s': 'Syiling / 10s',
   'Coins / 5s': 'Syiling / 5s',
   'All': 'Semua',
+  'You own': 'Anda ada',
   'Fruits discovered': 'Buah ditemui',
   'Mutations': 'Mutasi',
   'Mutations found': 'Mutasi ditemui',

@@ -73,18 +73,18 @@ async function openProfile(p){await p.click('#btnProfile');await p.waitForSelect
  await A.click('[data-panel="pets"]');await A.waitForSelector('[data-hatch]');await A.click('[data-hatch]');await A.waitForTimeout(1500);
  for(let i=0;i<3&&await A.$('dialog.fruitCinema[open]');i++){await A.waitForTimeout(3500);await A.mouse.click(200,400);await A.waitForTimeout(500)}
  await A.click('#sheetBody [data-back]');await A.waitForTimeout(300);await A.click('#sheetBody [data-egg="mine"]');await A.waitForTimeout(300);
- await A.click('#sheetBody .petOwned >> nth=1');await A.waitForSelector('#sheetBody [data-sell]');
+ await A.click('#sheetBody .petStack >> nth=1');await A.waitForSelector('#sheetBody [data-sell]');
  const coinsBeforeSale=await A.textContent('#coinVal');
  await A.click('#sheetBody [data-sell]');log('A sell first tap:',await A.textContent('#sheetBody [data-sell]'));
  await A.screenshot({path:out+'/online-2b-sell-armed.png'});
  await A.click('#sheetBody [data-sell]');log('A pet sold toast:',await toast(A),'| coins',coinsBeforeSale,'->',await A.textContent('#coinVal'));
- log('A pets left:',await A.$$eval('#sheetBody .petOwned',e=>e.map(x=>x.innerText.replace(/\n+/g,' ')).join(' / ')).catch(()=>'-'));
+ log('A pets left:',await A.$$eval('#sheetBody .petStack',e=>e.map(x=>x.innerText.replace(/\n+/g,' ')).join(' / ')).catch(()=>'-'));
  // pet album: the sold pet stays in the album (server record)
  await A.click('#sheetBody .albumLink');await A.waitForSelector('#sheetBody .albumEgg');
  log('A pet album:',await A.$eval('#sheetBody .lead',e=>e.textContent.trim()),'| filled',await A.$$eval('#sheetBody .albumSlot[data-on=true]',e=>e.map(x=>x.querySelector('b').textContent).join(', ')),'| silhouettes',await A.$$eval('#sheetBody .albumSlot[data-on=false]',e=>e.length));
  await A.screenshot({path:out+'/online-2b-album.png'});
  await A.click('#sheetBody [data-back]');await A.waitForTimeout(300);await A.click('#sheetBody [data-egg="mine"]');await A.waitForTimeout(300);
- await A.click('#sheetBody .petOwned >> nth=0').catch(()=>{});await A.waitForTimeout(400);
+ await A.click('#sheetBody .petStack >> nth=0').catch(()=>{});await A.waitForTimeout(400);
  log('A equipped pet sell button disabled:',await A.$eval('#sheetBody [data-sell]',e=>e.disabled).catch(()=>'no button'));
  // name the equipped pet; it shows on the garden companion and to visitors
  await A.fill('#petNick','Si Comot');await A.click('#sheetBody [data-nick]');log('A pet name toast:',await toast(A));
