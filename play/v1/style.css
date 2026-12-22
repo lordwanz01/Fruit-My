@@ -1495,3 +1495,12 @@ body:has(.svn) #hud .gZoom{top:calc(var(--sat,0px) + 128px)}body:has(.svn) #hud 
 .ad-link{border:0;background:none;padding:0;color:#7fe7ff;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
 .ad-fbNew{width:100%;margin-bottom:8px;background:linear-gradient(90deg,#3a2a06,#16343c)!important;box-shadow:inset 0 0 0 1.5px #ffd77a}
 .ad-fbNew[hidden]{display:none!important}
+/* Income per 5 s on seed cards (owner request 2026-12-23) */
+.seed .seedRate{display:flex;align-items:center;justify-content:center;gap:2px;margin-top:2px;font-style:normal;font-size:11px;font-weight:800;color:#ffd77a;line-height:1;white-space:nowrap}
+.seed .seedRate .ico{width:12px;height:12px}
+.seed .seedRate i{font-style:normal;font-weight:600;font-size:9.5px;color:var(--muted);margin-left:1px}
+.inv-sel .selRate{display:block;color:#ffd77a}.inv-sel .selRate b{color:#ffe7a6}.inv-sel .selRate .ico{width:12px;height:12px;vertical-align:-2px}
+/* Back button in panels (owner request 2026-12-23) */
+.sheet .back{position:absolute;right:54px;top:12px;z-index:2}
+.sheet .back[hidden]{display:none}
+.sheet:has(.back:not([hidden])) h2{padding-right:88px}

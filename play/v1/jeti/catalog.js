@@ -14,7 +14,8 @@ export const kg=w=>(w/100).toFixed(2)+' kg';
 export const art=i=>'<span class="ja"><img alt="" src="./v1/jeti/art/'+i+'.webp"></span>';
 export const icon=id=>'<img class="jIcon" alt="" src="./v1/jeti/art/'+id+'.webp">';
 // Farmer poses at the jetty, in the player's outfit colour (see src/outfit.js).
-export const poseSrc=(g,id)=>'./v1/jeti/art/'+(g.state.character.gender==='female'?'girl':'boy')+id+'.webp';
+// The jetty uses the garden farmer itself (owner request 2026-12-23): same art, outfit colour and size.
+export const poseSrc=(g,id)=>'./v1/assets/art/hero'+(g.state.character.gender==='female'?1:0)+'.webp';
 export const pose=(g,id)=>dress(poseSrc(g,id),g.state.character.colors?.main);
 export const dressPoses=g=>Promise.all([0,1,2].map(i=>dressAsync(poseSrc(g,i),g.state.character.colors?.main)));
 export const rare=[20,21,26,27,22,23,28,29];
