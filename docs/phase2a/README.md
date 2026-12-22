@@ -55,10 +55,9 @@ pendapatan, harga plot, harga jual benih, odds pet, 14 pet & kebolehan, shiny 0.
 9. **Kebolehan pet `growth`** mengira semula baki masa tumbuh apabila pet ditukar (bukan hanya tanaman baharu).
    Perlu disahkan untuk Phase 2B.
 10. **Had pet 999** ("Nursery full") — tiada dalam spesifikasi.
-11. **`index.html` akar** (tidak diubah) menyambung ke projek Supabase **production**
-    `akztvnuxlwgbcbqqdmyz` (jadual `fruits`), dan butang login masih ada `alert('LOGIN BUTTON BERFUNGSI')`.
-    Kunci di situ ialah *publishable key* (selamat untuk pelayar). Saya **tidak** menyentuh projek itu;
-    sesi ini juga tidak dibenarkan mencapainya, jadi struktur production belum diperiksa.
+11. **`index.html` akar** pernah menggunakan projek Ireland untuk log masuk dan ujian sambungan.
+    Kini butang **Main Online** membuka `./play/?online=1` yang menggunakan **Fruit My SG**.
+    Roll tempatan di halaman akar kekal dalam `fruitmy_save` dan tidak dimuat naik.
 
 ---
 
@@ -270,7 +269,7 @@ Masih menunggu kelulusan pemilik: jualan pet (dimatikan), harga telur muktamad (
 
 - Projek baharu **Fruit My SG** (`mlpqzcunxegueugcydkx`, `ap-southeast-1`) kerana projek pertama di Ireland (`eu-west-1`) menyebabkan setiap tindakan lambat ±0.3–0.6 s dari Malaysia. Pangkalan data sendiri hanya ±13 ms.
 - Migrasi dipasang pada projek baharu: `phase2a_accounts`, `phase2a_decisions`, `phase2b_gameplay`, `roll_grace`. (`harden_legacy_objects` tidak perlu: tiada jadual lama di sana.) Fungsi dibandingkan dengan projek lama dan pangkalan data ujian: sama.
-- Projek Ireland tidak dipadam; `index.html` akar masih menggunakannya.
+- Projek Ireland dikekalkan. Akaun dan simpanan lama tidak dipindahkan secara automatik ke SG.
 - `20261225000000_roll_grace.sql`: server terima roll sehingga 400 ms awal, tetapi roll seterusnya dikira dari masa yang dirancang (`greatest(now, next_roll_at) + cooldown`). Purata tetap 1 roll / 3 s (2 s Fast Roll).
 - Klien (`cloud.js`): ukur masa pergi-balik rangkaian; hantar roll lebih awal (maks 400 ms) dalam mod dalam talian sahaja; tanam dan kutip dipaparkan serta-merta (pengiraan sama seperti server, `localSim.js`), kemudian disahkan oleh server. Jika server menolak, kebun dimuat semula.
 - Tetapan Auth projek baharu mesti dibuat oleh pemilik: Anonymous sign-ins, Manual linking, Google provider, Site URL dan Redirect URLs.

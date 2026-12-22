@@ -14,7 +14,11 @@ header p{color:#aaa;letter-spacing:2px}
 main{max-width:650px;margin:auto;padding:18px 14px}
 nav{display:flex;gap:10px;margin-bottom:18px}
 nav button{flex:1;margin:0;padding:13px 5px;font-size:14px}
-button{border:0;border-radius:11px;padding:14px;background:linear-gradient(135deg,#f5d77e,#a97820);color:#171006;font-weight:bold;font-size:16px;cursor:pointer}
+button,.online{border:0;border-radius:11px;padding:14px;background:linear-gradient(135deg,#f5d77e,#a97820);color:#171006;font-weight:bold;font-size:16px;cursor:pointer}
+.online{display:inline-block;padding:14px 32px;text-decoration:none;letter-spacing:1px}
+header small,.local-note{display:block;color:#ccc;line-height:1.45;font-size:13px;text-align:center}
+header small{margin-top:9px}
+.local-note{margin:0 0 12px}
 button:disabled{opacity:.5}
 .panel{background:linear-gradient(145deg,#1b170e,#0d0d0d);border:1px solid #a98235;border-radius:20px;padding:24px 14px;text-align:center}
 .small{font-size:11px;color:#aaa;letter-spacing:2px}
@@ -52,9 +56,12 @@ footer{text-align:center;padding:25px;color:#666;font-size:11px}
 <header>
 <h1>FRUIT MY</h1>
 <p>ANIME FANTASY FRUIT RNG</p>
+<a class="online" href="./play/?online=1">MAIN ONLINE</a>
+<small>Log masuk dengan Google atau main sebagai Guest.</small>
 </header>
 
 <main>
+<p class="local-note">Roll dan inventori di bawah hanya disimpan dalam pelayar ini.</p>
 <nav>
 <button onclick="showPage('roll')">🎲 ROLL</button>
 <button onclick="showPage('inventory')">🎒 INVENTORY</button>
@@ -285,75 +292,6 @@ document.getElementById("history").innerHTML=
  history.length?history.map(x=>"• "+escapeHTML(x)).join("<br>"):"Belum ada roll.";
 updateStats();
 renderInventory();
-</script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script>
-const SUPABASE_URL = "https://akztvnuxlwgbcbqqdmyz.supabase.co";
-const SUPABASE_KEY = "sb_publishable_gvjz1VyUD5hz3l-4zX72jQ_mzVmKrep";
-
-const supabaseClient = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
-(async () => {
-  const { data, error } = await supabaseClient
-    .from('fruits')
-    .select('*')
-    .limit(3);
-
-  if (error) {
-    console.error('Database error:', error);
-  } else {
-    console.log('FRUIT MY database connected:', data);
-  }
-})();
-console.log("FRUIT MY: Supabase connected!");
-</script>
-<div id="google-login" style="position:fixed; top:12px; right:12px; z-index:9999; padding:0;">
-  <button id="loginGoogle" style="padding:10px 16px; background:#d6ad45; border:0; border-radius:10px; font-size:13px; font-weight:bold;">
-    🔐 LOGIN
-  </button>
-</div>
-
-<script>
-
-const loginBtn = document.getElementById('loginGoogle');
-
-async function updateLoginButton() {
-  const { data } = await supabaseClient.auth.getSession();
-  const user = data.session?.user;
-
-  if (user) {
-    const name = user.user_metadata.full_name || user.user_metadata.name || 'PLAYER';
-    loginBtn.textContent = '👤 ' + name + ' | LOGOUT';
-  } else {
-    loginBtn.textContent = '🔐 LOGIN';
-  }
-}
-
-loginBtn.onclick = async () => {
- alert('LOGIN BUTTON BERFUNGSI');
-  const { data } = await supabaseClient.auth.getSession();
-
-  if (data.session) {
-    await supabaseClient.auth.signOut();
-    updateLoginButton();
-  } else {
-    await supabaseClient.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: 'https://lordwanz01.github.io/Fruit-My/'
-      }
-    });
-  }
-};
-
-supabaseClient.auth.onAuthStateChange(() => {
-  updateLoginButton();
-});
-
-updateLoginButton();
-
 </script>
 </body>
 </html>

@@ -1,8 +1,5 @@
-// FRUIT MY · online backend settings (Phase 2A development preview).
-//
-// Project "Fruit My SG" in Singapore (ap-southeast-1), approved by the owner on
-// 2026-12-21: much closer to players in Malaysia than the first project
-// ("Fruit My", Ireland), which the root index.html still uses.
+// FRUIT MY · Fruit My SG (Singapore, ap-southeast-1).
+// The root page links to /play/?online=1 for sign-in and cloud saves.
 // Only the PUBLISHABLE key (sb_publishable_… or the
 // legacy "anon" key) may appear in browser code. The secret / service_role key
 // must never be committed or shipped to the browser.
