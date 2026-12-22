@@ -157,6 +157,9 @@ talian bermula dengan akaun permulaan yang sama. Jika mahu menghargai playtester
 
 ## 8. Persediaan (dipasang dalam projek sedia ada "Fruit My")
 
+> **Kemas kini 22/12/2026:** projek lama "Fruit My" (`akztvnuxlwgbcbqqdmyz`, Ireland) sudah **dipadam** oleh pemilik.
+> Satu-satunya database game ialah **Fruit My SG** (`mlpqzcunxegueugcydkx`, Singapura). Bahagian di bawah disimpan sebagai sejarah sahaja.
+
 Atas permintaan pemilik (21/12/2026), Phase 2A dipasang terus dalam projek `akztvnuxlwgbcbqqdmyz`
 melalui Supabase MCP. **Sudah dibuat:**
 - Kedua-dua migrasi dijalankan (`phase2a_accounts`, `phase2a_decisions`) dan disahkan pada projek itu.
