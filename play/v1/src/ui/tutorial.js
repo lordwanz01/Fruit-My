@@ -46,6 +46,7 @@ export function tutorial(g) {
   const serverDone = () => steps.every(([k]) => done.has(k));
   if (serverDone() && (!saved.started || saved.end)) return;
   writePrefs(KEY, {...readPrefs(KEY), started: true});
+  g.view?.reset();  // the pointing hand expects the garden in its normal place
 
   // A marker in the HUD keeps the daily reward and install offers quiet meanwhile.
   const marker = document.createElement('i');
