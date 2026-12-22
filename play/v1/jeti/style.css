@@ -282,10 +282,10 @@
 .fmTankList span{display:flex;flex-direction:column;padding:5px 10px;border-radius:10px;background:#0c3a48;border:1.5px solid var(--tone);box-shadow:0 0 6px var(--tone)}
 .fmTankList b{font-size:13px;color:#fff}.fmTankList small{font-size:11px;color:#ffe3a1}
 /* Garden tile, left side (the Mancing tile is on the right). */
-#hud .jAqua{position:absolute;left:7px;bottom:calc(100% + 10px);width:calc((100% - 29px)/6*.8);min-width:46px;max-width:68px;aspect-ratio:1200/1310;padding:0;border:2px solid #f8cc68;border-radius:14px;
+#hud .jAqua{position:absolute;left:7px;bottom:calc(100% + 10px);width:calc((100% - 29px)/6);min-width:56px;max-width:86px;aspect-ratio:1200/1310;padding:0;border:2px solid #f8cc68;border-radius:14px;
   background:linear-gradient(#175368,#052534);box-shadow:0 0 0 1px #6b4a16,0 4px 8px #001e27aa,0 0 10px #5ff3e455;pointer-events:auto;cursor:pointer;touch-action:manipulation;overflow:visible}
 #hud .jAqua[hidden]{display:none}
-#hud .jAqua>span{position:absolute;left:0;right:0;bottom:4%;font:800 9.5px system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px #000}
+#hud .jAqua>span{position:absolute;left:0;right:0;bottom:4%;font:800 11px system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px #000}
 #hud .jAqua .jAlert{position:absolute;right:-5px;top:-6px;width:20px;height:20px;border-radius:50%;background:#e5382c;color:#fff;font:900 14px/20px system-ui,sans-serif;border:2px solid #fff}
 #hud .bottom:has(.chat.open) .jAqua,body.chat-typing #hud .jAqua{display:none}
 @media(max-height:540px) and (orientation:landscape) and (min-aspect-ratio:4/3){#hud .jAqua{bottom:auto;top:-92px;width:58px}}

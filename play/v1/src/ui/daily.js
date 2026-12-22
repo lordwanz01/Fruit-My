@@ -1,5 +1,6 @@
 // 7-day login reward (online mode). The server decides the day and pays once
 // per Malaysian calendar day (public.daily_reward); this only shows it.
+import {sideTiles} from './sideTiles.js';
 import {icon} from './icons.js';
 import {sfx} from '../audio/sfx.js';
 import {lang} from '../i18n.js';
@@ -40,7 +41,7 @@ function makeTile(g) {
     if (!r || r.error) return g.hud.toast(r?.error || 'Server unavailable.', 3000);
     g.daily = r; paint(r); openDaily(g.hud, r);
   };
-  bar.append(tile);
+  sideTiles().append(tile);
 }
 
 export function openDaily(hud, r) {
