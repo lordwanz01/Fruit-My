@@ -26,6 +26,8 @@ const MS = new Map(Object.entries({
   'Choose how to play': 'Pilih cara bermain',
   'Play as Guest': 'Main sebagai Guest',
   'Sign in with Google': 'Log masuk dengan Google',
+  'Privacy Policy': 'Dasar Privasi',
+  'Terms of Use': 'Terma Penggunaan',
   'Guest progress is saved online for this browser. Link Google later to keep it on every device.': 'Kemajuan Guest disimpan dalam talian untuk pelayar ini. Pautkan Google kemudian untuk menyimpannya di semua peranti.',
   'Loading your saved garden…': 'Memuatkan kebun anda…',
   'Creating your guest garden…': 'Mencipta kebun Guest anda…',
