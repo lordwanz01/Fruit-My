@@ -361,14 +361,14 @@ function act(s,a,now){
  }
  case 'plant':
   check(p?.unlocked&&!p.fruit&&e?.count>0&&!e.locked,'Select an empty plot and an unlocked seed.');
-  e.count--;Object.assign(p,{fruit:e.fruit,mutation:e.mutation,plantedAt:now,collectedAt:null,capMs:capMsFor(activeBonus(s))});setPlotAbility(p,now,activeBonus(s));break;
+  e.count--;Object.assign(p,{fruit:e.fruit,mutation:e.mutation,plantedAt:now,collectedAt:null,watered:false,capMs:capMsFor(activeBonus(s))});setPlotAbility(p,now,activeBonus(s));break;
  case 'removePlant':{
   check(p?.unlocked && p.fruit && p.plantedAt===a.plantedAt && a.key===p.fruit+'|'+p.mutation,'This plot has changed. Open it again.');
   check(e && e.count<SEED_INVENTORY.maxStack,'Seed stack full. Make room before removing this plant.');
   const gain=collectPlot(p,now);delete p.cycle;
   s.coins+=gain;
   e.count++;e.at=now;
-  Object.assign(p,{fruit:null,mutation:null,plantedAt:0,collectedAt:null});
+  Object.assign(p,{fruit:null,mutation:null,plantedAt:0,collectedAt:null,watered:false});
   return {gain};
  }
  case 'lock':check(e&&typeof a.value==='boolean');e.locked=a.value;break;
@@ -432,9 +432,91 @@ function act(s,a,now){
   if(n)s.pals[a.index].nick=n;else delete s.pals[a.index].nick;
   return {nick:n||null};
  }
+ case 'plantAll':{
+  // Best income first, locked seeds never (same as the server).
+  const ab=activeBonus(s);let n=0;
+  for(const d of s.plots){
+   if(!d.unlocked||d.fruit)continue;
+   const best=s.seeds.filter(x=>x.count>0&&!x.locked).sort((x,y)=>petRate(y.rarity,y.mutation,ab)-petRate(x.rarity,x.mutation,ab)
+     ||RARITY_ORDER.indexOf(y.rarity)-RARITY_ORDER.indexOf(x.rarity)||MUTATION_ORDER.indexOf(y.mutation)-MUTATION_ORDER.indexOf(x.mutation))[0];
+   if(!best)break;
+   act(s,{type:'plant',plot:d.plot,key:best.key},now);n++;
+  }
+  check(n>0,'Tiada petak kosong atau benih yang boleh ditanam.');
+  return {planted:n};
+ }
+ case 'swap':{
+  check(typeof a.newKey==='string'&&a.newKey!==a.key);
+  const draft=structuredClone(s);
+  const r=act(draft,{type:'removePlant',plot:a.plot,plantedAt:a.plantedAt,key:a.key},now);
+  act(draft,{type:'plant',plot:a.plot,key:a.newKey},now);
+  Object.assign(s,draft);return {gain:r.gain};
+ }
+ case 'water':{
+  const gp=gardenOf(s,now),day=myDay(now);
+  check(p?.unlocked&&p.fruit);
+  check(!p.watered,'Pokok ini sudah disiram.');
+  const st=plotStatus(p,now);check(st.state==='growing','Pokok ini sudah masak.');
+  const used=gp.waterDay===day?gp.waterUsed:0;
+  check(used<GP.waterDaily,'Had siram hari ini sudah habis. Cuba esok.');
+  const cut=Math.round(st.duration*GP.waterCutPct/100);
+  p.cycle={...p.cycle,duration:st.duration,rate:st.rate,matureAt:Math.max(now,st.matureAt-cut)};p.watered=true;
+  gp.waterDay=day;gp.waterUsed=used+1;
+  return {watered:p.plot,cutMs:cut};
+ }
+ case 'visitor':{
+  const gp=gardenOf(s,now),day=myDay(now);
+  check(now>=gp.visitorAt,'Belum ada pelawat di kebun.');
+  const used=gp.visitorDay===day?gp.visitorUsed:0;
+  check(used<GP.visitorDaily,'Pelawat sudah habis untuk hari ini.');
+  let seed=null,coins=0;
+  if(rand()*100<GP.visitorSeedPct){
+   const commons=CATALOG.filter(f=>f.rarity==='common'&&!f.id.startsWith('jeti'));
+   const f=commons[Math.floor(rand()*commons.length)];
+   let e=s.seeds.find(x=>x.fruit===f.id&&x.mutation==='normal');
+   if(!e||e.count<SEED_INVENTORY.maxStack){if(!e)s.seeds.push(e=stack(f.id,'normal',0,now));e.count++;e.at=now;seed=f.id}
+  }
+  if(!seed){
+   const sum=s.plots.reduce((t,d)=>{if(!d.fruit)return t;const x=plotStatus(d,now);return t+(x.state==='mature'?x.rate:0)},0);
+   coins=Math.max(GP.visitorMinCoins,Math.floor(sum*GP.visitorIncomeSec/10));s.coins+=coins;
+  }
+  const kind=gp.visitorKind;
+  gp.visitorDay=day;gp.visitorUsed=used+1;gp.visitorKind=Math.floor(rand()*3);
+  gp.visitorAt=now+(GP.visitorMinSec+Math.floor(rand()*(GP.visitorMaxSec-GP.visitorMinSec)))*1000;
+  return {visitor:{kind,coins,seed}};
+ }
+ case 'decorBuy':{
+  const gp=gardenOf(s,now),d=DECOR_PRICES[a.id];
+  check(typeof a.id==='string'&&d);
+  check(!gp.decor.some(x=>x.id===a.id),'Anda sudah memiliki hiasan ini.');
+  check(s.coins>=d,'Not enough coins');
+  s.coins-=d;
+  const slot=[1,2,3,4,5,6].find(n=>!gp.decor.some(x=>x.slot===n))??null;
+  gp.decor.push({id:a.id,slot});return {bought:a.id,slot};
+ }
+ case 'decorPlace':{
+  const gp=gardenOf(s,now),own=gp.decor.find(x=>x.id===a.id);
+  check(own&&Number.isInteger(a.slot)&&a.slot>=0&&a.slot<=6);
+  if(a.slot)gp.decor.forEach(x=>{if(x.slot===a.slot&&x!==own)x.slot=null});
+  own.slot=a.slot||null;break;
+ }
  default:check(false);
  }
  return {};
+}
+// Garden extras: same rules and values as the server (cfg_game, cfg_decor).
+const GP={waterDaily:30,waterCutPct:10,visitorDaily:40,visitorMinSec:240,visitorMaxSec:480,visitorIncomeSec:30,visitorMinCoins:3,visitorSeedPct:30};
+const DECOR_PRICES={pelita:1500,pasu:4000,wau:15000,tanglung:40000,buaian:120000,arca:400000,pancut:1500000,gerbang:5000000};
+const myDay=now=>new Date(now+8*3600e3).toISOString().slice(0,10); // Malaysia date
+function gardenOf(s,now){
+ return s.gp||={waterDay:null,waterUsed:0,visitorAt:now+120e3,visitorKind:0,visitorDay:null,visitorUsed:0,decor:[]};
+}
+// The same "garden" view the server sends.
+function gardenView(s,now){
+ const gp=gardenOf(s,now),day=myDay(now);
+ s.garden={waterUsed:gp.waterDay===day?gp.waterUsed:0,waterMax:GP.waterDaily,waterCut:GP.waterCutPct,
+  visitorAt:gp.visitorAt,visitorKind:gp.visitorKind,visitorLeft:Math.max(0,GP.visitorDaily-(gp.visitorDay===day?gp.visitorUsed:0)),
+  decor:gp.decor.map(x=>({...x}))};
 }
 
 
@@ -444,7 +526,7 @@ export async function guestAction(a){
   const raw=localStorage.getItem(guestKey);
   const save=raw?JSON.parse(raw):{revision:0,state:start()};
   const now=Date.now();
-  const result=()=>({now,revision:save.revision,state:save.state});
+  const result=()=>(gardenView(save.state,now),{now,revision:save.revision,state:save.state});
   if(a.type==='load'){
    save.state.player.level=levelForRolls(save.state.rolls); // level curve may have changed
    save.state.pals.forEach(p=>foundPet(save.state,p.id,!!p.shiny)); // pet album (older saves)

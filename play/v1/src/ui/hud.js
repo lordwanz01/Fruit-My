@@ -317,6 +317,7 @@ export class Hud {
   openPanel(name) {
     if(name==='pets') return this.kennel();
     if (name === 'seeds') return this.openSeeds();
+    if (name === 'shop' && this.gardenPlus) return this.gardenPlus.openShop(this);
     const g = this.game;
     if (name === 'visit' && g.social) return import('./social.js').then(m => m.openVisit(this));
     if (name === 'leaderboard' && g.social) return import('./ranking.js').then(m => m.openRanking(this));
@@ -756,9 +757,12 @@ export class Hud {
           <p class="note">Collecting never removes the fruit. Pending income is capped at 8 hours.</p>`;
       }
     }
+    // Garden extras: Plant all, water, swap to a better seed (ui/gardenPlus.js)
+    if (this.gardenPlus) html += this.gardenPlus.plotExtra(this, n, d, st);
     if (!force && html === this._plotHtml) return;
     this._plotHtml = html;
     el.innerHTML = html;
+    this.gardenPlus?.bindPlotExtra(this, el, n, d);
     el.querySelector('#removePlant')?.addEventListener('click',()=>this.confirmRemoval(n,d));
     el.querySelector('#collectOne')?.addEventListener('click', () => g.collectPlot(n));
     el.querySelector('#unlockBtn')?.addEventListener('click', async () => { if (await g.unlockPlot(n)) this.refreshPlot(true); });

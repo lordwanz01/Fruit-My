@@ -186,3 +186,24 @@ export const JETI_FRUITS = [
 ];
 /** A pet's eggs: Jeti pets have none. */
 export const eggName = egg => EGGS[egg]?.name || 'Jeti Rimba';
+
+/** Garden extras (same values as cfg_game / cfg_decor on the server). */
+export const GARDEN_PLUS = {
+  waterDaily: 30, waterCutPct: 10,
+  visitorDaily: 40, visitorMinSec: 240, visitorMaxSec: 480, visitorIncomeSec: 30, visitorMinCoins: 3, visitorSeedPct: 30,
+};
+export const DECOR = [
+  { id: 'pelita',   name: 'Pelita Buluh',     price: 1500 },
+  { id: 'pasu',     name: 'Pasu Bunga Raya',  price: 4000 },
+  { id: 'wau',      name: 'Wau Bulan',        price: 15000 },
+  { id: 'tanglung', name: 'Tanglung Merah',   price: 40000 },
+  { id: 'buaian',   name: 'Buaian Rotan',     price: 120000 },
+  { id: 'arca',     name: 'Arca Durian Emas', price: 400000 },
+  { id: 'pancut',   name: 'Air Pancut Batu',  price: 1500000 },
+  { id: 'gerbang',  name: 'Gerbang Bunga',    price: 5000000 },
+];
+/** Six decoration spots in the 420 x 630 garden picture (feet position) and their names. */
+export const DECOR_SLOTS = [
+  { x: 150, y: 158, name: 'Belakang kiri' }, { x: 210, y: 128, name: 'Belakang tengah' }, { x: 270, y: 158, name: 'Belakang kanan' },
+  { x: 40, y: 508, name: 'Depan kiri' }, { x: 210, y: 512, name: 'Depan tengah' }, { x: 380, y: 470, name: 'Depan kanan' },
+];

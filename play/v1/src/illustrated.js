@@ -115,6 +115,7 @@ export function illustrated(g){
  // and shimmer would otherwise keep the phone's GPU busy for the whole session.
  setTimeout(()=>{if($('loading').classList.contains('done'))$('loading').classList.add('gone')},900);
  import('./ui/away.js').then(m=>m.startAway(g)).catch(console.error);
+ import('./ui/gardenPlus.js').then(m=>{m.startGardenPlus(g);g.hud.gardenPlus=m}).catch(console.error);
  if(location.hash==="#reveal")g.hud.openRollSettings();
  if(location.hash==="#pets")g.hud.kennel();
  if(location.hash==="#mutation")g.hud.openSheet(g.hud.album(),el=>g.hud.bindAlbum(el,CATALOG.findIndex(f=>f.id==="mangga")),"index");
