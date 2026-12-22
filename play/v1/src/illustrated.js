@@ -102,7 +102,7 @@ export function illustrated(g){
  document.addEventListener('visibilitychange',()=>{
   if(document.hidden){g.roll.onHidden();audio.suspend()}else{audio.resume();g.roll.onVisible()}
  });
- tick();setInterval(tick,100);$('loading').classList.add('done');
+ tick();setInterval(tick,100);window.__ldSet?.(1);$('loading').classList.add('done');
  // After the fade, take the loading screen out of rendering: its rotating rays
  // and shimmer would otherwise keep the phone's GPU busy for the whole session.
  setTimeout(()=>{if($('loading').classList.contains('done'))$('loading').classList.add('gone')},900);

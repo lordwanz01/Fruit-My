@@ -1271,3 +1271,33 @@ i.ttl{display:inline-block;font-style:normal;font-size:.72em;font-weight:700;let
 @keyframes dlGlow{50%{opacity:1}}
 @keyframes dlBob{50%{translate:0 -4px}}
 @media(prefers-reduced-motion:reduce){#hud .dlTile,#hud .dlTile *{animation:none!important}}
+/* ---- Loading screen (artwork by the FRUIT MY visual team). The picture keeps its
+   full width on phones; the bar, tips and account buttons sit on the dark ground below. */
+.loading{display:block;background:linear-gradient(#002527 60%,#021b20)}
+.ld-art{position:absolute;left:50%;top:0;translate:-50% 0;width:min(100vw,calc((100dvh - 190px) * .6675));aspect-ratio:1080/1618;
+ background:url(assets/art/loading.webp) center top/100% 100% no-repeat;animation:ldIn .7s ease-out both}
+/* Phones: the picture fills most of the height (sides trimmed a little, logo kept whole). */
+@media(max-aspect-ratio:3/4){.ld-art{width:min(max(100vw,calc((100dvh - 96px) * .6675)),126vw)}}
+/* Wider screens: soft side edges. */
+@media(min-aspect-ratio:3/4){.ld-art{-webkit-mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}}
+/* Dark ground under the bar and buttons so they read over the foliage. */
+.loading::after{content:'';position:absolute;left:0;right:0;bottom:0;height:min(42%,330px);background:linear-gradient(transparent,#002527d9 38%,#002527);pointer-events:none}
+@keyframes ldIn{from{opacity:0;scale:1.04}}
+.ld-sun{position:absolute;left:33.5%;top:19.4%;width:22%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(circle,#fff8d8cc,#ffd76a44 40%,transparent 70%);animation:ldSun 3.6s ease-in-out infinite;pointer-events:none}
+@keyframes ldSun{50%{opacity:.45;scale:.85}}
+.ld-tw{position:absolute;width:5%;aspect-ratio:1;background:radial-gradient(circle,#fff 0 12%,#fff6c4aa 22%,transparent 60%);clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%);opacity:0;animation:ldTw 2.8s ease-in-out infinite;pointer-events:none}
+.ld-tw.t1{left:79.4%;top:40.6%;width:7%;translate:-50% -50%;animation-delay:.2s}.ld-tw.t2{left:21%;top:28%;animation-delay:1.1s}
+.ld-tw.t3{left:77.6%;top:59%;width:4%;animation-delay:1.8s}.ld-tw.t4{left:37%;top:72%;width:4%;animation-delay:.7s}
+@keyframes ldTw{0%,100%{opacity:0;scale:.4}50%{opacity:1;scale:1}}
+.ld-ui{position:absolute;left:50%;bottom:calc(26px + var(--sab));translate:-50% 0;width:min(88vw,380px);display:grid;gap:10px;justify-items:stretch;z-index:1}
+.ld-ui .tagline{display:none}
+.ld-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.loading .ld-row p{font:700 clamp(15px,4.4vw,19px)/1.2 Fredoka,system-ui,sans-serif;color:#fff;letter-spacing:.02em;text-shadow:0 2px 4px #0008}
+#loadPct{font:700 clamp(15px,4.4vw,19px)/1 Fredoka,system-ui,sans-serif;color:#ffd97a;text-shadow:0 2px 4px #0008}
+.loading .vine{width:auto;height:16px;margin:0;padding:3px;border-radius:10px;background:#04161c;box-shadow:inset 0 1px 3px #000c,0 0 0 2px #e9c46a,0 0 12px #e9c46a40}
+.loading .vine i{border-radius:7px;background:linear-gradient(#7dffb8,#1fc777 55%,#10a35d);box-shadow:0 0 10px #3cff9c80;transition:none}
+.loading .vine i b{right:-11px;top:50%;width:22px;height:22px;margin-top:-11px;border-radius:0;transform:none;background:radial-gradient(circle,#fff 0 10%,#fff1b0 22%,transparent 60%);clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%);animation:ldHead 1.2s ease-in-out infinite}
+@keyframes ldHead{50%{scale:.7;opacity:.75}}
+.loading .ld-tip{text-align:center;max-width:none;color:#a9dcd5!important}
+.loading .ld-account{width:auto;margin-top:2px}
+@media(prefers-reduced-motion:reduce){.ld-art,.ld-art *,.loading .vine i b{animation:none!important}}

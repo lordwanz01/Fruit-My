@@ -3,10 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#0c2a36">
+<meta name="theme-color" content="#002527">
 <title>FRUIT MY — Kebun Rimba</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Ccircle cx=%2232%22 cy=%2236%22 r=%2222%22 fill=%22%23ffb02e%22/%3E%3Cpath d=%22M33 15c4-8 14-10 20-7-3 7-12 11-20 7z%22 fill=%22%2333d17a%22/%3E%3Cellipse cx=%2232%22 cy=%2236%22 rx=%2230%22 ry=%228%22 fill=%22none%22 stroke=%22%235ff0e0%22 stroke-width=%223%22 transform=%22rotate(-16 32 36)%22/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="./v1/assets/app/favicon-48.png">
 <link rel="manifest" href="./manifest.webmanifest">
+<link rel="preload" as="image" href="./v1/assets/art/loading.webp" fetchpriority="high">
 <link rel="apple-touch-icon" href="./v1/assets/app/apple-180.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -190,18 +191,29 @@
 <div class="toast" id="toast"></div>
 
 <div class="loading" id="loading">
-  <div class="ld-rays"></div>
-  <div class="ld-motes"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-  <div class="brand">
-    <svg class="emblem" viewBox="0 0 240 240" role="img" aria-label="FRUIT MY"><use href="#fm-emblem"/></svg>
-    <div class="logo" aria-hidden="true"><span class="w1"><i>F</i><i>R</i><i>U</i><i>I</i><i>T</i></span><span class="w2"><i>M</i><i>Y</i></span></div>
+  <div class="ld-art" role="img" aria-label="FRUIT MY"><i class="ld-sun"></i><i class="ld-tw t1"></i><i class="ld-tw t2"></i><i class="ld-tw t3"></i><i class="ld-tw t4"></i></div>
+  <div class="ld-ui">
     <div class="tagline">Guest playtest</div>
+    <div class="ld-row"><p id="loadText">Loading fruits…</p><b id="loadPct">0%</b></div>
+    <div class="vine"><i id="loadBar"><b></b></i></div>
+    <p class="ld-tip" id="loadTip">Every seed you roll is free.</p>
   </div>
-  <div class="vine"><i id="loadBar"><b></b></i></div>
-  <p id="loadText">Growing your garden…</p>
-  <p class="ld-tip" id="loadTip">Every seed you roll is free.</p>
 </div>
 <script>
+  // Loading bar: the game sets a target (window.__ldSet); the bar eases towards it
+  // and creeps on slowly while waiting, so it never looks stuck. Stops when done.
+  (function () {
+    var shown = 0, target = 0.03, bar = document.getElementById('loadBar'), pct = document.getElementById('loadPct'), ld = document.getElementById('loading');
+    window.__ldSet = function (p) { target = Math.max(target, Math.min(1, p)); };
+    function frame() {
+      if (ld.classList.contains('done')) { bar.style.width = '100%'; pct.textContent = '100%'; return; }
+      if (target < 0.9) target += (0.9 - target) * 0.0015;
+      shown += (target - shown) * 0.08;
+      bar.style.width = (shown * 100).toFixed(1) + '%'; pct.textContent = Math.floor(shown * 100) + '%';
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  })();
   // rotating loading tips (stops when the garden is ready)
   (function () {
     var tips = ['Every seed you roll is free.', 'Collecting coins never removes your fruit.', 'Rarer fruits earn more coins every 10 seconds.', 'Mutations multiply a fruit\u2019s income.', 'Tap your farmer or pet to say hello.'];

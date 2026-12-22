@@ -9,8 +9,8 @@
   "display": "fullscreen",
   "display_override": ["fullscreen", "standalone"],
   "orientation": "portrait",
-  "background_color": "#0c2a36",
-  "theme_color": "#0c2a36",
+  "background_color": "#002527",
+  "theme_color": "#002527",
   "categories": ["games"],
   "icons": [
     {"src": "./v1/assets/app/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
