@@ -261,11 +261,11 @@ ${esc(x.ua || '')}</pre></details>` : ''}
     const C = {common: '#c9d4cf', uncommon: '#6fe38a', rare: '#5cb8ff', epic: '#c084fc', legendary: '#ffc94a', mythic: '#ff5b5b', secret: '#f4f4f4'};
     const pets = PETS.filter(p => ['legendary', 'mythic', 'secret'].includes(p.rarity));
     body.innerHTML = `
-      <h4>Animasi roll buah</h4>
-      <p class="lead">Tekan satu rarity untuk lihat animasinya. Tiada benih ditambah.</p>
+      <h4>Gacha buah (masuk ke Benih anda)</h4>
+      <p class="lead">Tekan satu rarity: anda dapat satu buah rawak dari rarity itu dengan mutasi rawak, dan animasinya dimainkan. Benih betul-betul masuk ke akaun anda.</p>
       <div class="pv">${R.map(([k, l]) => `<button data-fr="${k}" style="--rc:${C[k]}">${l}</button>`).join('')}</div>
-      <h4>Animasi tetas pet</h4>
-      <p class="lead">Pet Legendary, Mythic dan Secret. Tiada pet ditambah.</p>
+      <h4>Gacha pet (masuk ke Pet saya)</h4>
+      <p class="lead">Pet Legendary, Mythic dan Secret, termasuk pet Jeti. Pet betul-betul masuk ke akaun anda.</p>
       <div class="pv">${pets.map(p => `<button data-pet="${esc(p.id)}" style="--rc:${C[p.rarity]}">${esc(p.name)}</button>`).join('') || '<p class="lead">-</p>'}</div>
       <label class="ad-row"><input type="checkbox" id="adShiny"> Shiny</label>
       <h4>Hadiah ujian sebenar (masuk ke akaun anda)</h4>
@@ -281,7 +281,13 @@ ${esc(x.ua || '')}</pre></details>` : ''}
         <button class="pbtn gold" id="gFishGo">Dapatkan tangkapan</button></div>
       <h4>Latihan memancing</h4>
       <p class="lead">Di Jeti Rimba, butang <b>Latihan</b> hanya muncul untuk akaun anda: cuba pergaduhan Legendary, Mythic atau Secret tanpa ganjaran.</p>`;
-    body.querySelectorAll('[data-fr]').forEach(b => b.onclick = () => { hud.closeSheet(); g.roll.preview(b.dataset.fr); });
+    // Random mutation with the real odds (fruit picked at random from the roll fruits of that rarity).
+    const MUT_ODDS = [['normal', 70], ['gold', 15], ['rainbow', 7], ['diamond', 4], ['toxic', 2], ['galaxy', 1.5], ['void', 0.5]];
+    const randomMut = () => { let x = Math.random() * 100; for (const [m, o] of MUT_ODDS) { if ((x -= o) < 0) return m; } return 'normal'; };
+    body.querySelectorAll('[data-fr]').forEach(b => b.onclick = () => {
+      const list = ALL_FRUITS.filter(f => f.rarity === b.dataset.fr && f.jetty === undefined);
+      grant('fruit', list[Math.floor(Math.random() * list.length)].id, randomMut());
+    });
     // Real test prizes: the server gives the item, then the game reloads and plays the real animation.
     const grant = async (kind, item, mutation, shiny) => {
       let r; try { r = await S.adminGrant(kind, item, mutation, shiny); } catch (e) { r = {error: e.message}; }
@@ -301,11 +307,7 @@ ${esc(x.ua || '')}</pre></details>` : ''}
     body.querySelector('#gFruitGo').onclick = () => grant('fruit', body.querySelector('#gFruit').value, body.querySelector('#gMut').value);
     body.querySelector('#gPetGo').onclick = () => grant('pet', body.querySelector('#gPet').value, 'normal', body.querySelector('#gShiny').checked);
     body.querySelector('#gFishGo').onclick = () => grant('jetty', body.querySelector('#gFish').value);
-    body.querySelectorAll('[data-pet]').forEach(b => b.onclick = () => {
-      const p = pets.find(x => x.id === b.dataset.pet), shiny = body.querySelector('#adShiny').checked;
-      hud.closeSheet();
-      g.roll.present({pet: p.id, name: p.name, rarity: p.rarity, shiny, egg: p.egg === 'celestial' ? 'Celestial Egg' : 'Nature Egg'}, 'Preview');
-    });
+    body.querySelectorAll('[data-pet]').forEach(b => b.onclick = () => grant('pet', b.dataset.pet, 'normal', body.querySelector('#adShiny').checked));
   }
 
   async function server(body) {
