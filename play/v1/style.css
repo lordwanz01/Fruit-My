@@ -1386,3 +1386,6 @@ body:has(#sheet.on) .svn,body[data-roll="expanded"] .svn,body:has(.tutGuide) .sv
 @media(prefers-reduced-motion:reduce){.dexSil>i,.dexBig,.dexRays,.entry.dexNew,.entry.dexMystery:after,.petTile.dexMystery:after{animation:none}}
 .ld-legal a,.legalLinks a{color:#ffe08a;text-decoration:underline}
 .legalLinks{text-align:center}
+/* Beta label (online, while cfg 'beta' is on) */
+.testflag.beta{color:#3b2400;background:linear-gradient(#fff1b8,#f2b400);border:1px solid #fff6;box-shadow:0 2px 8px #0006;font-weight:800;letter-spacing:.14em}
+.testflag.beta b{color:#0c5a50}

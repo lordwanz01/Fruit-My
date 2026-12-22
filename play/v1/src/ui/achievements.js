@@ -41,6 +41,7 @@ const A = {
   friends_5: ['Ramai Kawan', 'Good Company', 'Ada 5 rakan', 'Have 5 friends'],
   likes_50: ['Kebun Popular', 'Popular Garden', 'Dapat 50 Suka Kebun', 'Get 50 garden likes', 'Kebun Popular', 'Popular Garden'],
   streak_7: ['Setia', 'Loyal', 'Log masuk 7 hari berturut-turut', 'Log in 7 days in a row', 'Si Setia', 'The Loyal'],
+  beta_pioneer: ['Perintis Beta', 'Beta Pioneer', 'Bermain semasa versi Beta. Gelaran ini kekal selepas launch rasmi.', 'Played during the Beta. This title stays after the official launch.', 'Perintis Beta', 'Beta Pioneer'],
 };
 const GROUPS = [
   ['Kebun', 'Garden', /^(roll|plant|collect|income|plots|level)/],
@@ -48,6 +49,7 @@ const GROUPS = [
   ['Pet', 'Pets', /^(hatch|pets?_|album)/],
   ['Jeti Rimba', 'Jeti Rimba', /^fish/],
   ['Sosial', 'Social', /^(friends|likes|streak)/],
+  ['Istimewa', 'Special', /^beta/],
 ];
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const name = id => A[id] ? L(A[id][0], A[id][1]) : id;
