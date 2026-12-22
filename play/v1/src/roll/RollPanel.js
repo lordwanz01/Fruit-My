@@ -2,7 +2,7 @@ import {setAura} from '../ui/aura.js';
 import {readPrefs,writePrefs} from '../preferences.js';
 import { ROLL, FRUIT_RARITY_ODDS, MUTATIONS } from '../config/gameConfig.js';
 import { testRoll } from '../dev/testRng.js';
-import { getFruitInfo } from '../../../fruitmy/src/fruits/catalog.js';
+import { fruitInfo as getFruitInfo } from '../fruitInfo.js';
 import { RARITIES } from '../../../fruitmy/src/core/rarity.js';
 import {playReveal,CINEMATIC} from './SpecialReveal.js';
 import { sfx } from '../audio/sfx.js';

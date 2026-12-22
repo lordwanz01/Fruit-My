@@ -93,7 +93,7 @@ select pg_temp.ready();
 create temp table c as select pg_temp.act('roll', '{"compact":true}') j;
 select pg_temp.ok((select j ? 'delta' and not j ? 'state' and j->'delta'->'seed'->>'key' = (j->'roll'->>'fruit') || '|' || (j->'roll'->>'mutation') from c), 'roll: compact reply for Auto Roll (changed seed only)');
 select pg_temp.ok((select (j->'roll'->>'chance')::numeric = (j->'roll'->>'rarityPct')::numeric / 100
-   / (select count(*) from cfg_fruits f where f.rarity = j->'roll'->>'rarity') * (j->'roll'->>'mutationPct')::numeric / 100 from c), 'roll: reported chance = rarity% / fruits in rarity x mutation%');
+   / (select count(*) from cfg_fruits f where f.rarity = j->'roll'->>'rarity' and f.source = 'roll') * (j->'roll'->>'mutationPct')::numeric / 100 from c), 'roll: reported chance = rarity% / fruits in rarity x mutation%');
 
 -- 4000 real rolls through game_action, each in its own transaction like real
 -- requests: the distribution matches the approved odds
@@ -113,8 +113,9 @@ select pg_temp.ok((pg_temp.st()).rolls = 4004 and (pg_temp.st()).level = private
 select pg_temp.ok((select sum(total) from public.player_discoveries where user_id = auth.uid()) = 4004, 'every roll recorded in the collection');
 select pg_temp.ok((select count(*) from public.rare_finds where user_id = auth.uid() and kind = 'fruit')
    = (select sum(d.total) from public.player_discoveries d join cfg_fruits f on f.id = d.fruit_id
-       where d.user_id = auth.uid() and f.rarity in ('epic', 'legendary', 'mythic', 'secret'))
-   and (select count(*) from rolls where rarity = 'epic') > 0, 'Epic+ rolls announced (name, fruit, mutation)');
+       where d.user_id = auth.uid() and f.rarity in ('legendary', 'mythic', 'secret'))
+   and (select count(*) from rolls where rarity = 'epic') > 0
+   and not exists (select 1 from public.rare_finds where user_id = auth.uid() and rarity = 'epic'), 'Legendary+ rolls announced, Epic not');
 
 -- full stack: cooldown used, nothing granted, roll not counted.
 -- Player e2 is used from here on for plots, income and seeds.
@@ -247,8 +248,8 @@ select pg_temp.ok((select abs(count(*) filter (where c.rarity = 'common') / 9.0 
    from public.player_pets p join cfg_pets c on c.id = p.pet_id where p.user_id = auth.uid() and c.egg = 'nature'), '900 hatches: pet rarity near 50/28/14%');
 select pg_temp.ok((select count(*) filter (where shiny) < 15 from public.player_pets where user_id = auth.uid()), 'shiny stays rare (0.05%)');
 select pg_temp.ok((select count(*) from public.rare_finds where user_id = auth.uid() and kind = 'pet')
-   = (select count(*) from public.player_pets p join cfg_pets c on c.id = p.pet_id where p.user_id = auth.uid() and c.rarity in ('epic', 'legendary', 'mythic', 'secret')),
-   'Epic+ pet hatches announced');
+   = (select count(*) from public.player_pets p join cfg_pets c on c.id = p.pet_id where p.user_id = auth.uid() and c.rarity in ('legendary', 'mythic', 'secret')),
+   'Legendary+ pet hatches announced');
 select pg_temp.ok(not exists (select 1 from information_schema.columns where table_name = 'rare_finds' and column_name ilike '%shiny%'), 'shiny is never part of an announcement');
 select pg_temp.pet('banana-monkey') from generate_series(1, 98);
 select pg_temp.grant_coins(10);

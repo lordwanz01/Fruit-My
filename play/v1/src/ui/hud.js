@@ -10,7 +10,8 @@ import {
   petOdds, growSeconds, petRate, ROLL, MUTATIONS, MUTATION_ORDER, RARITY_ORDER, GROWTH, SEED_SELL, SEED_INVENTORY, EGGS, PET_RARITY_ODDS,
   PETS, petSellPrice, PRODUCTS, GARDEN, SHINY, rollsForLevel,
 } from '../config/gameConfig.js';
-import { CATALOG, getFruitInfo } from '../../../fruitmy/src/fruits/catalog.js';
+import { CATALOG } from '../../../fruitmy/src/fruits/catalog.js';
+import { fruitInfo as getFruitInfo } from '../fruitInfo.js';
 import { RARITIES } from '../../../fruitmy/src/core/rarity.js';
 import { ROLL_SETTINGS, mutColor } from '../roll/RollPanel.js';
 import { sfx, audio } from '../audio/sfx.js';

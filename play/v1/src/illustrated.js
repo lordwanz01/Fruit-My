@@ -4,6 +4,7 @@ import {auraLayer,setAura} from './ui/aura.js';
 import {companions} from './companions.js';
 import {dress,onDressed} from './outfit.js';
 import {CATALOG} from '../../fruitmy/src/fruits/catalog.js';
+import {fruitArt,fruitInfo} from './fruitInfo.js';
 import {RARITIES} from '../../fruitmy/src/core/rarity.js';
 import {icon,useIconFactory} from './ui/icons.js';
 import {Hud} from './ui/hud.js';
@@ -11,8 +12,10 @@ import {RollPanel} from './roll/RollPanel.js';
 import {DEFAULT_SCENARIO,TEST_CHAT} from './dev/testData.js';
 import {t as tr} from './i18n.js';
 import {haptics} from './haptics.js';
-const art='./v1/assets/art/', fruit=id=>art+'f'+CATALOG.findIndex(f=>f.id===id)+'.webp';
+const art='./v1/assets/art/', fruit=fruitArt;
 const $=id=>document.getElementById(id);
+// Time left on a growing plot: 45s, 12m 05s, 4h 48m.
+const left=sec=>{sec=Math.ceil(sec);return sec<60?sec+'s':sec<3600?Math.floor(sec/60)+'m '+String(sec%60).padStart(2,'0')+'s':Math.floor(sec/3600)+'h '+String(Math.floor(sec%3600/60)).padStart(2,'0')+'m'};
 const colours={normal:'#31fff6',gold:'#ffcb00',galaxy:'#9296ff',rainbow:'#ff70ee',toxic:'#81ff27',diamond:'#aaddff',void:'#ad59ff'};
 const aura={pisang:'#ffbe00',anggur:'#b64fff',rambutan:'#ff4884',tembikai:'#72f424',nanas:'#18bcff',betik:'#ff9b1f',manggis:'#cd56ff','belimbing-merah':'#fffcfa',durian:'#ffd329'};
 export function illustrated(g){
@@ -35,7 +38,7 @@ export function illustrated(g){
  };
  g.flatStage={prepare:(r,expanded)=>prepare(fruit(r.fruit),expanded?r.mutation:'normal'),showIdle(){this.paint('pisang','normal')},show(r,mode){this.result=r;this.paint(r.fruit,r.mutation,mode)},paint(id,m,mode){
    const el=$('rpStage');let img=$('prize');if(!img){img=document.createElement('img');img.id='prize';el.prepend(img)}
-   const item=CATALOG.find(f=>f.id===id);
+   const item=fruitInfo(id);
    const tone=RARITIES[item.rarity].led;
    const glow=m==='normal'?tone:colours[m]||tone;
    setAura(img,m);img.getAnimations().forEach(a=>a.cancel());
@@ -93,7 +96,7 @@ export function illustrated(g){
      b.classList.toggle('rareGlow',Boolean(m&&tier.order>=4));
      b.innerHTML=(m||t?auraLayer(p.mutation)+'<img src="'+fruit(p.fruit)+'" alt="'+p.fruit+'">':'')+'<b></b>';
     }
-    const label=m?'+'+s.pending:t?Math.ceil(s.remainingSec)+'s':tr(p.unlocked?'+ Plant':'Plot '+p.plot+' 🔒');
+    const label=m?'+'+s.pending:t?left(s.remainingSec):tr(p.unlocked?'+ Plant':'Plot '+p.plot+' 🔒');
     if(b.lastChild.textContent!==label)b.lastChild.textContent=label;
   });
   if(ripened){sfx.mature();haptics.buzz([15,50,25]);ripeNow.forEach(b=>{pop(b);b.classList.remove('justRipe');void b.offsetWidth;b.classList.add('justRipe')})}

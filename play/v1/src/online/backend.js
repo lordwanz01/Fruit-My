@@ -199,6 +199,7 @@ export const social = {
   daily: claim => call('daily_reward', {p_claim: !!claim, p_request: uuid()}),
   status,
   admin: (action, args = {}) => call('admin', {p_action: action, p_args: args}),
+  adminGrant: (kind, item, mutation = 'normal', shiny = false) => call('admin_grant', {p_kind: kind, p_item: String(item), p_mutation: mutation, p_shiny: !!shiny}),
   moderate: (action, publicId, minutes, reason, messageId) =>
     call('admin_moderate', {p_action: action, p_public_id: publicId ?? null, p_minutes: minutes ?? null,
       p_reason: reason ?? null, p_message_id: messageId ?? null}),

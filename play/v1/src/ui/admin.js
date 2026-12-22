@@ -1,10 +1,14 @@
 // Owner admin panel (online mode). Shown only to the owner, and every action
 // is checked again on the server (public.admin, public.admin_moderate), which
-// refuses anyone not in private.admins. Nothing here can grant coins or items.
+// refuses anyone not in private.admins. Nothing here can grant coins. The owner's
+// test prizes (public.admin_grant) go to the owner's own account only, which then
+// counts as a test account (no rankings, announcements or finder numbers).
 import {icon} from './icons.js';
 import {sfx} from '../audio/sfx.js';
 import {openGarden, chatRefresh} from './social.js';
-import {PETS} from '../config/gameConfig.js';
+import {PETS, MUTATION_ORDER} from '../config/gameConfig.js';
+import {ALL_FRUITS} from '../fruitInfo.js';
+import {names as JETTY_NAMES, tier as jettyTier, tiers as JETTY_TIERS} from '../../jeti/catalog.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
 const num = v => Number(v || 0).toLocaleString('en-US');
@@ -22,7 +26,7 @@ const reason = r => REASON[r] || r;
 const ACTION = {
   mute: 'Mute', unmute: 'Unmute', ban: 'Ban', unban: 'Unban', hide: 'Sorok mesej', announce: 'Pengumuman', clear_notice: 'Padam pengumuman',
   maintenance_on: 'Penyelenggaraan HIDUP', maintenance_off: 'Penyelenggaraan MATI', test_on: 'Tanda akaun ujian', test_off: 'Buang tanda ujian',
-  clear_errors: 'Padam senarai ralat', backup_now: 'Ambil sandaran', backup_download: 'Muat turun sandaran', restore: 'Pulihkan pemain', clear_chat: 'Kosongkan chat global',
+  clear_errors: 'Padam senarai ralat', backup_now: 'Ambil sandaran', backup_download: 'Muat turun sandaran', restore: 'Pulihkan pemain', clear_chat: 'Kosongkan chat global', grant: 'Hadiah ujian (owner)',
 };
 const TABS = [['overview', 'Ringkasan'], ['players', 'Pemain'], ['reports', 'Laporan'], ['coins', 'Transaksi'], ['log', 'Log'], ['errors', 'Ralat'], ['backup', 'Sandaran'], ['server', 'Server'], ['test', 'Ujian']];
 
@@ -264,9 +268,39 @@ ${esc(x.ua || '')}</pre></details>` : ''}
       <p class="lead">Pet Legendary, Mythic dan Secret. Tiada pet ditambah.</p>
       <div class="pv">${pets.map(p => `<button data-pet="${esc(p.id)}" style="--rc:${C[p.rarity]}">${esc(p.name)}</button>`).join('') || '<p class="lead">-</p>'}</div>
       <label class="ad-row"><input type="checkbox" id="adShiny"> Shiny</label>
+      <h4>Hadiah ujian sebenar (masuk ke akaun anda)</h4>
+      <p class="ad-warn">Item ini betul-betul masuk ke Benih, Pet saya atau Beg Ikan anda, supaya anda boleh uji tanam, pakai dan jual.
+        Akaun anda akan ditanda sebagai <b>akaun ujian</b>: tidak masuk ranking, pengumuman global dan nombor penemu #.</p>
+      <div class="ad-acts"><select id="gFruit" class="ad-input">${R.map(([k, l]) => `<optgroup label="${l}">${ALL_FRUITS.filter(f => f.rarity === k).map(f => `<option value="${esc(f.id)}">${esc(f.name)}${f.jetty !== undefined ? ' (Jeti)' : ''}</option>`).join('')}</optgroup>`).join('')}</select>
+        <select id="gMut" class="ad-input">${MUTATION_ORDER.map(m => `<option value="${m}">${m[0].toUpperCase() + m.slice(1)}</option>`).join('')}</select>
+        <button class="pbtn gold" id="gFruitGo">Dapatkan benih</button></div>
+      <div class="ad-acts"><select id="gPet" class="ad-input">${R.map(([k, l]) => `<optgroup label="${l}">${PETS.filter(p => p.rarity === k).map(p => `<option value="${esc(p.id)}">${esc(p.name)}${p.egg === 'jetty' ? ' (Jeti)' : ''}</option>`).join('')}</optgroup>`).join('')}</select>
+        <label class="ad-row"><input type="checkbox" id="gShiny"> Shiny</label>
+        <button class="pbtn gold" id="gPetGo">Dapatkan pet</button></div>
+      <div class="ad-acts"><select id="gFish" class="ad-input">${JETTY_NAMES.map((n, i) => `<option value="${i}">${esc(JETTY_TIERS[jettyTier(i)])} · ${esc(n)}</option>`).join('')}</select>
+        <button class="pbtn gold" id="gFishGo">Dapatkan tangkapan</button></div>
       <h4>Latihan memancing</h4>
       <p class="lead">Di Jeti Rimba, butang <b>Latihan</b> hanya muncul untuk akaun anda: cuba pergaduhan Legendary, Mythic atau Secret tanpa ganjaran.</p>`;
     body.querySelectorAll('[data-fr]').forEach(b => b.onclick = () => { hud.closeSheet(); g.roll.preview(b.dataset.fr); });
+    // Real test prizes: the server gives the item, then the game reloads and plays the real animation.
+    const grant = async (kind, item, mutation, shiny) => {
+      let r; try { r = await S.adminGrant(kind, item, mutation, shiny); } catch (e) { r = {error: e.message}; }
+      if (!r || r.error) { hud.toast(r?.error || 'Gagal.', 3200); return; }
+      sfx.ui('saved');
+      await new Promise(ok => { g.reloadJettyBalance?.(); setTimeout(ok, 900); });
+      const seed = r.seed || r.catch?.seed, pet = r.pet || r.catch?.pet;
+      const fruit = seed && ALL_FRUITS.find(f => f.id === seed.fruit), def = pet && PETS.find(p => p.id === pet.id);
+      hud.closeSheet();
+      if (fruit && ['legendary', 'mythic', 'secret'].includes(fruit.rarity))
+        g.roll.present({fruit: fruit.id, rarity: fruit.rarity, mutation: seed.mutation, count: seed.count}, 'Seed obtained');
+      else if (def && ['legendary', 'mythic', 'secret'].includes(def.rarity))
+        g.roll.present({pet: def.id, name: def.name, rarity: def.rarity, shiny: !!pet.shiny, egg: def.egg === 'jetty' ? 'Jeti Rimba' : def.egg === 'celestial' ? 'Celestial Egg' : 'Nature Egg'}, 'New companion');
+      hud.toast(seed ? `Benih ${fruit?.name || seed.fruit} (${seed.mutation}) masuk ke Benih` : pet ? `${def?.name || pet.id}${pet.shiny ? ' ✦ Shiny' : ''} masuk ke Pet saya`
+        : `${JETTY_NAMES[r.catch?.id] || 'Tangkapan'} masuk ke Beg Ikan`, 3200);
+    };
+    body.querySelector('#gFruitGo').onclick = () => grant('fruit', body.querySelector('#gFruit').value, body.querySelector('#gMut').value);
+    body.querySelector('#gPetGo').onclick = () => grant('pet', body.querySelector('#gPet').value, 'normal', body.querySelector('#gShiny').checked);
+    body.querySelector('#gFishGo').onclick = () => grant('jetty', body.querySelector('#gFish').value);
     body.querySelectorAll('[data-pet]').forEach(b => b.onclick = () => {
       const p = pets.find(x => x.id === b.dataset.pet), shiny = body.querySelector('#adShiny').checked;
       hud.closeSheet();

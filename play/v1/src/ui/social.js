@@ -5,7 +5,7 @@
 // shows the answers. Text written by players is marked "raw" so the
 // translator never changes it.
 import {PETS,MUTATIONS} from '../config/gameConfig.js';
-import {CATALOG} from '../../../fruitmy/src/fruits/catalog.js';
+import {fruitInfo, fruitArt} from '../fruitInfo.js';
 import {RARITIES} from '../../../fruitmy/src/core/rarity.js';
 import {mutColor} from '../roll/RollPanel.js';
 import {icon} from './icons.js';
@@ -23,8 +23,8 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
 const raw = s => `<span class="raw">${esc(s)}</span>`;
 const art = './v1/assets/art/';
-const fruitSrc = id => art + 'f' + CATALOG.findIndex(f => f.id === id) + '.webp';
-const fruitName = id => CATALOG.find(f => f.id === id)?.name || id;
+const fruitSrc = fruitArt;
+const fruitName = id => fruitInfo(id)?.name || id;
 const cap = s => s[0].toUpperCase() + s.slice(1);
 const petOf = p => p && {...PETS.find(d => d.id === p.id), ...p};
 const portrait = c => `<img class="soc-face" ${dressAttr(art + 'hero' + (c.gender === 'female' ? 1 : 0) + '.webp', c.outfit)} alt="">`;
@@ -148,7 +148,7 @@ export async function openGarden(hud, publicId, back) {
   const plots = d.plots.map(p => {
     const label = p.state === 'locked' ? '🔒' : p.state === 'empty' ? 'Empty' : p.state === 'growing' ? 'Growing' : 'Ready';
     const fruit = p.fruit ? `<img src="${fruitSrc(p.fruit)}" alt="">` : '';
-    const tone = p.fruit ? RARITIES[CATALOG.find(f => f.id === p.fruit).rarity].led : 'transparent';
+    const tone = p.fruit ? RARITIES[fruitInfo(p.fruit)?.rarity || 'common'].led : 'transparent';
     return `<div class="soc-plot" data-state="${p.state}" style="--tone:${tone}">${p.fruit ? fb('fruit:' + p.fruit) : ''}${fruit}<small>${p.fruit ? esc(fruitName(p.fruit)) : 'Plot ' + p.plot}</small>
       ${p.mutation && p.mutation !== 'normal' ? `<span class="chip r" style="--rc:${mutColor(p.mutation)}">${cap(p.mutation)} ×${MUTATIONS[p.mutation].income}</span>` : ''}<em>${label}</em></div>`;
   }).join('');

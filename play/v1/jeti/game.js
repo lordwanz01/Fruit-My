@@ -317,10 +317,12 @@ export function install(g,api=jetty){
    const list=surges(level,token),f=fightState(level,list);
    // No time limit: keep the golden float in the fish zone to fill the catch meter.
    // Outside the zone the meter drains, and an empty meter lets the fish escape.
-   const sample=level<5?level*4:20+(level-5)*2;
+   // The real prize stays secret until it is landed (the server decides it at the cast), so
+   // a real fight shows a dark shape; practice of a chosen item shows that item itself.
+   const known=practiceItem!==null,sample=known?practiceItem:level<5?level*4:20+(level-5)*2,sil=known?'':' class="jSil"';
    $('footer').innerHTML='<div class="jMeter"><div class="jCaption"><b>'+tiers[level].toUpperCase()+'</b><span>Ikut ikan!</span><strong class="jPct">'+Math.floor(START/10)+'%</strong></div>'+
-     '<div class="jBar"><i><img alt="" src="./v1/jeti/art/'+sample+'.webp"></i><b></b><u class="jArrow"></u></div>'+
-     '<div class="jCatch"><div class="jScore"><em></em><i></i></div><img alt="" src="./v1/jeti/art/'+sample+'.webp"></div>'+
+     '<div class="jBar"><i><img alt=""'+sil+' src="./v1/jeti/art/'+sample+'.webp"></i><b></b><u class="jArrow"></u></div>'+
+     '<div class="jCatch"><div class="jScore"><em></em><i></i></div><img alt=""'+sil+' src="./v1/jeti/art/'+sample+'.webp"></div>'+
      '<small>Tahan TARIK, pelampung ke kanan. Lepas, ke kiri. Penuhkan meter untuk tangkap.</small></div>'+
      // The line's strain lives on the button you hold: a separate gauge leaves the label visible.
      button('Pull','<span class="jPullTxt">'+hook+'TARIK</span><small class="jLineTxt">Tali selamat</small><span class="jTensionTrack"><i class="jStrain"></i></span>');
@@ -337,7 +339,7 @@ export function install(g,api=jetty){
        f.advance(holding);
        const n=f.n,s=surging(list,n);
        // The fish surges: a hard jolt, the meter shakes, the fish leaps and the target jumps away.
-       if(s&&n===s.start){fx.jump={at:performance.now(),dir:s.dir,img:leapImg,tone:colors[level]};buzz([90,40,140]);sfx.fishing('surge');meter.classList.remove('jJolt');void meter.offsetWidth;meter.classList.add('jJolt')}
+       if(s&&n===s.start){fx.jump={at:performance.now(),dir:s.dir,img:leapImg,sil:!known,tone:colors[level]};buzz([90,40,140]);sfx.fishing('surge');meter.classList.remove('jJolt');void meter.offsetWidth;meter.classList.add('jJolt')}
        // Half a second of warning before each surge: an arrow shows which way the fish will run.
        const soon=list.find(x=>n>=x.start-5&&n<x.start+5);
        const low=f.meter<FULL/4;
@@ -413,7 +415,10 @@ export function install(g,api=jetty){
    const i=c.id,t=tier(i);cancelAnimationFrame(animator);
    phase='result';locked=!preview;
    const tag=preview?'':c.record?'<span class="jTag jRec"><b>REKOD BAHARU!</b><em>sebelum ini '+kg(c.record)+'</em></span>':c.first?'<span class="jTag jNew"><b>BAHARU</b><em>Masuk koleksi</em></span>':'';
-   const sub=preview?.practice?'Latihan · '+preview.secs+'s · tiada ganjaran':i<24?(preview?'Pratonton':kg(c.weight)):(preview?'Pratonton · ':'Eksklusif Jeti Rimba · ')+(i%2?'Pet':'Buah');
+   const got=c.seed?(c.seed.full?' · Stok benih penuh (999)':' · '+(c.seed.mutation&&c.seed.mutation!=='normal'?c.seed.mutation[0].toUpperCase()+c.seed.mutation.slice(1)+' · ':'')+'Masuk ke Benih')
+     :c.pet?(c.pet.full?' · Senarai pet penuh':(c.pet.shiny?' · ✦ Shiny':'')+' · Masuk ke Pet saya'):'';
+   const sub=preview?.practice?'Latihan · '+preview.secs+'s · tiada ganjaran':i<24?(preview?'Pratonton':kg(c.weight)):(preview?'Pratonton · ':'Eksklusif Jeti Rimba · ')+(i%2?'Pet':'Buah')+got;
+   if((c.seed||c.pet)&&g.online)g.reloadJettyBalance?.();
    d.innerHTML='<button class="jReveal" data-tier="'+t+'" style="--tone:'+colors[t]+'"><canvas></canvas><i class="jFlash"></i>'+
      '<div class="jCrown"><small class="jStars">'+'<i></i>'.repeat(t+1)+'</small><strong><span>'+tiers[t].toUpperCase()+'</span></strong>'+tag+'</div>'+
      '<i class="jPedestal"></i>'+art(i)+'<img class="jCheer" src="'+poses[2]+'" alt="">'+(preview?'':palHtml('jPalCheer'))+

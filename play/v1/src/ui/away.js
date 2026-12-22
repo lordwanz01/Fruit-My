@@ -1,7 +1,7 @@
 // "While you were away": when the player comes back after 5 minutes or more, a short report
 // shows what the garden made and offers Collect All. Display only: the coins themselves are
 // still collected (and checked) by the server through the normal Collect All action.
-import {CATALOG} from '../../../fruitmy/src/fruits/catalog.js';
+import {fruitInfo} from '../fruitInfo.js';
 import {OFFLINE_INCOME_CAP_SEC} from '../config/gameConfig.js';
 import {fmtCoins} from './format.js';
 import {icon} from './icons.js';
@@ -30,7 +30,7 @@ export function startAway(g){
   if(g.hud.sheetOpen||g.roll?.stage?.cinematicPlaying){if(tries++<15)setTimeout(()=>report(away),2000);return}
   const capped=rows.some(x=>now-x.s.from>=(x.p.capMs||CAP_MS));
   const list=rows.map(({p,s})=>{
-   const f=CATALOG.find(c=>c.id===p.fruit),m=p.mutation||'normal';
+   const f=fruitInfo(p.fruit),m=p.mutation||'normal';
    return '<div class="awayRow"><img alt="" src="'+g.icons.fruit(p.fruit)+'"><span><b>'+esc(f?.name||p.fruit)+'</b>'+
      (m!=='normal'?'<em style="--rc:'+mutColor(m)+'">'+m[0].toUpperCase()+m.slice(1)+'</em>':'')+'</span><strong>+'+fmtCoins(s.pending)+'</strong></div>';
   }).join('');

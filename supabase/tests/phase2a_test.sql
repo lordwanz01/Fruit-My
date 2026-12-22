@@ -26,9 +26,9 @@ insert into auth.users (id, is_anonymous) values
 select pg_temp.ok((select sum(fruit_odds) from cfg_rarities) = 100, 'fruit rarity odds sum to 100%');
 select pg_temp.ok((select sum(pet_odds) from cfg_rarities) = 100, 'pet rarity odds sum to 100%');
 select pg_temp.ok((select sum(odds) from cfg_mutations) = 100, 'mutation odds sum to 100%');
-select pg_temp.ok((select count(*) from cfg_fruits) = 48, '48 fruits');
-select pg_temp.ok((select string_agg(n::text, ',' order by s) from (select r.sort s, count(*) n from cfg_fruits f join cfg_rarities r using (rarity) group by r.sort) x) = '10,12,10,6,4,4,2', 'fruits per rarity 10/12/10/6/4/4/2');
-select pg_temp.ok((select count(*) from cfg_pets) = 14, '14 pets, 7 per egg');
+select pg_temp.ok((select count(*) from cfg_fruits where source = 'roll') = 48, '48 fruits');
+select pg_temp.ok((select string_agg(n::text, ',' order by s) from (select r.sort s, count(*) n from cfg_fruits f join cfg_rarities r using (rarity) where f.source = 'roll' group by r.sort) x) = '10,12,10,6,4,4,2', 'fruits per rarity 10/12/10/6/4/4/2');
+select pg_temp.ok((select count(*) from cfg_pets where egg <> 'jetty') = 14, '14 pets, 7 per egg');
 select pg_temp.ok(not exists (select 1 from cfg_pets where ability_type = 'fruitLuck' and rarity <> 'secret'), 'Fruit Luck only on Secret pets');
 
 -- ------------------------------------------------------------ anonymous role
@@ -43,7 +43,7 @@ do $$ begin
   raise exception 'FAIL: anon could read player_state';
 exception when insufficient_privilege then raise notice 'ok - signed-out visitor cannot read player tables';
 end $$;
-select pg_temp.ok((select count(*) from public.cfg_fruits) = 48, 'signed-out visitor can read public config');
+select pg_temp.ok((select count(*) from public.cfg_fruits where source = 'roll') = 48, 'signed-out visitor can read public config');
 reset role;
 
 -- ------------------------------------------------------------ starter account
