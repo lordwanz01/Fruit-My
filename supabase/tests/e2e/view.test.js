@@ -17,25 +17,31 @@ const ready=async p=>{await p.waitForSelector('#loading.done',{timeout:20000});
   await p.goto(URL0);await p.click('[data-c="guest"]');await ready(p);
   const box=async()=>p.$eval('.terrace',e=>{const r=e.getBoundingClientRect();return Math.round(r.left)+','+Math.round(r.top)+' w'+Math.round(r.width)});
   log('start:',await box());
-  // drag with a touch-like pointer starting on a plot: moves the garden, opens nothing
-  const plot=await (await p.$('.plotBtn >> nth=2')).boundingBox();
   const cdp=await ctx.newCDPSession(p);
   const touch=async(type,pts)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts});
-  const sx=plot.x+plot.width/2,sy=plot.y+plot.height/2;
-  await touch('touchStart',[{x:sx,y:sy}]);for(let i=1;i<=8;i++){await touch('touchMove',[{x:sx+i*12,y:sy+i*2}]);await p.waitForTimeout(16)}await touch('touchEnd',[]);
-  await p.waitForTimeout(400);log('after drag:',await box(),'| sheet opened',!!await p.$('#sheet.on'));
-  // pinch out
+  const covers=()=>p.$eval('.terrace',e=>{const r=e.getBoundingClientRect();return r.left<=0.5&&r.right>=innerWidth-0.5&&r.top<=0.5});
+  // at normal size a drag does not move the picture off the screen
+  await touch('touchStart',[{x:200,y:400}]);for(let i=1;i<=8;i++){await touch('touchMove',[{x:200+i*15,y:400+i*10}]);await p.waitForTimeout(16)}await touch('touchEnd',[]);
+  await p.waitForTimeout(300);log('drag at 1x:',await box(),'| covers screen',await covers());
+  // pinch out, then drag far right and down: stops at the edges
   const cx=195,cy=400;
   await touch('touchStart',[{x:cx-40,y:cy,id:1},{x:cx+40,y:cy,id:2}]);
   for(let i=1;i<=8;i++){await touch('touchMove',[{x:cx-40-i*8,y:cy,id:1},{x:cx+40+i*8,y:cy,id:2}]);await p.waitForTimeout(16)}
-  await touch('touchEnd',[]);await p.waitForTimeout(300);
-  log('after pinch:',await box());await p.screenshot({path:out+'/view-zoom.png'});
+  await touch('touchEnd',[]);await p.waitForTimeout(300);log('after pinch:',await box(),'| covers',await covers());
+  const sx=150,sy=300;
+  await touch('touchStart',[{x:sx,y:sy}]);for(let i=1;i<=10;i++){await touch('touchMove',[{x:sx+i*40,y:sy+i*30}]);await p.waitForTimeout(16)}await touch('touchEnd',[]);
+  await p.waitForTimeout(400);log('after big drag:',await box(),'| covers',await covers(),'| sheet opened',!!await p.$('#sheet.on'));
+  await p.screenshot({path:out+'/view-zoom.png'});
   // tap still opens a plot
   await p.click('.plotBtn >> nth=0');await p.waitForTimeout(500);log('tap opens plot:',!!await p.$('#sheet.on'));
   if(await p.$('#sheet.on')){await p.click('#sheetClose');await p.waitForTimeout(400)}
-  // double-tap empty ground resets
+  // double-tap empty ground: back to normal
   await p.evaluate(()=>{const t=document.querySelector('.terrace');for(let i=0;i<2;i++){t.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:9}));t.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:9}))}});
   await p.waitForTimeout(300);log('after reset:',await box());
+  await p.evaluate(()=>{const t=document.querySelector('.terrace');for(let i=0;i<2;i++){t.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:9,clientX:80,clientY:300}));t.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:9,clientX:80,clientY:300}))}});
+  await p.waitForTimeout(300);log('double-tap zoom:',await box(),'| covers',await covers());
+  await p.evaluate(()=>{const t=document.querySelector('.terrace');for(let i=0;i<2;i++){t.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:9}));t.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:9}))}});
+  await p.waitForTimeout(300);log('double-tap back:',await box());
   // auto roll on: roll bar above a full chat line
   await p.click('#btnAuto');await p.waitForTimeout(2500);
   if(await p.$('#rollMini[data-state=minimized]')===null){await p.click('#rpMin').catch(()=>{});await p.waitForTimeout(800)}
