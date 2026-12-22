@@ -9,6 +9,7 @@ end $$;
 do $$
 declare u uuid := gen_random_uuid(); v uuid := gen_random_uuid(); r jsonb; c0 bigint; at0 bigint;
 begin
+  update public.cfg_game set value = '{"on":false}' where key = 'beta';  -- Beta tested below
   insert into auth.users(id) values (u), (v);
   perform set_config('request.jwt.claims', json_build_object('sub', v, 'role', 'authenticated')::text, true); perform public.game_load();
   perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true); perform public.game_load();
@@ -43,4 +44,20 @@ begin
   r := public.set_title(null);
   perform pg_temp.ok(r->>'ok' = 'true' and (select title from public.player_profiles where user_id = u) is null, 'achievements: title removed');
   perform pg_temp.ok(not has_table_privilege('authenticated', 'public.player_achievements', 'insert'), 'achievements: players cannot write the table');
+end $$;
+-- Beta: everyone who plays the Beta earns the cosmetic title Perintis Beta (no coins).
+do $$
+declare u uuid := gen_random_uuid(); r jsonb; c0 bigint;
+begin
+  insert into auth.users(id) values (u);
+  perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true); perform public.game_load();
+  perform pg_temp.ok(public.server_status()->>'beta' = 'false' and not (public.achievements()->'new' ? 'beta_pioneer'), 'beta: no title while the Beta is off');
+  update public.cfg_game set value = '{"on":true}' where key = 'beta';
+  c0 := (select coins from public.player_state where user_id = u);
+  r := public.achievements();
+  perform pg_temp.ok(public.server_status()->>'beta' = 'true' and r->'new' ? 'beta_pioneer', 'beta: Perintis Beta earned while the Beta runs');
+  perform pg_temp.ok(public.set_title('beta_pioneer')->>'title' = 'beta_pioneer', 'beta: Perintis Beta can be shown as a title');
+  perform pg_temp.ok((select coins from public.player_state where user_id = u) = c0, 'beta: no coins paid');
+  update public.cfg_game set value = '{"on":false}' where key = 'beta';
+  perform pg_temp.ok(exists (select 1 from public.player_achievements where user_id = u and id = 'beta_pioneer'), 'beta: title kept after the Beta ends');
 end $$;

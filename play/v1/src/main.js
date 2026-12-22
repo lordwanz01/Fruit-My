@@ -17,10 +17,13 @@ class Game {
     bindSounds();
     if(onlineWanted()){
       // Online game (default). /play/?local=1 is the browser-only playtest.
-      const {startOnline}=await import('./online/backend.js');
+      const {startOnline,status}=await import('./online/backend.js');
       const o=await startOnline(chooseAccount,t=>loadBar(.12,t));
       useBackend(o.api);this.online=true;this.account=o.account;this.social=o.social;this.authNotice=o.notice;
-      document.getElementById('testflag').remove();
+      // Beta label while the server says the Beta is running (cfg 'beta').
+      const flag=document.getElementById('testflag');
+      flag.innerHTML='<b>FRUIT MY</b> BETA';flag.classList.add('beta');flag.hidden=true;
+      status().then(s=>{if(s?.beta)flag.hidden=false;else flag.remove()});
     }
     loadBar(.25);
     await connect(this,n=>loadBar(.3+n*.05,n?'Reconnecting… '+n+'/2':'Loading your saved garden…'));

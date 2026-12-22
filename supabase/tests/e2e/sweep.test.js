@@ -91,7 +91,7 @@ async function sweep(p,name,admin){
   for(let i=0;i<3&&await B.$('dialog.fruitCinema[open]');i++){await B.mouse.click(195,420);await B.waitForTimeout(500)}
   await close(B);await close(B);
   await sweep(B,'player-390',false);
-  log('testflag shown online:',!!await B.$('#testflag'));
+  log('beta label online:',await B.$eval('#testflag',e=>e.hidden?'hidden':e.textContent).catch(()=>'none'));
  }catch(e){console.log('TEST CRASH',e)}
  await b.close();
 })();
