@@ -3,7 +3,7 @@ const {chromium}=require('playwright');
 const out=process.argv[2]||'.';
 (async()=>{
  const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:412,height:870},deviceScaleFactor:1,isMobile:true,hasTouch:true});
- await ctx.addInitScript(()=>localStorage.setItem('guest_play_tutorial_off','{"on":true}'));
+ await ctx.addInitScript(()=>(localStorage.setItem('guest_play_tutorial_off','{"on":true}'),localStorage.setItem('guest_play_zoom_tip','{"on":true}')));
  const p=await ctx.newPage();const errors=[];
  p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
  const reqs=[];p.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:8080'))reqs.push(r.url())});

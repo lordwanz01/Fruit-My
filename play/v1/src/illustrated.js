@@ -13,6 +13,7 @@ import {DEFAULT_SCENARIO,TEST_CHAT} from './dev/testData.js';
 import {t as tr} from './i18n.js';
 import {haptics} from './haptics.js';
 import {gardenView} from './ui/gardenView.js';
+import {readPrefs,writePrefs} from './preferences.js';
 const art='./v1/assets/art/', fruit=fruitArt;
 const $=id=>document.getElementById(id);
 // Time left on a growing plot: 45s, 12m 05s, 4h 48m.
@@ -71,6 +72,8 @@ export function illustrated(g){
    const b=document.createElement('button');b.className='plotBtn';b.style.left=x/4.2+'%';b.style.top=y/6.3+'%';b.onclick=()=>g.hud.openPlot(i+1);garden.append(b);return b;
  });
  g.view=gardenView(garden);
+ // One tip per device: the zoom gestures are not visible otherwise (not during the tutorial).
+ setTimeout(()=>{if(readPrefs('zoom_tip').on||document.querySelector('#hud .tutorial'))return;writePrefs('zoom_tip',{on:true});g.hud.toast(tr('Pinch or double-tap the garden to zoom, then drag to look around'),5000)},9000);
  g.plots={celebrate:n=>pop(buttons[n-1]),burst:()=>{},screenPos(n){const r=buttons[n-1].getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}}};
  g.size={width:innerWidth,height:innerHeight};
  let lastPaint=-Infinity,lastState;
