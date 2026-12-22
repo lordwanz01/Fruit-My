@@ -114,8 +114,9 @@ declare def text;
 begin
   def := pg_get_functiondef('private.play(uuid, text, jsonb)'::regprocedure);
   if position('sellMany' in def) = 0 then
-    def := regexp_replace(def, '(begin\s+)(-- Tutorial: a player''s very first roll)',
-      E'\\1if p_type = ''sellMany'' then return private.play_many(p_uid, a); end if;\n  \\2');
+    -- first "begin" on its own line = the function body (comments may be stripped on the server)
+    def := regexp_replace(def, '(\nbegin[ \t]*\n)',
+      E'\\1  if p_type = ''sellMany'' then return private.play_many(p_uid, a); end if;\n');
     if position('sellMany' in def) = 0 then raise exception 'private.play patch did not apply'; end if;
     execute def;
   end if;
