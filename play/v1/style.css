@@ -1384,3 +1384,5 @@ body:has(#sheet.on) .svn,body[data-roll="expanded"] .svn,body:has(.tutGuide) .sv
 @keyframes dexNew{0%,100%{box-shadow:0 0 0 2px #ffd76a,0 0 10px #ffd76a66}50%{box-shadow:0 0 0 2px #fff3c4,0 0 20px #ffd76acc}}
 @keyframes dexSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.dexSil>i,.dexBig,.dexRays,.entry.dexNew,.entry.dexMystery:after,.petTile.dexMystery:after{animation:none}}
+.ld-legal a,.legalLinks a{color:#ffe08a;text-decoration:underline}
+.legalLinks{text-align:center}

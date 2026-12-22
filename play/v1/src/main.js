@@ -2,7 +2,7 @@ import {bindSounds} from './audio/touch.js';
 import {connect,GardenError,useBackend} from './cloud.js';
 import {onlineWanted} from './online/config.js';
 import {tutorial,chooseFarmer} from './ui/tutorial.js';
-import {startI18n} from './i18n.js';
+import {startI18n,lang} from './i18n.js';
 import {illustrated} from './illustrated.js';
 import {injectIconSprite} from './ui/icons.js';
 import {plotStatus} from './dev/localSim.js';
@@ -16,7 +16,7 @@ class Game {
     injectIconSprite();
     bindSounds();
     if(onlineWanted()){
-      // Opt-in online preview (/play/?online=1). Lazy-loaded so the local playtest stays light.
+      // Online game (default). /play/?local=1 is the browser-only playtest.
       const {startOnline}=await import('./online/backend.js');
       const o=await startOnline(chooseAccount,t=>loadBar(.12,t));
       useBackend(o.api);this.online=true;this.account=o.account;this.social=o.social;this.authNotice=o.notice;
@@ -52,7 +52,9 @@ function chooseAccount(notice){
     box.innerHTML=(notice?'<p class="ld-note"></p>':'')+
       '<button class="pbtn gold" data-c="guest">Play as Guest</button>'+
       '<button class="pbtn alt" data-c="google">Sign in with Google</button>'+
-      '<p class="ld-note">Guest progress is saved online for this browser. Link Google later to keep it on every device.</p>';
+      '<p class="ld-note">Guest progress is saved online for this browser. Link Google later to keep it on every device.</p>'+
+      (lang==='en'?'<p class="ld-note ld-legal">By playing you agree to the <a href="./terms.html" target="_blank" rel="noopener">Terms of Use</a> and <a href="./privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>'
+        :'<p class="ld-note ld-legal">Dengan bermain, anda bersetuju dengan <a href="./terms.html" target="_blank" rel="noopener">Terma Penggunaan</a> dan <a href="./privacy.html" target="_blank" rel="noopener">Dasar Privasi</a>.</p>');
     if(notice)box.firstChild.textContent=notice;
     document.getElementById('loadText').textContent='Choose how to play';
     document.querySelector('#loading .ld-ui').insertBefore(box,document.getElementById('loadTip'));

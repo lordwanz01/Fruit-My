@@ -434,7 +434,8 @@ export class Hud {
 
 
 
-      <p class="note">Audio choices are saved on this device. Tap a plot, your farmer or your pet for details.</p>`, (el) => {
+      <p class="note">Audio choices are saved on this device. Tap a plot, your farmer or your pet for details.</p>
+      <p class="note legalLinks"><a href="./privacy.html" target="_blank" rel="noopener">${t('Privacy Policy')}</a> · <a href="./terms.html" target="_blank" rel="noopener">${t('Terms of Use')}</a></p>`, (el) => {
       el.querySelector('#musTog').onclick = (e) => { audio.setMusic(!audio.music); e.currentTarget.setAttribute('aria-checked', audio.music); };
       el.querySelector('#sfxTog').onclick = (e) => { audio.setSfx(!audio.sfx); e.currentTarget.setAttribute('aria-checked', audio.sfx); if(audio.sfx)sfx.ui('on'); };
       const vib = el.querySelector('#vibTog');

@@ -70,7 +70,7 @@ async function play(b,url,name){
   log('online after reload, guide shown:',!!await p.$('.tutGuide'));
  }
  if(only!=='online'){
-  const p=await play(b,'http://127.0.0.1:8080/play/','local');
+  const p=await play(b,'http://127.0.0.1:8080/play/?local=1','local');
   const s=await p.evaluate(()=>JSON.parse(localStorage.getItem('fruitmy.play.guest.v1')).state);
   log('local seeds after the tutorial:',s.seeds.map(x=>x.rarity+':'+x.fruit+'×'+x.count).join(','),'| rolls',s.rolls,'| pets',s.pals.length,'| coins',s.coins);
  }
