@@ -29,8 +29,10 @@ function tint(img, o) {
   x.drawImage(img, 0, 0);
   const data = x.getImageData(0, 0, c.width, c.height), p = data.data;
   const H = o.hue / 60;
+  let seen = 0;
   for (let i = 0; i < p.length; i += 4) {
     if (p[i + 3] === 0) continue;
+    seen++;
     const r = p[i] / 255, g = p[i + 1] / 255, b = p[i + 2] / 255;
     const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
     if (d < .02 || mx < .12) continue;
@@ -47,6 +49,8 @@ function tint(img, o) {
     p[i + 1] = (g * (1 - w) + (ng + m) * w) * 255;
     p[i + 2] = (b * (1 - w) + (nb + m) * w) * 255;
   }
+  // Read-back blocked (all pixels empty): show the artwork as drawn rather than an invisible farmer.
+  if (!seen) return Promise.resolve(null);
   x.putImageData(data, 0, 0);
   return new Promise(ok => c.toBlob(b => ok(b ? URL.createObjectURL(b) : c.toDataURL()), 'image/webp', .92));
 }
@@ -59,13 +63,15 @@ export function dressAsync(src, hex) {
   if (done.has(key)) return Promise.resolve(done.get(key));
   if (!pending.has(key)) pending.set(key, new Promise(ok => {
     const img = new Image();
-    img.onload = () => tint(img, o).then(url => {
+    img.onload = () => tint(img, o).then(made => {
+      const url = made || src;
       done.set(key, url); pending.delete(key);
       document.querySelectorAll('img[data-dress]').forEach(i => { if (i.dataset.dress === key) i.src = url; });
       listeners.forEach(fn => fn(src, hex)); ok(url);
     })
       .catch(() => { pending.delete(key); ok(src); });
     img.onerror = () => { pending.delete(key); ok(src); };
+    img.onload = ((load) => () => { try { load(); } catch { pending.delete(key); ok(src); } })(img.onload);
     img.src = src;
   }));
   return pending.get(key);

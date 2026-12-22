@@ -1,6 +1,6 @@
 import {sideTiles} from '../src/ui/sideTiles.js';
 import {jetty} from '../src/online/backend.js';
-import {names,tiers,colors,tier,kg,art,step,pose,dressPoses,icon,weights,pct,rare,target,halfWidth,surges,surging,fightState,FULL,START,badges,badgeSet,medal,missionText} from './catalog.js';
+import {poseSrc,names,tiers,colors,tier,kg,art,step,pose,dressPoses,icon,weights,pct,rare,target,halfWidth,surges,surging,fightState,FULL,START,badges,badgeSet,medal,missionText} from './catalog.js';
 import {fishing,cinematic} from './effects.js';
 import {sfx} from '../src/audio/sfx.js';
 import {t} from '../src/i18n.js';
@@ -29,6 +29,8 @@ export function install(g,api=jetty){
  trigger.style.visibility='hidden';styled.then(()=>trigger.style.visibility='');
  bar.append(trigger);
  const d=document.createElement('dialog');d.className='jetty raw';document.body.append(d);
+ // Toasts sit under the open jetty dialog, so jetty messages show inside it.
+ const jNote=msg=>{if(!d.open)return g.hud.toast(msg,3500);const n=document.createElement('div');n.className='jNews';n.textContent=msg;d.append(n);setTimeout(()=>n.remove(),3500)};
  d.addEventListener('close',()=>document.body.classList.remove('jettyOpen'));
  const $=selector=>d.querySelector(selector);
  let animator,release=0,poses,state,frame,session=0,busy=false,phase,holding=false,fx={},strikeTimer=0;
@@ -106,7 +108,9 @@ export function install(g,api=jetty){
 
  function animate(draw){
    cancelAnimationFrame(animator);
-   function next(now){draw(now);animator=requestAnimationFrame(next)}
+   // Full frame rate only while it matters (charge, bite, fight); about 30 fps otherwise, to keep phones cool.
+   let last=0;
+   function next(now){if(phase==='charge'||phase==='bite'||phase==='fight'||now-last>=30){last=now;draw(now)}animator=requestAnimationFrame(next)}
    animator=requestAnimationFrame(next);
  }
  // The equipped pet comes along: it sits on the jetty, jumps at a bite and cheers a catch.
@@ -125,6 +129,8 @@ export function install(g,api=jetty){
    d.innerHTML='<div class="jWorld"><header>'+button('Back','<svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>')+'<strong><small>FRUIT MY</small>Jeti Rimba</strong><b>'+icon('coin')+Number(state.coins).toLocaleString('en-US')+'</b></header>'+
      '<div class="jShade"></div><img class="jHero" src="'+poses[0]+'" alt="">'+palHtml('jPal')+'<canvas></canvas><main></main><footer></footer></div>';
    $('#jBack').ariaLabel='Kembali';
+   // A tinted pose that fails to load falls back to the artwork as drawn (never an empty jetty).
+   $('.jHero').onerror=e=>{for(let i=0;i<3;i++)poses[i]=poseSrc(g,i);e.target.onerror=null;e.target.src=poses[0]};
    bind('Back',close);
  }
  const hook='<svg viewBox="0 0 42 44"><circle cx="31" cy="6" r="3"/><path d="M31 10v15a12 12 0 1 1-24 0v-8l6 6M28 14h6M28 18h6"/></svg>';
@@ -242,7 +248,7 @@ export function install(g,api=jetty){
    d.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{
      const id=+b.dataset.a;
      if(pick.includes(id))pick=pick.filter(x=>x!==id);
-     else if(pick.length>=3){g.hud.toast('Akuarium muat 3 sahaja. Buang satu dahulu.');return}
+     else if(pick.length>=3){jNote('Akuarium muat 3 sahaja. Buang satu dahulu.');return}
      else pick.push(id);
      sfx.ui?.('tap');draw();
    });
@@ -449,7 +455,7 @@ export function install(g,api=jetty){
    }
    if(share)share.onclick=async e=>{
      e.stopPropagation();share.classList.add('jBusy');
-     try{if(!await shareCard(card))g.hud.toast('Kad tidak dapat dibuat.')}catch(err){console.warn(err);g.hud.toast('Kad tidak dapat dibuat.')}
+     try{if(!await shareCard(card))jNote('Kad tidak dapat dibuat.')}catch(err){console.warn(err);jNote('Kad tidak dapat dibuat.')}
      share.classList.remove('jBusy');
    };
    go.onclick=e=>{e.stopPropagation();proceed()};

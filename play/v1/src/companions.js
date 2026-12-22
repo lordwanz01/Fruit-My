@@ -72,6 +72,11 @@ export function companions(g){
  };
  // Falls asleep after 45 s without a touch; any touch wakes it.
  addEventListener('pointerdown',e=>{lastInput=Date.now();if(sleeping&&!e.target.closest?.('#pal'))wake()},{capture:true,passive:true});
+ // Power saver: after 40 s without a touch (and no Auto Roll, sheet or roll panel) the garden's
+ // decorative loops pause, so a phone left open on the garden stays cool. Any touch resumes them.
+ const calm=on=>document.body.classList.toggle('calm',on);
+ addEventListener('pointerdown',()=>calm(false),{capture:true,passive:true});addEventListener('keydown',()=>calm(false),{capture:true});
+ setInterval(()=>{calm(!document.hidden&&Date.now()-lastInput>40e3&&!g.hud.sheetOpen&&g.roll.state!=='expanded'&&!g.roll.auto&&!document.body.classList.contains('jettyOpen'))},5e3);
  setInterval(()=>{if(!document.hidden&&!sleeping&&Date.now()-lastInput>45e3&&!g.hud.sheetOpen&&g.roll.state!=='expanded'&&!g.roll.auto)sleep()},5e3);
  function clear(){
    action++;clearTimeout(idle);
@@ -90,7 +95,7 @@ export function companions(g){
    if(reduced.matches||pal.hidden)return;
    idle=setTimeout(()=>{
      if(sleeping)return;
-     if(document.hidden||g.hud.sheetOpen||g.roll.state==='expanded')return rest();
+     if(document.hidden||g.hud.sheetOpen||g.roll.state==='expanded'||document.body.classList.contains('jettyOpen'))return rest();
      const options=[0,1,5,6].filter(i=>i!==pos);
      walk(options[Math.floor(Math.random()*options.length)]);
    },4500+Math.random()*4500);
