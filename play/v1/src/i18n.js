@@ -17,6 +17,7 @@ const MS = new Map(Object.entries({
   'Loading fruits…': 'Memuatkan buah…',
   'Guest playtest': 'Ujian main Guest',
   'Online preview': 'Pratonton dalam talian',
+  'Your progress is saved on the server': 'Kemajuan anda disimpan di server',
   'Every seed you roll is free.': 'Setiap benih yang anda roll adalah percuma.',
   'Collecting coins never removes your fruit.': 'Mengutip syiling tidak membuang buah anda.',
   'Rarer fruits earn more coins every 10 seconds.': 'Buah yang lebih jarang memberi lebih banyak syiling setiap 10 saat.',
