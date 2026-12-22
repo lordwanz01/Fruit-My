@@ -2,15 +2,17 @@ import {readPrefs,writePrefs} from '../preferences.js';
 import {lang} from '../i18n.js';
 import {install, installed} from './install.js';
 import {sfx} from '../audio/sfx.js';
+import {firstEggFree} from '../config/gameConfig.js';
 
 // FRUIT MY · full first-time tutorial (owner request 2026-12-22).
 //
-// A pointing hand shows exactly which button to tap, and the rest of the
-// screen is dimmed and does not take taps, so the tutorial cannot be skipped.
-// A step finishes only when the player really did it; online, every step is
-// checked again by the server, which pays the approved reward once.
-// When no target can be found (an unexpected panel), nothing is blocked, so a
-// player can never be stuck. The last card (install the app) can be skipped.
+// A pointing hand shows exactly which button to tap. Everything else on the
+// screen is dimmed and takes no taps until the tutorial is finished, including
+// while waiting (growing fruit, a bite). A step finishes only when the player
+// really did it; online, every step is checked again by the server, which pays
+// the approved reward once. Safety: if no target can be found for 12 s (an
+// unexpected screen), taps are let through so a player is never stuck.
+// The last card (install the app) can be skipped.
 const L = (ms, en) => (lang === 'en' ? en : ms);
 export const STEPS = [
   ['plant', L('Tanam benih Pisang percuma anda.', 'Plant your free Pisang seed.')],
@@ -131,7 +133,7 @@ export function tutorial(g) {
       if (sheetOpen()) return closeSheet();
       const i = plotIndex(st => st.state === 'growing' || st.state === 'mature');
       const st = i >= 0 && g.statusOf(g.state.plots[i]);
-      if (st && st.state === 'growing') { return {el: plotBtn(i), wait: true, text: L('Benih sedang tumbuh… ' + Math.ceil(st.remainingSec) + ' saat lagi. Buah Common masak dalam 30 saat.', 'Growing… ' + Math.ceil(st.remainingSec) + ' s left. Common fruit ripens in 30 seconds.')}; }
+      if (st && st.state === 'growing') { return {el: plotBtn(i), wait: true, text: L('Benih sedang tumbuh… ' + Math.ceil(st.remainingSec) + ' saat lagi. Buah jarang ambil masa lebih lama untuk masak.', 'Growing… ' + Math.ceil(st.remainingSec) + ' s left. Rarer fruits take longer to ripen.')}; }
       if (st && st.state === 'mature') {
         if (k === 'grow') finish('grow');
         if (st.pending < 1) return {el: plotBtn(i), wait: true, text: L('Buah sudah masak! Buah masak menghasilkan syiling setiap 10 saat. Tunggu syiling pertama…', 'Ripe! Ripe fruit makes coins every 10 seconds. Waiting for the first coin…')};
@@ -155,9 +157,9 @@ export function tutorial(g) {
     if (k === 'hatch') {
       if (sheetOpen() && g.hud.sheetKey === 'pets') {
         const h = $('#sheetBody [data-hatch]');
-        if (h) return g.state.coins >= 10
-          ? {el: h, text: L('Ada 2 telur: Nature dan Celestial. Tekan untuk tetaskan pet pertama anda!', 'There are 2 eggs: Nature and Celestial. Tap to hatch your first pet!')}
-          : {text: L('Anda perlukan 10 syiling untuk tetas telur. Kutip syiling dari kebun dahulu.', 'You need 10 coins to hatch an egg. Collect coins from your garden first.'), pass: true};
+        if (h) return (firstEggFree(g.state) || g.state.coins >= 5000)
+          ? {el: h, text: L('Ada 2 telur: Nature dan Celestial. Telur pertama anda PERCUMA! Tekan untuk tetaskan pet pertama.', 'There are 2 eggs: Nature and Celestial. Your first egg is FREE! Tap to hatch your first pet.')}
+          : {text: L('Anda perlukan 5,000 syiling untuk tetas telur. Kutip syiling dari kebun dahulu.', 'You need 5,000 coins to hatch an egg. Collect coins from your garden first.'), pass: true};
         const tab = $('#sheetBody [data-egg="nature"]');
         if (tab) return {el: tab, text: L('Pilih telur Nature.', 'Choose the Nature egg.')};
       }
@@ -188,6 +190,9 @@ export function tutorial(g) {
   let installShown = false;
   function paintCard(top, text, total) {
     const k = current(), i = k ? steps.findIndex(([x]) => x === k) : steps.length;
+    const sig = k + '|' + text + '|' + top + '|' + phase;
+    if (sig === cardText) return;
+    cardText = sig;
     q('.tutCard small').textContent = phase === 'install' ? L('Langkah terakhir', 'Last step') : 'Tutorial ' + Math.min(i + 1, total) + '/' + total;
     q('.tutCard b').textContent = k ? steps[i][1] : L('Hampir siap!', 'Almost done!');
     q('.tutCard p').textContent = text;
@@ -231,7 +236,7 @@ export function tutorial(g) {
     show(hand, true);
     return {x, y, W, H};
   }
-  let last = '';
+  let last = '', lostSince = 0, cardText = '';
   function tick() {
     if (phase === 'end') return;
     const host = $('dialog.jetty[open]') || $('dialog.jLoad[open]') || document.body;
@@ -247,12 +252,19 @@ export function tutorial(g) {
     const el = p.el && seen(p.el) ? p.el : null;
     const o = root.getBoundingClientRect();
     if (!el) {
+      lostSince ||= performance.now();
+      const stuck = performance.now() - lostSince > 12000;
+      const key = 'none|' + p.text + '|' + stuck;
+      if (key === last) return;
+      last = key;
       show(hand, false); show(ring, false);
       ['t', 'b', 'l', 'r'].forEach(k => show(dims[k], false));
-      show(dims.all, !!p.block);
+      show(dims.all, true);
+      dims.all.classList.toggle('pass', stuck);
       paintCard(true, p.text, total);
       return;
     }
+    lostSince = 0;
     const r = el.getBoundingClientRect(), pad = 6;
     const L1 = r.left - o.left - pad, T1 = r.top - o.top - pad, R1 = r.right - o.left + pad, B1 = r.bottom - o.top + pad;
     const key = [L1, T1, R1, B1, p.text, p.wait].map(v => typeof v === 'number' ? Math.round(v) : v).join();
@@ -263,17 +275,19 @@ export function tutorial(g) {
     Object.assign(dims.b.style, {left: 0, top: B1 + 'px', width: '100%', bottom: 0, height: 'auto'});
     Object.assign(dims.l.style, {left: 0, top: Math.max(0, T1) + 'px', width: Math.max(0, L1) + 'px', height: (B1 - Math.max(0, T1)) + 'px'});
     Object.assign(dims.r.style, {left: R1 + 'px', top: Math.max(0, T1) + 'px', right: 0, width: 'auto', height: (B1 - Math.max(0, T1)) + 'px'});
-    ['t', 'b', 'l', 'r'].forEach(k => { show(dims[k], true); dims[k].classList.toggle('pass', !!p.wait && !p.block); });
+    ['t', 'b', 'l', 'r'].forEach(k => show(dims[k], true));
     Object.assign(ring.style, {left: L1 + 'px', top: T1 + 'px', width: (R1 - L1) + 'px', height: (B1 - T1) + 'px'});
     show(ring, true);
     ring.classList.toggle('wait', !!p.wait);
     if (p.wait) show(hand, false); else place(r, p.hold);
     paintCard((r.top + r.height / 2 - o.top) > o.height * 0.42, p.text, total);
   }
-  const timer = setInterval(tick, 160);
+  const timer = setInterval(tick, 250);
+  const soon = () => { setTimeout(tick, 60); setTimeout(tick, 400); };
   addEventListener('resize', tick);
+  addEventListener('pointerup', soon, true);
   function stop() {
-    clearInterval(timer); removeEventListener('resize', tick);
+    clearInterval(timer); removeEventListener('resize', tick); removeEventListener('pointerup', soon, true);
     document.removeEventListener('fm:catch', onCatch);
     root.remove(); marker.remove();
   }

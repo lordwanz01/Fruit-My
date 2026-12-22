@@ -39,13 +39,13 @@ export const ROLL = {
 // ---------------------------------------------------------------- growth & income
 /** growthSec: time to maturity. coinsPer10s: base income once mature. */
 export const GROWTH = {
-  common:    { growthSec: 30,        coinsPer10s: 1 },
-  uncommon:  { growthSec: 60,        coinsPer10s: 3 },
-  rare:      { growthSec: 3 * 60,    coinsPer10s: 8 },
-  epic:      { growthSec: 15 * 60,   coinsPer10s: 20 },
-  legendary: { growthSec: 60 * 60,   coinsPer10s: 60 },
-  mythic:    { growthSec: 2 * 3600,  coinsPer10s: 150 },
-  secret:    { growthSec: 6 * 3600,  coinsPer10s: 300 },
+  common:    { growthSec: 5,         coinsPer10s: 1 },
+  uncommon:  { growthSec: 30,        coinsPer10s: 3 },
+  rare:      { growthSec: 5 * 60,    coinsPer10s: 8 },
+  epic:      { growthSec: 30 * 60,   coinsPer10s: 20 },
+  legendary: { growthSec: 2 * 3600,  coinsPer10s: 60 },
+  mythic:    { growthSec: 4 * 3600,  coinsPer10s: 150 },
+  secret:    { growthSec: 8 * 3600,  coinsPer10s: 300 },
 };
 export const INCOME_TICK_SEC = 10;
 export const OFFLINE_INCOME_CAP_SEC = 8 * 3600;
@@ -55,7 +55,7 @@ export const GARDEN = {
   startingPlots: 4,
   maxPlots: 9,
   /** coin price to unlock plot N */
-  unlockPrice: { 5: 10_000, 6: 50_000, 7: 250_000, 8: 1_000_000, 9: 100_000_000 },
+  unlockPrice: { 5: 50_000, 6: 500_000, 7: 5_000_000, 8: 50_000_000, 9: 500_000_000 },
 };
 
 // ---------------------------------------------------------------- seed inventory
@@ -76,8 +76,8 @@ export const SEED_SELL = {
 
 // ---------------------------------------------------------------- pets
 export const EGGS = {
-  nature:    { name: 'Nature Egg',    price: 10 },
-  celestial: { name: 'Celestial Egg', price: 10 },
+  nature:    { name: 'Nature Egg',    price: 5000 },
+  celestial: { name: 'Celestial Egg', price: 5000 },
 };
 /** Pet rarity odds in PERCENT (same for both eggs, sum = 100). */
 export const PET_RARITY_ODDS = {
@@ -111,8 +111,18 @@ export const SHINY = { normal: 100 - PET_RARITY_ODDS.secret, shiny: PET_RARITY_O
 /** Coins for selling one pet (same as the server's cfg 'pet_sell_coins'). Kept below the
  *  egg price on average, so hatching and selling never makes coins. Shiny: same price. */
 export const PET_SELL = {
+  common: 1000, uncommon: 1500, rare: 2500, epic: 5000, legendary: 15000, mythic: 50000, secret: 250000,
+};
+/** Pets hatched before economy v2 (eggs at 10 coins) and the free first pet keep these. */
+export const PET_SELL_V1 = {
   common: 2, uncommon: 3, rare: 5, epic: 10, legendary: 30, mythic: 100, secret: 500,
 };
+/** Resale price of one owned pet ({id or rarity, era}). Era 1 = old prices. */
+export const petSellPrice = (p) => (p.era === 2 ? PET_SELL : PET_SELL_V1)[p.rarity];
+/** The first egg of an account is free (the server says so in state.freeEgg). */
+export const firstEggFree = (st) => st.freeEgg ?? (!st.pals?.length && !st.petsFound?.length);
+/** Storage cap (ms) for a new window: 8 h, longer with a growth pet. */
+export const capMsFor = (ability) => Math.round(OFFLINE_INCOME_CAP_SEC * 1000 * (100 + (ability?.type === 'growth' ? ability.value : 0)) / 100);
 
 // ---------------------------------------------------------------- starter account
 export const STARTER = {

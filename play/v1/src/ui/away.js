@@ -28,7 +28,7 @@ export function startAway(g){
   if(!total)return;
   // Wait for the daily reward, tutorial or any other sheet to close first (up to 30 s).
   if(g.hud.sheetOpen||g.roll?.stage?.cinematicPlaying){if(tries++<15)setTimeout(()=>report(away),2000);return}
-  const capped=rows.some(x=>now-x.s.from>=CAP_MS);
+  const capped=rows.some(x=>now-x.s.from>=(x.p.capMs||CAP_MS));
   const list=rows.map(({p,s})=>{
    const f=CATALOG.find(c=>c.id===p.fruit),m=p.mutation||'normal';
    return '<div class="awayRow"><img alt="" src="'+g.icons.fruit(p.fruit)+'"><span><b>'+esc(f?.name||p.fruit)+'</b>'+

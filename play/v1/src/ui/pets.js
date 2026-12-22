@@ -1,4 +1,4 @@
-import {PETS,EGGS,PET_RARITY_ODDS,SHINY,PET_SELL} from '../config/gameConfig.js';
+import {PETS,EGGS,PET_RARITY_ODDS,SHINY,petSellPrice,firstEggFree} from '../config/gameConfig.js';
 import {fmtPct} from './format.js';
 import {sfx} from '../audio/sfx.js';
 import {CINEMATIC} from '../roll/SpecialReveal.js';
@@ -31,7 +31,7 @@ export function nursery(h,tab='nature',scroll=0){
  ${own?owned||'<p class="lead">Hatch your first companion from either egg. Your first pet equips automatically.</p>':`
  <div class="nestInfo"><span>Tap a pet to preview</span><span>✦ Shiny ${SHINY.shiny}%</span></div>
  <div class="petGrid">${pets.map(p=>card(p,found.has(p.id))).join('')}</div>
- <div class="hatchBar"><button class="pbtn" data-hatch>Hatch ${egg.name} · ${amount(egg.price)} coins</button></div>`}
+ <div class="hatchBar"><button class="pbtn" data-hatch>${firstEggFree(st)?t('Hatch '+egg.name+' · FREE'):`Hatch ${egg.name} · ${amount(egg.price)} coins`}</button></div>`}
  `,el=>{
  el.scrollTop=scroll;
  el.querySelectorAll('[data-egg]').forEach(b=>b.onclick=()=>nursery(h,b.dataset.egg));
@@ -60,7 +60,7 @@ function holdHatch(btn){
 async function hatchEgg(h,tab,btn,scroll){
  const g=h.game,egg=EGGS[tab];
  if(h.hatching)return;
- if(g.state.coins<egg.price)return sfx.error(),h.toast('Need '+amount(egg.price-g.state.coins)+' more coins');
+ if(!firstEggFree(g.state)&&g.state.coins<egg.price)return sfx.error(),h.toast('Need '+amount(egg.price-g.state.coins)+' more coins');
  if(Date.now()<hatchReadyAt)return holdHatch(btn);
  h.hatching=true;btn.disabled=true;
  try{
@@ -117,7 +117,7 @@ function detail(h,p,tab,scroll,index=-1,born=false){
  <div class="btnrow"><button class="pbtn alt" data-back>Back</button>
  ${preview?'<button class="pbtn" aria-pressed="false" data-glow>Try Shiny</button>':`<button class="pbtn" data-equip>${active?'Call pet':'Equip'}</button>`}</div>
  ${CINEMATIC.has(p.rarity)&&g.roll?.present?'<div class="btnrow"><button class="pbtn alt" data-watch>▶ <span>Watch animation</span></button></div>':''}
- ${preview||born?'':`<div class="btnrow"><button class="pbtn alt petSell" data-sell ${active?'disabled':''}>Sell · ${amount(PET_SELL[p.rarity])} coins</button></div>
+ ${preview||born?'':`<div class="btnrow"><button class="pbtn alt petSell" data-sell ${active?'disabled':''}>Sell · ${amount(petSellPrice(p))} coins</button></div>
  <p class="note">${active?'Equip another pet before selling this one.':'Sold pets are gone for good. Shiny pets sell for the same price.'}</p>`}
  ${born?`<div class="btnrow"><button class="pbtn gold" data-again>Hatch again · ${EGGS[p.egg].name} · ${amount(EGGS[p.egg].price)} coins</button></div><p class="lead hatchCoins">${amount(g.state.coins)} coins</p>`:''}`,el=>{
  el.scrollTop=0;
@@ -143,8 +143,8 @@ function detail(h,p,tab,scroll,index=-1,born=false){
   // Two taps: the first arms the button for 3 s, the second sells.
   let armed=0;
   sell.onclick=async()=>{
-   if(Date.now()>armed){armed=Date.now()+3000;sell.classList.add('armed');sell.textContent=t('Tap again to sell · '+amount(PET_SELL[p.rarity])+' coins');sfx.ui('tap');
-    setTimeout(()=>{if(sell.isConnected&&Date.now()>armed){sell.classList.remove('armed');sell.textContent=t('Sell · '+amount(PET_SELL[p.rarity])+' coins')}},3100);return}
+   if(Date.now()>armed){armed=Date.now()+3000;sell.classList.add('armed');sell.textContent=t('Tap again to sell · '+amount(petSellPrice(p))+' coins');sfx.ui('tap');
+    setTimeout(()=>{if(sell.isConnected&&Date.now()>armed){sell.classList.remove('armed');sell.textContent=t('Sell · '+amount(petSellPrice(p))+' coins')}},3100);return}
    armed=0;sell.disabled=true;
    try{
     const r=await g.act('sell',{pet:index,petId:p.id});
