@@ -6,7 +6,7 @@ async function page(b,name){
  // Safety: a test must never reach a real Supabase project.
  await ctx.route(/supabase\.(co|com)/,r=>{console.error('BLOCKED real Supabase request',r.request().url());return r.abort()});
  // The guided tutorial has its own test (tutorial.test.js); here it stays out of the way.
- await ctx.addInitScript(()=>(localStorage.setItem('guest_play_tutorial_off','{"on":true}'),localStorage.setItem('guest_play_zoom_tip','{"on":true}')));
+ await ctx.addInitScript(()=>(localStorage.setItem('guest_play_tutorial_off','{"on":true}'),localStorage.setItem('guest_play_zoom_tip2','{"on":true}')));
  const p=await ctx.newPage();p.errors=[];
  p.on('pageerror',e=>p.errors.push(e.message));p.on('console',m=>{if(m.type()==='error')p.errors.push(m.text())});
  p.on('dialog',d=>d.accept());return p;
