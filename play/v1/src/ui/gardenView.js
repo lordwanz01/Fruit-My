@@ -20,10 +20,10 @@ export function gardenView(terrace){
   const top=terrace.offsetTop+.45*terrace.offsetHeight,ox=innerWidth/2+x,oy=top+y,r=k/z;
   x=px-(px-ox)*r-innerWidth/2;y=py-(py-oy)*r-top;z=k;draw();
  };
- // + / − buttons, just above the Mancing tile
+ // + / − buttons, under the settings button
  const box=document.createElement('div');box.className='gZoom';
  box.innerHTML='<button type="button" data-z="1" aria-label="Zoom in">+</button><button type="button" data-z="-1" aria-label="Zoom out">−</button>';
- (document.querySelector('#hud .bottom')||document.body).append(box);
+ (document.getElementById('hud')||document.body).append(box);
  const [plus,minus]=box.querySelectorAll('button');
  function buttons(){plus.disabled=z>=STEPS.at(-1)-.01;minus.disabled=z<=1.01}
  box.onclick=e=>{

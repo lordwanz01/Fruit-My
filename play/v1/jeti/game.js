@@ -1,3 +1,4 @@
+import {sideTiles} from '../src/ui/sideTiles.js';
 import {jetty} from '../src/online/backend.js';
 import {names,tiers,colors,tier,kg,art,step,pose,dressPoses,icon,weights,pct,rare,target,halfWidth,surges,surging,fightState,FULL,START,badges,badgeSet,medal,missionText} from './catalog.js';
 import {fishing,cinematic} from './effects.js';
@@ -89,7 +90,7 @@ export function install(g,api=jetty){
  }
  // Garden aquarium tile (left, mirroring the Mancing tile). Shown once something has been caught.
  const aqua=document.createElement('button');aqua.className='jAqua';aqua.type='button';aqua.hidden=true;
- aqua.setAttribute('aria-label','Akuarium');aqua.style.visibility='hidden';styled.then(()=>aqua.style.visibility='');bar.append(aqua);
+ aqua.setAttribute('aria-label','Akuarium');aqua.style.visibility='hidden';styled.then(()=>aqua.style.visibility='');sideTiles().append(aqua);
  function showTank(){
    const items=state?.aquarium||[],caught=state&&Object.keys(state.bag||{}).length>0;
    aqua.hidden=!caught;if(!caught)return;
