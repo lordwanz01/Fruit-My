@@ -5,6 +5,8 @@ async function page(b,name){
  const ctx=await b.newContext({viewport:{width:412,height:870},isMobile:true,hasTouch:true});
  // Safety: a test must never reach a real Supabase project.
  await ctx.route(/supabase\.(co|com)/,r=>{console.error('BLOCKED real Supabase request',r.request().url());return r.abort()});
+ // The guided tutorial has its own test (tutorial.test.js); here it stays out of the way.
+ await ctx.addInitScript(()=>localStorage.setItem('guest_play_tutorial_off','{"on":true}'));
  const p=await ctx.newPage();p.errors=[];
  p.on('pageerror',e=>p.errors.push(e.message));p.on('console',m=>{if(m.type()==='error')p.errors.push(m.text())});
  p.on('dialog',d=>d.accept());return p;
@@ -17,7 +19,9 @@ async function age(secs){const c=new Client({database:process.env.TEST_DB||'frui
   collected_at=collected_at-make_interval(secs=>$1),accrual_at=accrual_at-make_interval(secs=>$1) where fruit_id is not null`,[secs]);await c.end()}
 const ready=async p=>{await p.waitForSelector('#loading.done',{timeout:20000});
  const go=await p.waitForSelector('#farmerGo',{timeout:1500}).catch(()=>null);
- if(go){console.log('  farmer chooser:',await p.$eval('#sheetBody h2',e=>e.textContent));await go.click();await p.waitForTimeout(400)}};
+ if(go){console.log('  farmer chooser:',await p.$eval('#sheetBody h2',e=>e.textContent));await go.click();await p.waitForTimeout(400)}
+ // The daily login reward opens by itself after ~1.5 s; close it so the test can go on.
+ if(await p.waitForSelector('#sheet.on[data-kind="daily"]',{timeout:3500}).catch(()=>null)){await p.click('#sheetClose');await p.waitForTimeout(400)}};
 async function q(sql,v){const c=new Client({database:process.env.TEST_DB||'fruitmy_phase2a_e2e'});await c.connect();const r=await c.query(sql,v);await c.end();return r.rows}
 const toast=p=>p.waitForTimeout(500).then(()=>p.textContent('#toast'));
 async function openProfile(p){await p.click('#btnProfile');await p.waitForSelector('#acct .btnrow',{timeout:5000})}
@@ -31,7 +35,7 @@ async function openProfile(p){await p.click('#btnProfile');await p.waitForSelect
  await A.waitForSelector('.ld-account button');await A.screenshot({path:out+'/online-1-choose.png'});
  await A.click('[data-c="guest"]');await ready(A);
  log('A tag:',await A.textContent('#pTag'),'| name:',await A.textContent('#pName'),'| coins:',await A.textContent('#coinVal'));
- log('A tutorial:',(await A.$eval('.tutorial',e=>e.innerText)).replace(/\n/g,' '));
+ log('A tutorial (off in this test):',!await A.$('.tutGuide'));
  // ---- real server gameplay (Phase 2B): plant -> grow -> collect -> roll -> hatch
  await A.click('.plotBtn >> nth=0');await A.waitForSelector('#plotCard .seed');await A.click('#plotCard .seed');
  log('A plant toast:',await toast(A));

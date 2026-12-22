@@ -1301,3 +1301,38 @@ i.ttl{display:inline-block;font-style:normal;font-size:.72em;font-weight:700;let
 .loading .ld-tip{text-align:center;max-width:none;color:#a9dcd5!important}
 .loading .ld-account{width:auto;margin-top:2px}
 @media(prefers-reduced-motion:reduce){.ld-art,.ld-art *,.loading .vine i b{animation:none!important}}
+
+/* ---------------------------------------------------------------- tutorial guide (pointing hand) */
+.tutGuide{position:fixed;inset:0;z-index:9000;pointer-events:none;font-family:inherit}
+.tutGuide[hidden]{display:none}
+.tutDim{position:absolute;display:none;background:rgba(1,16,22,.62);pointer-events:auto}
+.tutDim.on{display:block}
+.tutDim.pass{pointer-events:none;background:rgba(1,16,22,.38)}
+.tutDim.all{inset:0;background:rgba(1,16,22,.58)}
+.tutRing{position:absolute;display:none;border-radius:16px;border:2.5px solid #ffd76a;box-shadow:0 0 0 4px rgba(255,215,106,.25),0 0 22px 4px rgba(255,200,80,.55);animation:tutRing 1.2s ease-in-out infinite}
+.tutRing.on{display:block}
+.tutRing.wait{border-color:#6ff0dd;box-shadow:0 0 0 4px rgba(111,240,221,.2),0 0 18px 3px rgba(111,240,221,.45)}
+@keyframes tutRing{50%{box-shadow:0 0 0 9px rgba(255,215,106,0),0 0 30px 8px rgba(255,200,80,.75)}}
+.tutHand{position:absolute;display:none;width:58px;height:58px;margin-left:-20px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.55));animation:tutTap 1s ease-in-out infinite;transform-origin:20px 4px}
+.tutHand.on{display:block}
+.tutHand svg{width:100%;height:100%;display:block}
+.tutHand.down{margin-top:-58px;animation-name:tutTapDown;transform-origin:20px 54px}
+.tutHand.down svg{transform:rotate(180deg) scaleX(-1)}
+.tutHand.hold{animation-duration:1.8s}
+@keyframes tutTap{0%,100%{transform:translateY(14px)}45%{transform:translateY(0) scale(.92)}60%{transform:translateY(0) scale(.92)}}
+@keyframes tutTapDown{0%,100%{transform:translateY(-14px)}45%{transform:translateY(0) scale(.92)}60%{transform:translateY(0) scale(.92)}}
+.tutCard{position:absolute;left:50%;top:calc(14px + var(--sat,0px));transform:translateX(-50%);width:min(90%,380px);box-sizing:border-box;padding:11px 15px 12px;border-radius:18px;
+  background:linear-gradient(180deg,rgba(9,52,58,.97),rgba(4,30,36,.97));border:1.5px solid rgba(255,215,106,.75);box-shadow:0 10px 28px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.12);
+  color:#eafffb;text-align:left;pointer-events:auto;animation:tutIn .35s ease both}
+.tutCard.low{top:auto;bottom:calc(16px + var(--sab,0px))}
+.tutCard.mid{top:50%;bottom:auto;transform:translate(-50%,-60%);text-align:center}
+.tutCard small{display:block;color:#ffd76a;font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:10.5px}
+.tutCard b{display:block;font-family:Fredoka,inherit;font-size:16px;font-weight:600;margin:2px 0 3px;color:#fff}
+.tutCard p{margin:0;font-size:13px;line-height:1.35;color:#cdeee8}
+.tutCard p:empty{display:none}
+.tutBtns{display:flex;gap:8px;margin-top:10px}
+.tutBtns:empty{display:none}
+.tutBtns .pbtn{flex:1}
+@keyframes tutIn{from{opacity:0;translate:0 -8px}}
+@media (prefers-reduced-motion:reduce){.tutHand,.tutRing{animation:none}}
+body:has(.tutGuide) .toast{z-index:9100}

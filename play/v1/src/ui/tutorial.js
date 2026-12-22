@@ -1,60 +1,81 @@
-// FRUIT MY · first-time tutorial (Phase 2A).
-//
-// Six short steps shown in a small bubble under the top bar. A step finishes
-// only when the player really did it (a successful server/local action, or the
-// panel being opened). Online, each finished step is reported to the server,
-// which checks it again and pays any approved reward ONCE (rewards are 0 until
-// approved). Old local gardens that already have progress never see it.
 import {readPrefs,writePrefs} from '../preferences.js';
+import {lang} from '../i18n.js';
+import {install, installed} from './install.js';
+import {sfx} from '../audio/sfx.js';
 
+// FRUIT MY · full first-time tutorial (owner request 2026-12-22).
+//
+// A pointing hand shows exactly which button to tap, and the rest of the
+// screen is dimmed and does not take taps, so the tutorial cannot be skipped.
+// A step finishes only when the player really did it; online, every step is
+// checked again by the server, which pays the approved reward once.
+// When no target can be found (an unexpected panel), nothing is blocked, so a
+// player can never be stuck. The last card (install the app) can be skipped.
+const L = (ms, en) => (lang === 'en' ? en : ms);
 export const STEPS = [
-  ['plant', 'Tap an empty plot and plant your free Pisang seed.'],
-  ['grow', 'Your seed is growing. Wait until the fruit is ripe.'],
-  ['collect', 'Ripe fruit earns coins. Tap Collect All.'],
-  ['roll', 'Rolling is free. Tap ROLL to get a new seed.'],
-  ['inventory', 'Open Seeds to plant, lock, sell or replay your seeds.'],
-  ['eggs', 'Pets hatch from eggs and give one bonus. Open the Pet Nursery.'],
+  ['plant', L('Tanam benih Pisang percuma anda.', 'Plant your free Pisang seed.')],
+  ['grow', L('Tunggu buah masak.', 'Wait for the fruit to ripen.')],
+  ['collect', L('Kutip syiling.', 'Collect coins.')],
+  ['roll', L('Roll benih baharu.', 'Roll a new seed.')],
+  ['inventory', L('Buka beg benih.', 'Open your seeds.')],
+  ['eggs', L('Kenali telur pet.', 'Meet the pet eggs.')],
+  ['hatch', L('Tetaskan pet pertama.', 'Hatch your first pet.')],
+  ['fish', L('Tangkap ikan pertama.', 'Catch your first fish.')],
 ];
-// The local playtest keeps its old key; each online account gets its own, so a
-// browser that played the local playtest still shows the steps to a new account.
 const prefKey = g => (g.online ? 'tutorial.' + (g.state.player.publicId || 'online') : 'tutorial');
+const $ = s => document.querySelector(s);
+const seen = el => {
+  if (!el || !el.isConnected || el.hidden || el.disabled) return false;
+  const r = el.getBoundingClientRect();
+  return r.width > 2 && r.height > 2 && getComputedStyle(el).visibility !== 'hidden';
+};
+const HAND = '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="tutHandG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#ffe6b0"/></linearGradient></defs>'
+  + '<path d="M26 6c3 0 5 2 5 5v17l2-1c2-1 5 0 6 2l1 1c2-1 5 0 6 2l1 1c2-1 5 0 6 3v12c0 9-6 16-15 16h-4c-6 0-10-3-13-8L13 41c-1-2 0-5 2-6s5-1 6 1l1 2V11c0-3 2-5 4-5z" fill="url(#tutHandG)" stroke="#5a3200" stroke-width="3" stroke-linejoin="round"/>'
+  + '<path d="M31 30v8m9-7v7m8-5v6" stroke="#c98a2a" stroke-width="2.4" stroke-linecap="round"/></svg>';
 
 export function tutorial(g) {
   const s = g.state, KEY = prefKey(g), saved = readPrefs(KEY);
   const fresh = s.rolls === 0 && s.coins === 0 && !s.pals.length;
+  const steps = STEPS.filter(([k]) => g.online || k !== 'fish');   // the jetty is online only
   const done = new Set(g.online ? s.tutorial || [] : saved.done || []);
   if (!g.online && !saved.done && !fresh) return;           // existing local garden: no tutorial
-  if (saved.hidden || done.size >= STEPS.length) return;
+  if (!g.online && done.has('eggs')) { done.add('hatch'); } // finished the old local tutorial
+  if (saved.hidden || readPrefs('tutorial_off').on) return; // skipped under the old tutorial; browser tests of other features
+  const serverDone = () => steps.every(([k]) => done.has(k));
+  if (serverDone() && (!saved.started || saved.end)) return;
+  writePrefs(KEY, {...readPrefs(KEY), started: true});
 
-  const el = document.createElement('div');
-  el.className = 'tutorial';
-  el.setAttribute('role', 'status');
-  el.innerHTML = '<small></small><b></b><button type="button" aria-label="Hide tutorial">Skip</button>';
-  document.getElementById('hud').append(el);
-  el.querySelector('button').onclick = () => { writePrefs(KEY, {...readPrefs(KEY), hidden: true}); stop(); };
+  // A marker in the HUD keeps the daily reward and install offers quiet meanwhile.
+  const marker = document.createElement('i');
+  marker.className = 'tutorial'; marker.hidden = true;
+  document.getElementById('hud').append(marker);
+  const root = document.createElement('div');
+  root.className = 'tutGuide';
+  root.innerHTML = '<i class="tutDim t"></i><i class="tutDim b"></i><i class="tutDim l"></i><i class="tutDim r"></i><i class="tutDim all"></i>'
+    + '<i class="tutRing"></i><i class="tutHand">' + HAND + '</i>'
+    + '<div class="tutCard" role="status"><small></small><b></b><p></p><div class="tutBtns"></div></div>';
+  document.body.append(root);
+  const q = c => root.querySelector(c), card = q('.tutCard'), ring = q('.tutRing'), hand = q('.tutHand');
+  const dims = {t: q('.t'), b: q('.b'), l: q('.l'), r: q('.r'), all: q('.all')};
 
-  const current = () => STEPS.find(([k]) => !done.has(k))?.[0];
-  function paint() {
-    const k = current();
-    if (!k) { el.querySelector('small').textContent = 'Tutorial complete'; el.querySelector('b').textContent = 'Your garden is ready. Have fun!'; setTimeout(stop, 4000); return; }
-    const i = STEPS.findIndex(([x]) => x === k);
-    el.querySelector('small').textContent = `Tutorial ${i + 1}/${STEPS.length}`;
-    el.querySelector('b').textContent = STEPS[i][1];
-  }
+  let phase = 'steps';          // steps → home (back from the jetty) → install → end
+  const current = () => steps.find(([k]) => !done.has(k))?.[0];
   let busy = Promise.resolve();
   function finish(k) {
     if (current() !== k) return;
-    done.add(k); paint();
+    done.add(k); sfx.ui?.('sell');
     if (!g.online) {
       writePrefs(KEY, {...readPrefs(KEY), done: [...done]});
-      if (k === STEPS.at(-1)[0]) g.act('tutorialReward').then(d => d?.gain && g.hud.toast('Tutorial reward +' + d.gain + ' coins · hatch your first pet!'));
-      return;
+      if (k === 'eggs') g.act('tutorialReward').then(d => d?.gain && g.hud.toast(L('Ganjaran tutorial +', 'Tutorial reward +') + d.gain + L(' syiling · tetaskan pet pertama anda!', ' coins · hatch your first pet!')));
+    } else {
+      // The server re-checks the step; if it disagrees, the step is shown again.
+      busy = busy.then(() => g.account.tutorial(k)).then(d => {
+        if (d?.code === 'not_done' || d?.code === 'order') done.delete(k);
+        else if (d?.reward > 0) { g.hud.toast(L('Ganjaran tutorial +', 'Tutorial reward +') + d.reward + L(' syiling · tetaskan pet pertama anda!', ' coins · hatch your first pet!')); return g.act('load'); }
+      }, () => {});
     }
-    // The server re-checks the step; if it disagrees, the step is shown again.
-    busy = busy.then(() => g.account.tutorial(k)).then(d => {
-      if (d?.code === 'not_done' || d?.code === 'order') { done.delete(k); paint(); }
-      else if (d?.reward > 0) { g.hud.toast('Tutorial reward +' + d.reward + ' coins · hatch your first pet!'); return g.act('load'); }
-    }, () => {});
+    if (k === 'fish') phase = 'home';
+    setTimeout(tick);
   }
 
   // Successful actions move the tutorial forward.
@@ -65,17 +86,198 @@ export function tutorial(g) {
       if (type === 'plant') finish('plant');
       if (type === 'collect') { finish('grow'); finish('collect'); }
       if (type === 'roll' && d.roll) finish('roll');
+      if (type === 'hatch' && d.hatched) finish('hatch');
     }
     return d;
   };
-  const wrap = (name, step) => { const f = g.hud[name].bind(g.hud); g.hud[name] = (...a) => { finish(step); return f(...a); }; };
+  const wrap = (name, step) => { const f = g.hud[name].bind(g.hud); g.hud[name] = (...a) => { const r = f(...a); finish(step); return r; }; };
   wrap('openSeeds', 'inventory');
   wrap('kennel', 'eggs');
-  const ripe = setInterval(() => {
-    if (current() === 'grow' && g.state.plots.some(p => g.statusOf(p).state === 'mature')) finish('grow');
-  }, 1000);
-  function stop() { clearInterval(ripe); el.remove(); }
-  paint();
+  const onCatch = () => finish('fish');
+  document.addEventListener('fm:catch', onCatch);
+  // Steps the player may already have done before this version (a pet, a fish).
+  if (current() === 'hatch' && s.pals.length) finish('hatch');
+  if (current() === 'fish') g.account?.tutorial('fish').then(d => { if (d && !d.error) { done.add('fish'); phase = 'end'; tick(); } }, () => {});
+
+  // ------------------------------------------------------------------ what to point at
+  const sheetOpen = () => g.hud.sheetOpen;
+  const closeSheet = text => ({el: $('#sheetClose'), text: text || L('Tutup panel ini untuk teruskan.', 'Close this panel to continue.')});
+  const plotBtn = i => document.querySelectorAll('.terrace .plotBtn')[i];
+  const plotIndex = pred => g.state.plots.findIndex(p => p.unlocked && pred(g.statusOf(p), p));
+  function plan() {
+    if ($('.fruitCinema') || g.roll?.stage?.cinematicPlaying || $('#loading:not(.done)')) return null;   // let cinematics play
+    const jet = $('dialog.jetty[open]');
+    if ($('dialog.jLoad[open]')) return {text: L('Memuatkan Jeti Rimba…', 'Loading Jeti Rimba…'), pass: true};
+    if (phase === 'home') {
+      if (!jet) { phase = $('dialog[open]') ? 'home' : 'install'; return plan(); }
+      const go = jet.querySelector('.jGo');
+      if (jet.querySelector('.jReveal')) return go && !go.disabled ? {el: go, text: L('Tahniah! Ikan pertama anda masuk ke Beg Ikan. Tekan untuk teruskan.', 'Your first fish is in your Fish Bag. Tap to continue.')} : {text: L('Tahniah! Ikan pertama anda!', 'Your first fish!'), wait: true};
+      return {el: jet.querySelector('#jBack'), text: L('Bagus! Ikan boleh dijual di Jeti untuk syiling. Tekan butang ini untuk kembali ke kebun.', 'Fish can be sold at the jetty for coins. Tap here to go back to your garden.')};
+    }
+    if (phase === 'install') return {install: true};
+    const k = current();
+    if (!k) { phase = g.online ? 'home' : 'install'; return plan(); }
+    if (g.roll?.state === 'expanded' && k !== 'roll') return {el: $('#rpClose'), text: L('Tutup panel roll untuk teruskan.', 'Close the roll panel to continue.')};
+    if (k === 'plant') {
+      if (sheetOpen() && g.hud.sheetKey === 'plot') {
+        const seed = $('#plotCard .seed:not(:disabled)');
+        if (seed) return {el: seed, text: L('Pilih benih Pisang ini untuk ditanam.', 'Choose this Pisang seed to plant it.')};
+      }
+      if (sheetOpen()) return closeSheet();
+      const i = plotIndex(st => st.state === 'empty');
+      return {el: plotBtn(i), text: L('Selamat datang ke kebun anda! Tekan petak kosong ini untuk menanam benih Pisang percuma.', 'Welcome to your garden! Tap this empty plot to plant your free Pisang seed.')};
+    }
+    if (k === 'grow' || k === 'collect') {
+      if (sheetOpen()) return closeSheet();
+      const i = plotIndex(st => st.state === 'growing' || st.state === 'mature');
+      const st = i >= 0 && g.statusOf(g.state.plots[i]);
+      if (st && st.state === 'growing') { return {el: plotBtn(i), wait: true, text: L('Benih sedang tumbuh… ' + Math.ceil(st.remainingSec) + ' saat lagi. Buah Common masak dalam 30 saat.', 'Growing… ' + Math.ceil(st.remainingSec) + ' s left. Common fruit ripens in 30 seconds.')}; }
+      if (st && st.state === 'mature') {
+        if (k === 'grow') finish('grow');
+        if (st.pending < 1) return {el: plotBtn(i), wait: true, text: L('Buah sudah masak! Buah masak menghasilkan syiling setiap 10 saat. Tunggu syiling pertama…', 'Ripe! Ripe fruit makes coins every 10 seconds. Waiting for the first coin…')};
+        return {el: $('#btnCollect'), text: L('Syiling sudah terkumpul! Tekan Kutip Semua.', 'Coins are ready! Tap Collect All.')};
+      }
+      return {text: STEPS.find(x => x[0] === k)[1], pass: true};
+    }
+    if (k === 'roll') {
+      if (sheetOpen()) return closeSheet();
+      const rp = $('#rpRoll');
+      return {el: seen(rp) ? rp : $('#btnRoll'), text: L('Roll sentiasa PERCUMA! Tekan ROLL untuk dapatkan benih buah baharu.', 'Rolling is always FREE! Tap ROLL to get a new fruit seed.')};
+    }
+    if (k === 'inventory') {
+      if (sheetOpen()) return closeSheet();
+      return {el: $('.medal[data-panel="seeds"]'), text: L('Benih baharu masuk ke beg anda. Tekan Benih untuk lihat semua benih: tanam, kunci, jual dan ulang tayang animasi.', 'New seeds go to your bag. Tap Seeds to see them all: plant, lock, sell and replay animations.')};
+    }
+    if (k === 'eggs') {
+      if (sheetOpen()) return closeSheet(L('Di sinilah semua benih anda disimpan. Tutup panel ini untuk teruskan.', 'All your seeds are kept here. Close this panel to continue.'));
+      return {el: $('.medal[data-panel="pets"]'), text: L('Pet menetas dari telur dan memberi satu bonus kepada kebun. Tekan Pet.', 'Pets hatch from eggs and give your garden one bonus. Tap Pets.')};
+    }
+    if (k === 'hatch') {
+      if (sheetOpen() && g.hud.sheetKey === 'pets') {
+        const h = $('#sheetBody [data-hatch]');
+        if (h) return g.state.coins >= 10
+          ? {el: h, text: L('Ada 2 telur: Nature dan Celestial. Tekan untuk tetaskan pet pertama anda!', 'There are 2 eggs: Nature and Celestial. Tap to hatch your first pet!')}
+          : {text: L('Anda perlukan 10 syiling untuk tetas telur. Kutip syiling dari kebun dahulu.', 'You need 10 coins to hatch an egg. Collect coins from your garden first.'), pass: true};
+        const tab = $('#sheetBody [data-egg="nature"]');
+        if (tab) return {el: tab, text: L('Pilih telur Nature.', 'Choose the Nature egg.')};
+      }
+      if (sheetOpen()) return closeSheet();
+      return {el: $('.medal[data-panel="pets"]'), text: L('Tekan Pet untuk tetaskan pet pertama anda.', 'Tap Pets to hatch your first pet.')};
+    }
+    if (k === 'fish') {
+      if (jet) {
+        if (jet.querySelector('.jReveal')) return {text: '', pass: true};
+        const pull = jet.querySelector('#jPull');
+        if (pull) return {el: pull, hold: true, text: L('Tahan TARIK: pelampung bergerak ke kanan. Lepas: ke kiri. Kekalkan pelampung dalam zon ikan sehingga meter Tangkap penuh!', 'Hold PULL: the float moves right. Let go: it moves left. Keep the float in the fish zone until the Catch meter is full!')};
+        const strike = jet.querySelector('#jStrike');
+        if (strike && strike.classList.contains('jNow')) return {el: strike, text: L('Ikan makan umpan! Tekan SENTAP sekarang!', 'A bite! Tap STRIKE now!')};
+        if (strike) return {wait: true, block: true, text: L('Tunggu… rasa ikan patuk-patuk umpan. Jangan sentap awal!', 'Wait… feel the fish nibbling. Do not strike too early!')};
+        const cast = jet.querySelector('#jCast');
+        if (cast) return {el: cast, hold: true, text: L('Tekan dan TAHAN butang BALING untuk kumpul kuasa, kemudian lepas untuk baling umpan.', 'Press and HOLD CAST to build power, then let go to cast.')};
+        return {text: L('Kembali ke skrin memancing untuk teruskan.', 'Go back to the fishing screen to continue.'), pass: true};
+      }
+      if (sheetOpen()) return closeSheet(g.hud.sheetKey === 'pets' ? L('Tahniah, pet pertama anda! Pet ikut anda di kebun. Tutup panel ini untuk teruskan.', 'Your first pet! It follows you in the garden. Close this panel to continue.') : null);
+      const tile = $('.jEnter');
+      return {el: seen(tile) ? tile : null, text: L('Sekarang cuba memancing! Tekan Mancing untuk ke Jeti Rimba.', 'Now try fishing! Tap Fishing to visit Jeti Rimba.'), pass: !seen(tile)};
+    }
+    return null;
+  }
+
+  // ------------------------------------------------------------------ drawing
+  const show = (el, on) => el.classList.toggle('on', !!on);
+  let installShown = false;
+  function paintCard(top, text, total) {
+    const k = current(), i = k ? steps.findIndex(([x]) => x === k) : steps.length;
+    q('.tutCard small').textContent = phase === 'install' ? L('Langkah terakhir', 'Last step') : 'Tutorial ' + Math.min(i + 1, total) + '/' + total;
+    q('.tutCard b').textContent = k ? steps[i][1] : L('Hampir siap!', 'Almost done!');
+    q('.tutCard p').textContent = text;
+    card.classList.toggle('low', !top);
+  }
+  function installCard() {
+    if (installShown) return;
+    installShown = true;
+    Object.values(dims).forEach(d => show(d, false)); show(dims.all, true);
+    show(ring, false);
+    card.classList.add('mid');
+    q('.tutCard small').textContent = L('Langkah terakhir · boleh dilangkau', 'Last step · optional');
+    q('.tutCard b').textContent = L('Pasang FRUIT MY di telefon anda', 'Install FRUIT MY on your phone');
+    q('.tutCard p').textContent = L('Main terus dari skrin utama, skrin penuh seperti aplikasi. Kebun anda terus tumbuh walaupun anda tutup game.', 'Play straight from your Home Screen, full screen like an app. Your garden keeps growing while the game is closed.');
+    const btns = q('.tutBtns');
+    btns.innerHTML = '<button class="pbtn gold" data-i>' + L('Pasang aplikasi', 'Install app') + '</button><button class="pbtn alt" data-s>' + L('Langkau', 'Skip') + '</button>';
+    btns.querySelector('[data-i]').onclick = async () => { await install(g.hud); end(); };
+    btns.querySelector('[data-s]').onclick = () => end();
+    requestAnimationFrame(() => place(btns.querySelector('[data-i]').getBoundingClientRect(), false));
+  }
+  function end() {
+    phase = 'end';
+    writePrefs(KEY, {...readPrefs(KEY), end: true});
+    q('.tutBtns').innerHTML = '';
+    card.classList.add('mid');
+    Object.values(dims).forEach(d => show(d, false)); show(ring, false); show(hand, false);
+    q('.tutCard small').textContent = L('Tutorial selesai', 'Tutorial complete');
+    q('.tutCard b').textContent = L('Kebun anda sudah sedia. Selamat bermain!', 'Your garden is ready. Have fun!');
+    q('.tutCard p').textContent = '';
+    sfx.ui?.('sell');
+    setTimeout(stop, 3500);
+  }
+  function place(r, holdHint) {
+    const o = root.getBoundingClientRect(), W = o.width, H = o.height;
+    const x = r.left + r.width / 2 - o.left, y = r.top + r.height / 2 - o.top;
+    const below = y < H * 0.55;                 // hand under the target, pointing up; else above, pointing down
+    hand.style.left = x + 'px';
+    hand.style.top = (below ? r.bottom - o.top - 6 : r.top - o.top + 6) + 'px';
+    hand.classList.toggle('down', !below);
+    hand.classList.toggle('hold', !!holdHint);
+    show(hand, true);
+    return {x, y, W, H};
+  }
+  let last = '';
+  function tick() {
+    if (phase === 'end') return;
+    const host = $('dialog.jetty[open]') || $('dialog.jLoad[open]') || document.body;
+    if (root.parentNode !== host) host.append(root);
+    const p = plan();
+    root.hidden = !p;
+    if (!p) return;
+    if (p.install) {
+      if (installed()) return end();
+      return installCard();
+    }
+    const total = steps.length;
+    const el = p.el && seen(p.el) ? p.el : null;
+    const o = root.getBoundingClientRect();
+    if (!el) {
+      show(hand, false); show(ring, false);
+      ['t', 'b', 'l', 'r'].forEach(k => show(dims[k], false));
+      show(dims.all, !!p.block);
+      paintCard(true, p.text, total);
+      return;
+    }
+    const r = el.getBoundingClientRect(), pad = 6;
+    const L1 = r.left - o.left - pad, T1 = r.top - o.top - pad, R1 = r.right - o.left + pad, B1 = r.bottom - o.top + pad;
+    const key = [L1, T1, R1, B1, p.text, p.wait].map(v => typeof v === 'number' ? Math.round(v) : v).join();
+    if (key === last) return;
+    last = key;
+    show(dims.all, false);
+    Object.assign(dims.t.style, {left: 0, top: 0, width: '100%', height: Math.max(0, T1) + 'px'});
+    Object.assign(dims.b.style, {left: 0, top: B1 + 'px', width: '100%', bottom: 0, height: 'auto'});
+    Object.assign(dims.l.style, {left: 0, top: Math.max(0, T1) + 'px', width: Math.max(0, L1) + 'px', height: (B1 - Math.max(0, T1)) + 'px'});
+    Object.assign(dims.r.style, {left: R1 + 'px', top: Math.max(0, T1) + 'px', right: 0, width: 'auto', height: (B1 - Math.max(0, T1)) + 'px'});
+    ['t', 'b', 'l', 'r'].forEach(k => { show(dims[k], true); dims[k].classList.toggle('pass', !!p.wait && !p.block); });
+    Object.assign(ring.style, {left: L1 + 'px', top: T1 + 'px', width: (R1 - L1) + 'px', height: (B1 - T1) + 'px'});
+    show(ring, true);
+    ring.classList.toggle('wait', !!p.wait);
+    if (p.wait) show(hand, false); else place(r, p.hold);
+    paintCard((r.top + r.height / 2 - o.top) > o.height * 0.42, p.text, total);
+  }
+  const timer = setInterval(tick, 160);
+  addEventListener('resize', tick);
+  function stop() {
+    clearInterval(timer); removeEventListener('resize', tick);
+    document.removeEventListener('fm:catch', onCatch);
+    root.remove(); marker.remove();
+  }
+  tick();
 }
 
 // New gardens choose a male or female farmer once, before the tutorial.

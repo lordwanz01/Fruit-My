@@ -1,0 +1,74 @@
+// The guided tutorial, played only by following the pointing hand (online and local).
+const {chromium}=require('playwright');
+const {Client}=require('pg');
+const out=process.argv[2]||'.',only=process.argv[3]||'';
+const log=(...a)=>console.log(...a);
+async function q(sql,v){const c=new Client({database:process.env.TEST_DB||'fruitmy_phase2a_e2e'});await c.connect();const r=await c.query(sql,v);await c.end();return r.rows}
+async function play(b,url,name){
+ const ctx=await b.newContext({viewport:{width:412,height:870},isMobile:true,hasTouch:true});
+ await ctx.route(/supabase\.(co|com)/,r=>r.abort());
+ const p=await ctx.newPage();const errors=[];
+ p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+ await p.goto(url);
+ if(url.includes('online')){await p.waitForSelector('.ld-account button');await p.click('[data-c="guest"]');}
+ await p.waitForSelector('#loading.done',{timeout:20000});
+ await p.waitForSelector('#farmerGo');await p.click('#farmerGo');
+ await p.waitForSelector('.tutGuide .tutCard');
+ log(name,'skip button:',await p.$$eval('.tutGuide button',b=>b.length));
+ const card=()=>p.$eval('.tutCard',e=>e.innerText.replace(/\n+/g,' | ')).catch(()=>'(none)');
+ // a tap outside the pointed button does nothing
+ await p.mouse.click(40,560);await p.waitForTimeout(300);
+ log(name,'tap elsewhere blocked:',!await p.evaluate(()=>document.querySelector('#sheet.on')),'| auto off',await p.$eval('#btnAuto',e=>e.getAttribute('aria-pressed')));
+ let seen=new Set(),shots=0,last='',firstRoll=null;
+ for(let i=0;i<400;i++){
+  const c=await card();
+  if(c!==last){last=c;log(' ',name,'>',c.slice(0,150));
+   if(shots<14&&!seen.has(c.slice(0,30))){seen.add(c.slice(0,30));await p.screenshot({path:`${out}/tut-${name}-${String(shots++).padStart(2,'0')}.png`})}}
+  if(/Tutorial selesai|Tutorial complete/i.test(c))break;
+  if(await p.$('.fruitCinema')){await p.waitForTimeout(2500);await p.mouse.click(206,435);await p.waitForTimeout(600);continue}
+  const skip=await p.$('.tutBtns [data-s]');
+  if(skip){await p.waitForTimeout(500);await p.screenshot({path:`${out}/tut-${name}-install.png`});log(name,'install card buttons:',await p.$$eval('.tutBtns button',b=>b.map(x=>x.textContent).join(' / ')));await skip.click();continue}
+  const ring=await p.$('.tutRing.on:not(.wait)'),hand=await p.$('.tutHand.on');
+  if(ring&&hand){
+   const bx=await ring.boundingBox(),x=bx.x+bx.width/2,y=bx.y+bx.height/2;
+   if(await p.$('dialog.jetty[open] #jPull')){
+    await p.evaluate(()=>{let held=false;const key=t=>document.querySelector('#jPull')?.dispatchEvent(new KeyboardEvent(t,{key:' ',bubbles:true}));
+     window.__bot=setInterval(()=>{const m=document.querySelector('.jBar b'),z=document.querySelector('.jBar i');
+      if(!m||!z){clearInterval(window.__bot);return}
+      const want=parseFloat(m.style.left)<parseFloat(z.style.left);
+      if(want&&!held){held=true;key('keydown')}else if(!want&&held){held=false;key('keyup')}},40)});
+    await p.waitForSelector('.jReveal, dialog.jetty[open] #jCast',{timeout:70000});await p.evaluate(()=>clearInterval(window.__bot));
+    log(name,'fight result:',await p.$('.jReveal')?'caught '+(await p.textContent('.jName')).trim():'lost');continue;
+   }
+   if(await p.$('dialog.jetty[open] #jCast')){await p.mouse.move(x,y);await p.mouse.down();await p.waitForTimeout(500);await p.mouse.up();await p.waitForTimeout(400);continue}
+   if(await p.$('dialog.jetty[open] #jStrike.jNow')){await p.$eval('#jStrike',e=>e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})));await p.waitForTimeout(400);continue}
+   await p.mouse.click(x,y);await p.waitForTimeout(700);
+   if(firstRoll===null&&/ROLL/.test(c)&&await p.$('#rpName'))await p.waitForTimeout(1500);
+   continue;
+  }
+  await p.waitForTimeout(800);
+ }
+ const st=await p.evaluate(()=>window.__g?.state||null).catch(()=>null);
+ log(name,'guide removed:',await p.waitForFunction(()=>!document.querySelector('.tutGuide'),null,{timeout:6000}).then(()=>true,()=>false));
+ log(name,'errors:',errors.length?errors:'none');
+ return p;
+}
+(async()=>{
+ const b=await chromium.launch();
+ if(only!=='local'){
+  const p=await play(b,'http://127.0.0.1:8080/play/?online=1','online');
+  const r=await q(`select (select string_agg(step,',' order by c.sort) from public.player_tutorial t join public.cfg_tutorial_steps c using(step) where t.user_id=s.user_id) steps,
+     s.coins,(select string_agg(f.rarity||':'||sd.fruit_id,',') from public.player_seeds sd join public.cfg_fruits f on f.id=sd.fruit_id where sd.user_id=s.user_id and sd.fruit_id<>'pisang') rolled,
+     (select count(*) from public.player_pets x where x.user_id=s.user_id) pets,(select sum(qty) from private.jetty_bag j where j.uid=s.user_id) fish
+     from public.player_state s order by s.updated_at desc limit 1`);
+  log('online server record:',JSON.stringify(r[0]));
+  await p.reload();await p.waitForSelector('#loading.done',{timeout:20000});await p.waitForTimeout(1500);
+  log('online after reload, guide shown:',!!await p.$('.tutGuide'));
+ }
+ if(only!=='online'){
+  const p=await play(b,'http://127.0.0.1:8080/play/','local');
+  const s=await p.evaluate(()=>JSON.parse(localStorage.getItem('fruitmy.play.guest.v1')).state);
+  log('local seeds after the tutorial:',s.seeds.map(x=>x.rarity+':'+x.fruit+'×'+x.count).join(','),'| rolls',s.rolls,'| pets',s.pals.length,'| coins',s.coins);
+ }
+ await b.close();
+})();
