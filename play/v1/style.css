@@ -453,7 +453,12 @@ button.chip { cursor: pointer; }
 .loading.done { opacity: 0; visibility: hidden; pointer-events: none; }
 .loading.done.gone { display: none; }
 /* While the jetty is open the garden is hidden behind it: pause its animations. */
-body.jettyOpen #hud *, body.jettyOpen .terrace * { animation-play-state: paused !important; }
+body.jettyOpen #hud *, body.jettyOpen #hud *::before, body.jettyOpen #hud *::after,
+body.jettyOpen .terrace *, body.jettyOpen .terrace *::before, body.jettyOpen .terrace *::after { animation-play-state: paused !important; }
+body.jettyOpen .terrace, body.jettyOpen #hud, body.jettyOpen #labels { visibility: hidden; }
+/* Power saver (companions.js): idle for 40 s, the garden's decorative loops pause until the next touch. */
+body.calm .terrace *::before, body.calm .terrace *::after, body.calm .plotBtn *, body.calm #farmer *, body.calm #hud .side *, body.calm #hud .side *::before, body.calm #hud .side *::after,
+body.calm .sideTiles *, body.calm .sideTiles *::before, body.calm .sideTiles *::after, body.calm #hud .jEnter *, body.calm #hud .jEnter::before, body.calm #hud .jEnter::after { animation-play-state: paused !important; }
 .ld-rays { position: absolute; left: 50%; top: 42%; width: 160vmax; height: 160vmax; transform: translate(-50%, -50%); opacity: .22;
   background: repeating-conic-gradient(from 0deg, rgba(255, 240, 180, .55) 0 6deg, transparent 6deg 22deg); -webkit-mask-image: radial-gradient(circle, #000 0, transparent 55%); mask-image: radial-gradient(circle, #000 0, transparent 55%);
   animation: ldspin 40s linear infinite; }
@@ -1460,3 +1465,6 @@ body.chat-typing .gZoom,body.jettyOpen .gZoom,#hud .bottom:has(.chat.open) .gZoo
 body.chat-typing #hud .sideTiles,body:has(#hud .chat.open) #hud .sideTiles{display:none}
 /* A server notice banner is showing: the tiles and zoom buttons step below it */
 body:has(.svn) #hud .gZoom{top:calc(var(--sat,0px) + 128px)}body:has(.svn) #hud .sideTiles{top:calc(var(--sat,0px) + 138px)}
+
+/* The Collect button is clipped (clip-path) so its box-shadow pulse never showed, yet repainted every frame. */
+#hud .collect.ready{animation:none}
