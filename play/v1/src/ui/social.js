@@ -13,7 +13,8 @@ import {petArt} from './pets.js';
 import {titleTag} from './achievements.js';
 import {dressAttr} from '../outfit.js';
 import {sfx} from '../audio/sfx.js';
-import {t} from '../i18n.js';
+import {t, lang} from '../i18n.js';
+import * as finders from './finders.js';
 import {names as JETTY_NAMES, badges as JETTY_BADGES, medal as jettyMedal} from '../../jeti/catalog.js';
 import {tank as jettyTank, tankList as jettyTankList} from '../../jeti/aquarium.js';
 import {jetty} from '../online/backend.js';
@@ -37,7 +38,32 @@ const annWhat = m => m.kind === 'jetty'
   : m.kind === 'pet'
   ? `${t('pet')} <em>${esc(RARITIES[m.rarity].label)}</em> ${esc(PETS.find(p => p.id === m.pet)?.name || m.pet)}`
   : `<em>${esc(RARITIES[m.rarity].label)}</em> ${m.mutation && m.mutation !== 'normal' ? `<i style="color:${mutColor(m.mutation)}">${esc(cap(m.mutation))}</i> ` : ''}${esc(fruitName(m.fruit))}`;
-const annText = m => `<span class="raw">${esc(t(m.kind === 'pet' ? 'hatched' : m.kind === 'jetty' ? 'caught' : 'got'))} ${annWhat(m)}!</span>`;
+const annText = m => `<span class="raw">${esc(t(m.kind === 'pet' ? 'hatched' : m.kind === 'jetty' ? 'caught' : 'got'))} ${annWhat(m)}!${annRank(m)}</span>`;
+// Finder number (#1, #2 ...) for a player's first Mythic/Secret of that kind.
+const annRank = m => !m.rank ? '' : m.rank === 1
+  ? ` ${finders.badge(1)} <strong class="fdrFirst">${lang === 'en' ? 'FIRST IN THE SERVER!' : 'PERTAMA DI SERVER!'}</strong>`
+  : ` ${finders.badge(m.rank)}`;
+const annKey = m => finders.key(m.kind, m.kind === 'fruit' ? m.fruit : m.kind === 'pet' ? m.pet : m.item);
+// Mythic and Secret finds: a short banner at the top of every player's screen.
+const bannerQueue = [];
+let bannerBusy = false;
+function banner(m) {
+  bannerQueue.push(m);
+  if (bannerBusy) return;
+  const next = () => {
+    const x = bannerQueue.shift();
+    if (!x) { bannerBusy = false; return; }
+    bannerBusy = true;
+    const el = document.createElement('div');
+    el.className = 'fdrBanner ' + x.rarity + (x.rank === 1 ? ' first' : '');
+    el.innerHTML = `${annThumb(x)}<span>${x.rank === 1 ? `<small>${lang === 'en' ? 'FIRST IN THE SERVER!' : 'PERTAMA DI SERVER!'}</small>` : ''}<b class="raw">${raw(x.username)}</b> ${annText({...x, rank: x.rank === 1 ? 0 : x.rank})}</span>`;
+    document.body.append(el);
+    requestAnimationFrame(() => el.classList.add('on'));
+    sfx.ui?.('on');
+    setTimeout(() => { el.classList.remove('on'); setTimeout(() => { el.remove(); next(); }, 450); }, x.rank === 1 ? 5200 : 3800);
+  };
+  next();
+}
 const annThumb = m => m.kind === 'jetty'
   ? `<img class="ann-pic" src="./v1/jeti/art/${Number(m.item) | 0}.webp" alt="">`
   : m.kind === 'pet'
@@ -115,14 +141,15 @@ async function safe(fn) { try { return await fn(); } catch (e) { return {error: 
 /** A read-only view of one garden. */
 export async function openGarden(hud, publicId, back) {
   const g = hud.game, S = g.social;
-  const d = await safe(() => S.visit(publicId));
+  const [d, fm] = await Promise.all([safe(() => S.visit(publicId)), finders.loadFor(g, publicId).catch(() => ({}))]);
   if (d.error) { hud.toast(d.error); return; }
+  const fb = k => finders.badge(fm[k] || 0);  // this farmer's finder numbers
   const c = d.player, pet = petOf(c.pet);
   const plots = d.plots.map(p => {
     const label = p.state === 'locked' ? '🔒' : p.state === 'empty' ? 'Empty' : p.state === 'growing' ? 'Growing' : 'Ready';
     const fruit = p.fruit ? `<img src="${fruitSrc(p.fruit)}" alt="">` : '';
     const tone = p.fruit ? RARITIES[CATALOG.find(f => f.id === p.fruit).rarity].led : 'transparent';
-    return `<div class="soc-plot" data-state="${p.state}" style="--tone:${tone}">${fruit}<small>${p.fruit ? esc(fruitName(p.fruit)) : 'Plot ' + p.plot}</small>
+    return `<div class="soc-plot" data-state="${p.state}" style="--tone:${tone}">${p.fruit ? fb('fruit:' + p.fruit) : ''}${fruit}<small>${p.fruit ? esc(fruitName(p.fruit)) : 'Plot ' + p.plot}</small>
       ${p.mutation && p.mutation !== 'normal' ? `<span class="chip r" style="--rc:${mutColor(p.mutation)}">${cap(p.mutation)} ×${MUTATIONS[p.mutation].income}</span>` : ''}<em>${label}</em></div>`;
   }).join('');
   const friendBtn = c.self ? '' : c.friend === 'accepted' ? `<button class="pbtn alt" data-f="remove">Remove friend</button>`
@@ -133,7 +160,7 @@ export async function openGarden(hud, publicId, back) {
     <div class="soc-head">${portrait(c)}<div class="grow">
       ${titleTag(c.title)}<div class="chips"><span class="chip">ID ${c.publicId}</span><span class="chip">Level ${c.level}</span>${c.badges ? `<span class="chip">★ ${c.badges}</span>` : ''}${c.online ? '<span class="chip on">Online</span>' : ''}${c.guest ? '<span class="chip">Guest</span>' : ''}</div>
       <p class="lead">${pet ? `${pet.nick ? `${esc(pet.nick)} (${esc(pet.name)})` : esc(pet.name)}${pet.shiny ? ' ✦' : ''} is following this farmer.` : 'No pet equipped.'}</p></div>
-      ${pet ? `<span class="soc-pet big">${petArt(pet)}</span>` : ''}</div>
+      ${pet ? `<span class="soc-pet big">${petArt(pet)}${fb('pet:' + pet.id)}</span>` : ''}</div>
     <div class="soc-badges" id="socBadges"></div>
     <div class="soc-aqua" id="socAqua"></div>
     <div class="soc-plots">${plots}</div>
@@ -190,7 +217,8 @@ export const chatRefresh = (reset = false) => chat?.refresh(reset);
  * visible: every 3 s with the chat open, every 20 s closed (ticker line). */
 export function startChat(g) {
   const S = g.social, box = $('chatMsgs'), input = $('chatInput'), send = document.querySelector('#chatForm .send');
-  let after = 0, afterRare = 0, info = {canSend: false, admin: false}, timer = 0, busy = false, cleared = null;
+  finders.load(g);  // finder numbers (#1, #2 ...) for the Index, pets and Jeti
+  let after = 0, afterRare = 0, info = {canSend: false, admin: false}, timer = 0, busy = false, cleared = null, primed = false;
   const items = [];
   const open = () => $('chat').classList.contains('open');
   const render = () => {
@@ -215,7 +243,12 @@ export function startChat(g) {
     cleared = d.clearedAt ?? 0;
     info = d;
     for (const m of d.messages) { items.push(m); after = Math.max(after, m.id); }
-    for (const r of d.rare) { items.push({...r, rare: true}); afterRare = Math.max(afterRare, r.id); }
+    for (const r of d.rare) {
+      items.push({...r, rare: true}); afterRare = Math.max(afterRare, r.id);
+      // new Mythic/Secret finds since the game opened: banner + fresher finder numbers
+      if (primed && finders.RANKED(r.rarity)) { banner(r); finders.load(g, true); }
+    }
+    primed = true;
     items.sort((a, b) => a.at - b.at);
     const can = d.canSend && !d.mutedUntil;
     input.disabled = send.disabled = !can;

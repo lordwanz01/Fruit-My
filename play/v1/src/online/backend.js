@@ -190,6 +190,7 @@ export const social = {
   friends: () => call('friend_list'),
   chatSend: text => call('chat_send', {p_body: text}),
   achievements: () => call('achievements'),
+  finders: publicId => call('finders', {p_public_id: publicId ?? null}),
   setTitle: id => call('set_title', {p_id: id}),
   petRename: (index, petId, name) => call('pet_rename', {p_index: index, p_pet_id: petId, p_name: name}),
   chatRecent: (after = 0, afterRare = 0) => call('chat_recent', {p_after: after, p_after_rare: afterRare}),
