@@ -18,6 +18,8 @@ export const ROLL_SETTINGS = [
 ];
 const DEFAULTS = { autoMinimize: true, skipAnim: false, rareCinematic: true, sound: true, autoRoll: false };
 const $ = (id) => document.getElementById(id);
+const AFK_MS = 30 * 60e3;     // no touch for 30 min: Auto Roll asks "Masih di sana?"
+const PRESENT_MS = 10 * 60e3; // tells the server the player is here, at most every 10 min
 const MUT_UI = { normal: '#cfe3e6', gold: '#ffd23f', rainbow: '#ff8ad8', diamond: '#a8ecff', toxic: '#8dff5a', galaxy: '#a88bff', void: '#c77dff' };
 export const mutColor = (m) => MUT_UI[m] || '#fff';
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
@@ -43,6 +45,37 @@ export class RollPanel {
     this._bind();
     this._renderInfo();
     this.setState('closed');
+    // Auto Roll only during active play: any touch or key press counts as present.
+    this.lastTouch = this.presentAt = performance.now();
+    const touched = () => { this.lastTouch = performance.now(); };
+    for (const ev of ['pointerdown', 'keydown']) document.addEventListener(ev, touched, {capture: true, passive: true});
+  }
+
+  /** "Masih di sana?" — after AFK_MS without a touch (or when the server asks), Auto Roll pauses. */
+  afkPrompt() {
+    if (this.settings.autoRoll) { this.settings.autoRoll = false; this.game.hud.syncRoll(); this._lastTxt = null; }
+    if (document.querySelector('.afkAsk')) return;
+    const el = document.createElement('div');
+    el.className = 'afkAsk'; el.setAttribute('role', 'alertdialog');
+    el.innerHTML = `<div class="afkCard"><h2>Masih di sana?</h2>
+      <p>Auto Roll dihentikan sementara kerana tiada sentuhan selama 30 minit. Auto Roll hanya berjalan semasa anda bermain.</p>
+      <button class="pbtn gold" data-afk="yes">Ya, teruskan Auto Roll</button>
+      <button class="pbtn alt" data-afk="no">Tutup</button></div>`;
+    document.body.append(el);
+    el.onclick = async e => {
+      const b = e.target.closest('[data-afk]'); if (!b) return;
+      el.remove();
+      if (b.dataset.afk !== 'yes') return;
+      await this._present(true);
+      this.setAuto(true);
+    };
+  }
+  async _present(force = false) {
+    const now = performance.now();
+    if (!this.game.online) { this.presentAt = now; return; }
+    if (!force && !(this.lastTouch > this.presentAt && now - this.presentAt > PRESENT_MS)) return;
+    this.presentAt = now;
+    await this.game.act('present');
   }
   get auto() { return this.settings.autoRoll; }
   get cooldownMs() { return this.game.state?.testFastRoll ? ROLL.fastRollCooldownMs : ROLL.cooldownMs; }
@@ -136,6 +169,7 @@ export class RollPanel {
       this._renderButtons(this.startedAt);
       let d;
       try {
+        await this._present();
         d=await this.game.act('roll');
         if(d?.roll && (this.state!=='closed'||CINEMATIC.has(d.roll.rarity)))await this.stage?.prepare?.(d.roll,this.state==='expanded');
       }
@@ -287,6 +321,7 @@ export class RollPanel {
 
   // ------------------------------------------------------------ frame
   tick(now, dt) {
+    if (this.auto && now - this.lastTouch > AFK_MS) this.afkPrompt();
     if (!this.endReveal && !this.busy && this.auto && now >= this.readyAt && !document.hidden && !(this.state === 'expanded' && this.stage.cinematicPlaying)) this.doRoll('auto');
     this._renderButtons(now);
     if (this.stageVisible) this.stage.update(dt);

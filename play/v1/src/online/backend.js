@@ -211,6 +211,8 @@ export const social = {
   ranking: board => call('leaderboard', {p_board: board}),
   daily: claim => call('daily_reward', {p_claim: !!claim, p_request: uuid()}),
   status,
+  pushSubscribe: sub => call('push_subscribe', {p_sub: sub}),
+  pushUnsubscribe: endpoint => call('push_unsubscribe', {p_endpoint: endpoint}),
   feedback: (kind, body, screen, device) => call('feedback_send', {p_kind: kind, p_body: body, p_screen: screen, p_device: device}),
   adminFeedback: (action, args = {}) => call('admin_feedback', {p_action: action, p_args: args}),
   admin: (action, args = {}) => call('admin', {p_action: action, p_args: args}),

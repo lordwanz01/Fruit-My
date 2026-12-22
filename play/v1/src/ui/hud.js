@@ -507,7 +507,7 @@ export class Hud {
       <div class="list">
         ${tog('fsTog', 'Fullscreen', fsOk ? 'Hide the browser bars for a full game view' : 'Not supported by this browser · add the page to your Home Screen instead', fullscreen.active)}
       </div>
-      ${g.online ? '<div class="list" id="pwaRow"></div>' : ''}
+      ${g.online ? '<div class="list" id="pwaRow"></div><div class="list" id="pushRow"></div>' : ''}
       <h4>Language</h4>
       <div class="chips">${Object.entries(LANGS).map(([k, l]) => `<button class="chip" data-lang="${k}" aria-pressed="${lang === k}">${l}</button>`).join('')}</div>
       <div class="btnrow">
@@ -540,6 +540,26 @@ export class Hud {
         if (!done) pwa.firstChild.onclick = () => install(this);
       });
       el.querySelectorAll('[data-lang]').forEach((b) => { b.onclick = () => { if (b.dataset.lang !== lang) setLang(b.dataset.lang); }; });
+      const pushRow = el.querySelector('#pushRow');
+      if (pushRow) import('./push.js').then(async push => {
+        const paint = async () => {
+          const st = await push.state();
+          const sub = {on: L('Buah Rare ke atas masak dan ganjaran harian. Tidak dihantar semasa anda bermain.', 'Rare+ fruit ripe and the daily reward. Never while you play.'),
+            off: L('Diberitahu bila buah Rare ke atas masak dan ganjaran harian menunggu.', 'Get told when Rare+ fruit is ripe and the daily reward waits.'),
+            blocked: L('Disekat dalam tetapan browser. Benarkan notifikasi untuk laman ini dahulu.', 'Blocked in the browser settings. Allow notifications for this site first.'),
+            ios: L('Di iPhone: pasang FRUIT MY ke Skrin Utama, kemudian buka dari ikon itu.', 'On iPhone: add FRUIT MY to the Home Screen and open it from there.'),
+            unsupported: L('Browser ini tidak menyokong notifikasi.', 'This browser does not support notifications.')}[st];
+          const can = st === 'on' || st === 'off';
+          pushRow.innerHTML = `<button class="tog" id="pushTog" role="switch" aria-checked="${st === 'on'}"${can ? '' : ' disabled'}><span class="grow"><b>${L('Notifikasi telefon', 'Phone notifications')}</b><small>${sub}</small></span><i class="sw-t"></i></button>`;
+          if (can) pushRow.firstChild.onclick = async () => {
+            pushRow.firstChild.disabled = true;
+            const r = st === 'on' ? await push.disable(g) : await push.enable(g);
+            if (r.error) this.toast(r.error, 3600);
+            paint();
+          };
+        };
+        paint();
+      });
 
     }, 'settings');
   }

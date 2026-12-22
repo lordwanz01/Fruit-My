@@ -20,7 +20,7 @@ const ago = ms => {
 };
 const REASON = {
   harvest: 'Kutip kebun', sell_seeds: 'Jual benih', hatch_egg: 'Tetas telur', unlock_plot: 'Buka petak', tutorial: 'Tutorial',
-  daily_login: 'Ganjaran harian', admin_restore: 'Pulih dari sandaran', jetty_sale: 'Jual ikan', jetty_combo: 'Bonus combo', jetty_mission: 'Misi Jeti', admin_grant: 'Pemberian admin',
+  daily_login: 'Ganjaran harian', admin_restore: 'Pulih dari sandaran', jetty_sale: 'Jual ikan', jetty_combo: 'Bonus combo', jetty_mission: 'Misi Jeti', admin_grant: 'Pemberian admin', visitor: 'Pelawat kebun', decor: 'Hiasan kebun', garden_mission: 'Misi kebun', pet_sale: 'Jual pet',
 };
 const reason = r => REASON[r] || r;
 const ACTION = {
@@ -28,7 +28,7 @@ const ACTION = {
   maintenance_on: 'Penyelenggaraan HIDUP', maintenance_off: 'Penyelenggaraan MATI', test_on: 'Tanda akaun ujian', test_off: 'Buang tanda ujian',
   clear_errors: 'Padam senarai ralat', backup_now: 'Ambil sandaran', backup_download: 'Muat turun sandaran', restore: 'Pulihkan pemain', clear_chat: 'Kosongkan chat global', grant: 'Hadiah ujian (owner)',
 };
-const TABS = [['overview', 'Ringkasan'], ['feedback', 'Maklum balas'], ['players', 'Pemain'], ['reports', 'Laporan'], ['coins', 'Transaksi'], ['log', 'Log'], ['errors', 'Ralat'], ['backup', 'Sandaran'], ['server', 'Server'], ['test', 'Ujian']];
+const TABS = [['overview', 'Ringkasan'], ['economy', 'Ekonomi'], ['feedback', 'Maklum balas'], ['players', 'Pemain'], ['reports', 'Laporan'], ['coins', 'Transaksi'], ['log', 'Log'], ['errors', 'Ralat'], ['backup', 'Sandaran'], ['server', 'Server'], ['test', 'Ujian']];
 
 export function openAdmin(hud, tab = 'overview', arg) {
   const S = hud.game.social;
@@ -46,9 +46,33 @@ export function openAdmin(hud, tab = 'overview', arg) {
     </div>`, el => {
     const body = el.querySelector('#adBody');
     el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { sfx.ui('tab'); openAdmin(hud, b.dataset.t); });
-    const go = {overview, feedback, players, reports, coins, log, errors, backup, server, test}[tab];
+    const go = {overview, economy, feedback, players, reports, coins, log, errors, backup, server, test}[tab];
     go(body, arg);
   }, 'admin');
+
+  // ------------------------------------------------------------ ekonomi (owner request 2026-12-23)
+  async function economy(body) {
+    const r = await ask('economy'); if (!r) return;
+    const peak = Math.max(1, ...r.days.map(d => Math.max(d.in, d.out)));
+    const bar = (v, cls) => `<i class="ad-bar ${cls}" style="width:${Math.max(v ? 3 : 0, Math.round(v / peak * 100))}%"></i>`;
+    const short = d => new Date(d + 'T00:00:00').toLocaleDateString('ms-MY', {day: '2-digit', month: 'short'});
+    body.innerHTML = `
+      <p class="lead">Angka harian (waktu Malaysia) tanpa akaun ujian. Coin masuk tidak termasuk pemberian admin.</p>
+      <h4>Masuk dan keluar, 14 hari</h4>
+      <div class="list ad-table ad-econ">${r.days.map(d => `<div class="ad-row">
+        <span>${short(d.day)}<small>${num(d.active)} aktif · ${num(d.newPlayers)} baharu</small></span>
+        <span class="ad-bars">${bar(d.in, 'in')}${bar(d.out, 'out')}</span>
+        <b><em class="pos">+${num(d.in)}</em><em class="neg">-${num(d.out)}</em></b></div>`).join('')}</div>
+      <h4>Amaran: pendapatan kebun luar biasa (24 jam)</h4>
+      <p class="lead">Pemain yang mengutip lebih 1.5 kali ganda daripada had kebun mereka sekarang. Boleh jadi mereka menukar tanaman, tetapi elok disemak.</p>
+      <div class="list ad-table">${r.flags.length ? r.flags.map(x => `<button class="ad-row" data-p="${x.publicId}"><span>${esc(x.username)} <small>ID ${x.publicId}</small></span><small>had ${num(x.maxDay)}/hari</small><b class="neg">${num(x.got)} (${x.ratio}x)</b></button>`).join('') : '<p class="lead">Tiada amaran. Semua pendapatan kebun dalam had.</p>'}</div>
+      <h4>Sumber dan perbelanjaan coin, 7 hari</h4>
+      <div class="list ad-table">${r.reasons7d.length ? r.reasons7d.map(x => `<div class="ad-row"><span>${esc(reason(x.reason))}</span><small>${num(x.n)} kali</small><b class="${x.total < 0 ? 'neg' : 'pos'}">${x.total > 0 ? '+' : ''}${num(x.total)}</b></div>`).join('') : '<p class="lead">Tiada transaksi.</p>'}</div>
+      <h4>Pemain paling kaya</h4>
+      <p class="lead">Median coin semua pemain: <b>${num(r.median)}</b></p>
+      <div class="list ad-table">${r.richest.map(x => `<button class="ad-row" data-p="${x.publicId}"><span>${esc(x.username)} <small>ID ${x.publicId} · akaun ${x.ageHours < 48 ? x.ageHours + ' jam' : Math.floor(x.ageHours / 24) + ' hari'}</small></span><small>${num(x.rolls)} roll</small><b>${num(x.coins)}</b></button>`).join('')}</div>`;
+    body.querySelectorAll('[data-p]').forEach(b => b.onclick = () => openAdmin(hud, 'players', +b.dataset.p));
+  }
 
   // ------------------------------------------------------------ ringkasan
   async function overview(body) {

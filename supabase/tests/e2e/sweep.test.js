@@ -30,7 +30,7 @@ async function sweep(p,name,admin){
  await tap('#btnProfile','profile');await p.waitForTimeout(800);
  const adminBtn=!!await p.$('#adminBtn');log(name,'admin button visible:',adminBtn,'(expected',admin+')');
  if(adminBtn){await p.click('#adminBtn');await p.waitForTimeout(900);
-  for(const t of ['overview','players','reports','coins','log','errors','backup','server','test']){await p.click(`#sheetBody [data-t="${t}"]`);await p.waitForTimeout(900);seen.push('admin '+t)}
+  for(const t of ['overview','economy','players','reports','coins','log','errors','backup','server','test']){await p.click(`#sheetBody [data-t="${t}"]`);await p.waitForTimeout(900);seen.push('admin '+t)}
   await p.screenshot({path:`${out}/sweep-${name}-admin-test.png`});
   log(name,'Ujian tab:',(await p.$$eval('#sheetBody [data-fr],#sheetBody [data-pet]',b=>b.length)),'preview buttons');
   await p.click('#sheetBody [data-pet]');await p.waitForTimeout(2500);

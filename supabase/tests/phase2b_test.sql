@@ -35,7 +35,8 @@ create or replace function pg_temp.age(n int, secs numeric) returns void languag
 create or replace function pg_temp.seeds(fruit text, mut text default 'normal') returns int language sql volatile as $$
   select coalesce((select count from public.player_seeds where user_id = auth.uid() and fruit_id = fruit and mutation = mut), 0) $$;
 create or replace function pg_temp.ready() returns void language sql as $$
-  update public.player_state set next_roll_at = now() - interval '1 second' where user_id = auth.uid() $$;
+  -- also counts as "the player is here" (Auto Roll AFK check), so the 4000-roll odds test can run
+  update public.player_state set next_roll_at = now() - interval '1 second', afk_rolls = 0 where user_id = auth.uid() $$;
 create or replace function pg_temp.give(fruit text, mut text, n int) returns void language sql as $$
   insert into public.player_seeds (user_id, fruit_id, mutation, count) values (auth.uid(), fruit, mut, n)
   on conflict (user_id, fruit_id, mutation) do update set count = excluded.count $$;

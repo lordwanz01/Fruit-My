@@ -96,6 +96,42 @@ const ART = {
     ${[[14, 100], [14, 82], [14, 64], [17, 46], [26, 32], [38, 24], [50, 22], [62, 24], [74, 32], [83, 46], [86, 64], [86, 82], [86, 100]].map(([x, y], i) => `<g transform="translate(${x} ${y})"><path d="M-7 3 q-4 -8 4 -9 M7 3 q4 -8 -4 -9" fill="#3fae44" stroke="#1f5a1c" stroke-width="1.2"/>${[0, 72, 144, 216, 288].map(a => `<ellipse rx="3.2" ry="4.6" transform="rotate(${a}) translate(0 -3.6)" fill="${['#ff5a7a', '#ffd24a', '#ff8ad0', '#ffffff'][i % 4]}" stroke="#8a2040" stroke-width=".9"/>`).join('')}<circle r="1.8" fill="#ffb020"/></g>`).join('')}
     <g class="twinkle"><path d="M50 6 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 l5 -2z" fill="#fff6c0"/></g>`,
     defs('ar', [[0, '#e9d3a2'], [1, '#b08a4a']])),
+
+  // ---- Limited-time event decorations (sold only during their event, kept forever)
+  // New Year: a firework launcher with bursts above it
+  bungaapi: svg(`${shadow(20)}
+    <rect x="34" y="84" width="32" height="28" rx="4" fill="url(#fw)" ${O}/>
+    <path d="M38 92h24 M38 102h24" stroke="#ffd56a" stroke-width="2.4"/>
+    <path d="M42 84 L36 60 M50 84 V56 M58 84 L64 60" stroke="#3b2414" stroke-width="3.4" stroke-linecap="round"/>
+    ${[[30, 34, '#ffd23f'], [50, 22, '#ff5aa8'], [72, 36, '#5fe0ff']].map(([x, y, c]) => `<g transform="translate(${x} ${y})">${[0, 45, 90, 135, 180, 225, 270, 315].map(r => `<path d="M0 0 L0 -12" transform="rotate(${r})" stroke="${c}" stroke-width="3" stroke-linecap="round"/>`).join('')}<circle r="3.4" fill="#fff"/></g>`).join('')}`,
+    defs('fw', [[0, '#e8434b'], [1, '#9e1f2a']])),
+
+  // Chinese New Year: a mandarin orange tree in a red pot
+  limau: svg(`${shadow(26)}
+    <path d="M30 88 h40 l-5 24 h-30z" fill="url(#lp)" ${O}/><path d="M33 96 h34" stroke="#ffd56a" stroke-width="2.4"/>
+    <path d="M50 88 V70" stroke="#5a3418" stroke-width="5" stroke-linecap="round"/>
+    <ellipse cx="50" cy="52" rx="34" ry="28" fill="url(#ll)" ${O}/>
+    ${[[30, 46], [44, 36], [60, 40], [70, 54], [52, 58], [36, 62], [62, 66]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5.6" fill="#ff9a1f" stroke="#a8520a" stroke-width="1.6"/><circle cx="${x - 1.6}" cy="${y - 1.8}" r="1.6" fill="#fff3c0"/>`).join('')}
+    <path d="M44 74 h12 v10 h-12z" fill="#e8434b" stroke="#8a1a1a" stroke-width="1.4"/><path d="M50 74 v10" stroke="#ffd56a" stroke-width="1.4"/>`,
+    defs('lp', [[0, '#e8434b'], [1, '#a11c28']]) + radial('ll', [[0, '#5fd47a'], [1, '#1e7a3e']])),
+
+  // Hari Raya: woven ketupat hanging from a bamboo stand
+  ketupat: svg(`${shadow(26)}
+    <path d="M22 112 V30 M78 112 V30 M18 30 H82" stroke="#3b2414" stroke-width="7" stroke-linecap="round"/>
+    <path d="M22 112 V30 M78 112 V30 M18 30 H82" stroke="#d9b36a" stroke-width="4" stroke-linecap="round"/>
+    ${[[36, 52], [64, 52], [50, 78]].map(([x, y]) => `<path d="M${x} ${y - 18} V${y - 12}" stroke="#3b2414" stroke-width="1.6"/><g transform="translate(${x} ${y})"><path d="M0 -12 L12 0 L0 12 L-12 0z" fill="url(#kt)" ${O}/><path d="M-6 -6 L6 6 M6 -6 L-6 6 M-3 -9 L9 3 M3 -9 L-9 3" stroke="#6f8a1e" stroke-width="1.4"/><path d="M-2 12 q-2 6 -6 8 M2 12 q2 6 6 8" fill="none" stroke="#7aa82a" stroke-width="2"/></g>`).join('')}`,
+    defs('kt', [[0, '#e6f28a'], [1, '#a4c23a']])),
+
+  // Merdeka: the Malaysian flag on a pole
+  jalur: svg(`${shadow(16)}
+    <path d="M30 112 V12" stroke="#3b2414" stroke-width="6" stroke-linecap="round"/><path d="M30 112 V12" stroke="#d8dde2" stroke-width="3.4" stroke-linecap="round"/>
+    <circle cx="30" cy="11" r="4" fill="#ffd23f" stroke="#3b2414" stroke-width="2"/>
+    <g><path d="M32 16 h52 v44 h-52z" fill="#fff" ${O}/>
+    ${[0, 1, 2, 3, 4, 5, 6].map(i => `<rect x="32" y="${16 + i * 6.3}" width="52" height="3.15" fill="#d6202a"/>`).join('')}
+    <rect x="32" y="16" width="26" height="25" fill="#10288a"/>
+    <circle cx="40.5" cy="28.5" r="8" fill="#ffd23f"/><circle cx="43.3" cy="28.5" r="6.9" fill="#10288a"/>
+    <path d="M51.50 21.90 L52.15 25.67 L54.36 22.55 L53.31 26.23 L56.66 24.38 L54.11 27.24 L57.93 27.03 L54.40 28.50 L57.93 29.97 L54.11 29.76 L56.66 32.62 L53.31 30.77 L54.36 34.45 L52.15 31.33 L51.50 35.10 L50.85 31.33 L48.64 34.45 L49.69 30.77 L46.34 32.62 L48.89 29.76 L45.07 29.97 L48.60 28.50 L45.07 27.03 L48.89 27.24 L46.34 24.38 L49.69 26.23 L48.64 22.55 L50.85 25.67z" fill="#ffd23f"/>
+    <path d="M32 16 h52 v44 h-52z" fill="none" ${O}/></g>`),
 };
 
 // Visiting animals: 0 butterfly, 1 bird, 2 dragonfly
