@@ -20,3 +20,22 @@ self.addEventListener('fetch',e=>{
   }
   e.respondWith(fetch(r,{cache:'no-cache'}).catch(()=>fetch(r)));
 });
+
+// Phone notifications (owner request 2026-12-23): ripe fruit and the daily reward,
+// sent by the server only to players who allowed them. Tapping opens the game.
+self.addEventListener('push',e=>{
+  let m={};try{m=e.data?e.data.json():{}}catch{}
+  e.waitUntil(self.registration.showNotification(m.title||'FRUIT MY',{
+    body:m.body||'',tag:m.tag||'fruitmy',renotify:false,
+    icon:new URL('./v1/assets/app/icon-192.png',self.registration.scope).href,
+    badge:new URL('./v1/assets/app/icon-192.png',self.registration.scope).href,
+    data:{url:new URL('./',self.registration.scope).href}}));
+});
+self.addEventListener('notificationclick',e=>{
+  e.notification.close();
+  const url=e.notification.data?.url||self.registration.scope;
+  e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(list=>{
+    const w=list.find(c=>c.url.startsWith(self.registration.scope));
+    return w?w.focus():self.clients.openWindow(url);
+  }));
+});

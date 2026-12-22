@@ -21,15 +21,25 @@ const CAL = '<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient i
   + '<path d="M6 19h36v-3a6 6 0 0 0-6-6H12a6 6 0 0 0-6 6z" fill="#e8434b" stroke="#8a5a12" stroke-width="2.2"/>'
   + '<rect x="14" y="5" width="4.5" height="10" rx="2.2" fill="#3a2a10"/><rect x="29.5" y="5" width="4.5" height="10" rx="2.2" fill="#3a2a10"/>'
   + '<path class="dlTick" d="M15 30l6 6 12-12" fill="none" stroke="#14a37a" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+// Daily garden missions (owner request 2026-12-23): counted and paid by the server.
+const MISSION = EN
+  ? {collect: 'Collect garden coins', roll: 'Roll seeds', plant: 'Plant seeds', water: 'Water plants', visitor: 'Tap visiting animals', hatch: 'Hatch an egg', rare: 'Roll a Rare seed or better'}
+  : {collect: 'Kutip coin kebun', roll: 'Roll benih', plant: 'Tanam benih', water: 'Siram pokok', visitor: 'Tekan haiwan pelawat', hatch: 'Tetas telur', rare: 'Roll benih Rare atau lebih tinggi'};
+const missionsOf = g => g.state?.garden?.missions;
+const missionReady = m => !!m && (m.list.some(x => !x.claimed && x.progress >= x.goal) || (!m.bonusClaimed && m.list.every(x => x.claimed)));
+let lastDaily = null, gameRef = null;
 function paint(r) {
+  r ||= lastDaily;
   if (!tile || !r || r.error) return;
+  lastDaily = r;
   tile.hidden = false;
-  tile.classList.toggle('ready', !r.claimed);
+  tile.classList.toggle('ready', !r.claimed || missionReady(missionsOf(gameRef)));
   tile.classList.toggle('done', !!r.claimed);
   tile.setAttribute('aria-label', `${T.title} · ${T.day} ${r.day}`);
   tile.querySelector('em').textContent = `${T.day} ${r.day}`;
 }
 function makeTile(g) {
+  gameRef = g;
   const bar = document.querySelector('#hud .bottom');
   if (!bar || tile) return;
   tile = document.createElement('button');
@@ -59,7 +69,14 @@ export function openDaily(hud, r) {
     }).join('')}</div>
     <div class="btnrow">${r.claimed ? `<p class="lead">${T.back} ${next}.</p>`
       : `<button class="pbtn gold" id="dlClaim">${T.claim} ${r.rewards[r.day - 1].toLocaleString('en-US')} coin</button><button class="pbtn alt" id="dlLater">${T.later}</button>`}</div>
+    ${missionsHtml(missionsOf(g))}
     </div>`, el => {
+    el.querySelectorAll('[data-gm]').forEach(btn => btn.onclick = async () => {
+      btn.disabled = true;
+      const d = await g.act('missionClaim', {slot: +btn.dataset.gm});
+      if (d?.missionPaid) { sfx.ui('sell'); hud.toast(`${EN ? 'Mission reward' : 'Ganjaran misi'} · +${d.missionPaid.toLocaleString('en-US')} coin`, 2600); }
+      openDaily(hud, lastDaily || r);
+    });
     const later = el.querySelector('#dlLater'); if (later) later.onclick = () => hud.closeSheet();
     const b = el.querySelector('#dlClaim'); if (!b) return;
     b.onclick = async () => {
@@ -72,6 +89,22 @@ export function openDaily(hud, r) {
       openDaily(hud, x);
     };
   }, 'daily');
+}
+
+function missionsHtml(m) {
+  if (!m) return '';
+  const all = m.list.every(x => x.claimed);
+  return `<h3 class="gm-h">${EN ? 'Daily garden missions' : 'Misi Harian Kebun'}</h3>
+    <p class="lead">${EN ? 'New missions every day at midnight (Malaysia time).' : 'Misi baharu setiap hari pada tengah malam (waktu Malaysia).'}</p>
+    <div class="gm-list">${m.list.map((x, i) => {
+      const done = x.progress >= x.goal;
+      return `<div class="gm-row${x.claimed ? ' taken' : done ? ' ready' : ''}">
+        <div><b>${MISSION[x.id] || x.id}</b><small>${x.progress} / ${x.goal} · ${x.reward.toLocaleString('en-US')} coin</small>
+        <i><em style="width:${Math.round(x.progress / x.goal * 100)}%"></em></i></div>
+        ${x.claimed ? `<span>${T.got}</span>` : `<button class="pbtn gold" data-gm="${i}" ${done ? '' : 'disabled'}>${T.claim}</button>`}</div>`;
+    }).join('')}
+    <div class="gm-row bonus${m.bonusClaimed ? ' taken' : all ? ' ready' : ''}"><div><b>${EN ? 'Bonus: finish all three' : 'Bonus: siapkan ketiga-tiga misi'}</b><small>${m.bonus.toLocaleString('en-US')} coin</small></div>
+      ${m.bonusClaimed ? `<span>${T.got}</span>` : `<button class="pbtn gold" data-gm="3" ${all ? '' : 'disabled'}>${T.claim}</button>`}</div></div>`;
 }
 
 /** Shows the reward once a day when it is claimable and nothing else is on screen. */
@@ -89,4 +122,5 @@ export function startDaily(g) {
   };
   makeTile(g);
   setTimeout(check, 1500); setInterval(check, 60000);
+  setInterval(() => paint(), 2000);  // the red dot also follows the garden missions
 }

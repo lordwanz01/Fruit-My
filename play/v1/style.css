@@ -1563,3 +1563,48 @@ body.calm .gDecor,body.calm .gBadge *,body.calm .gPlantAll,body.calm .gVisitor i
 .smCard .smNote{color:#ffe7a6;font-size:13px}.smCard .pbtn{width:100%;margin-top:12px}
 .smIco{width:64px;height:64px}
 body.sessionMoved .gVisitor,body.sessionMoved .gPlantAll{display:none}
+/* Auto Roll AFK check (owner request 2026-12-23) */
+.afkAsk{position:fixed;inset:0;z-index:2147482000;display:grid;place-items:center;padding:20px;background:#021820cc}
+.afkCard{max-width:330px;width:100%;text-align:center;padding:20px;border-radius:22px;background:linear-gradient(#174f5f,#06303c);border:2px solid #ffd56a;color:#fff;box-shadow:0 10px 30px #000a}
+.afkCard h2{margin:2px 0 8px;font-size:20px}.afkCard p{margin:0 0 12px;color:#d5eef2;font-size:14px;line-height:1.4}
+.afkCard .pbtn{width:100%;margin-top:8px}
+/* Admin economy tab */
+.ad-econ .ad-row{grid-template-columns:auto 1fr auto;gap:8px;align-items:center}
+.ad-econ .ad-row span small{display:block}
+.ad-bars{display:flex;flex-direction:column;gap:3px;min-width:60px}
+.ad-bar{display:block;height:6px;border-radius:3px}.ad-bar.in{background:#5fe08a}.ad-bar.out{background:#ff8a7a}
+.ad-econ b em{display:block;font-style:normal;font-size:12px;text-align:right}
+.ad-econ .pos{color:#7ef0a2}.ad-econ .neg{color:#ff9d8f}
+/* Daily garden missions */
+.gm-h{margin:16px 0 2px;font-size:17px;color:#ffe7a6}
+.gm-list{display:grid;gap:8px;margin-top:6px}
+.gm-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #ffd67e55;border-radius:14px;background:radial-gradient(ellipse at 30% 40%,#184258,#031b20)}
+.gm-row>div{flex:1;min-width:0}.gm-row b{display:block;font-size:14px}.gm-row small{display:block;color:#cfe3e6;font-size:12px}
+.gm-row i{display:block;height:6px;margin-top:6px;border-radius:3px;background:#ffffff1f;overflow:hidden}
+.gm-row i em{display:block;height:100%;background:linear-gradient(90deg,#5fe08a,#ffd56a)}
+.gm-row .pbtn{min-width:76px;padding:8px 10px}.gm-row>span{color:#7ef0a2;font-weight:700;font-size:13px}
+.gm-row.ready{border-color:#ffd56a;box-shadow:0 0 12px #ffd56a55}.gm-row.taken{opacity:.6}
+.gm-row.bonus{background:linear-gradient(90deg,#3c2a0a,#173f4c)}
+/* Seasonal events (cosmetic, owner request 2026-12-23) */
+.gEvent{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+.gEvent i{position:absolute;display:block;left:calc(var(--i) * 10.5% + 4%)}
+.ev-tahunbaru i{top:calc(4% + var(--y) * 1%);width:70px;height:70px;margin-left:-35px;border-radius:50%;opacity:0;
+  background:radial-gradient(circle,#fff 0 3px,transparent 4px),conic-gradient(from 0deg,#ffd23f 0 4%,transparent 4% 12.5%,#ff5aa8 12.5% 16.5%,transparent 16.5% 25%,#5fe0ff 25% 29%,transparent 29% 37.5%,#ffd23f 37.5% 41.5%,transparent 41.5% 50%,#ff5aa8 50% 54%,transparent 54% 62.5%,#5fe0ff 62.5% 66.5%,transparent 66.5% 75%,#ffd23f 75% 79%,transparent 79% 87.5%,#ff5aa8 87.5% 91.5%,transparent 91.5%);
+  -webkit-mask:radial-gradient(circle,transparent 30%,#000 32% 60%,transparent 66%);mask:radial-gradient(circle,transparent 30%,#000 32% 60%,transparent 66%);
+  animation:evBurst 4.2s calc(var(--i) * -.47s) infinite ease-out}
+@keyframes evBurst{0%{transform:scale(.2);opacity:0}8%{opacity:1}55%{transform:scale(1.15);opacity:.9}75%,100%{transform:scale(1.3);opacity:0}}
+.ev-cny i,.ev-merdeka i{top:-6%;width:9px;height:12px;border-radius:2px 6px;background:#e8434b;animation:evFall 7s calc(var(--i) * -.8s) infinite linear}
+.ev-cny i:nth-child(3n){background:#ffd23f}
+.ev-merdeka i:nth-child(4n+1){background:#10288a}.ev-merdeka i:nth-child(4n+2){background:#ffd23f}.ev-merdeka i:nth-child(4n+3){background:#fff}
+@keyframes evFall{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(18px,55vh) rotate(200deg)}100%{transform:translate(-10px,110vh) rotate(420deg)}}
+.ev-raya i{bottom:calc(24% + var(--y) * .6%);width:10px;height:10px;border-radius:50%;background:radial-gradient(circle,#fff6c0,#ffb02a 55%,transparent 70%);
+  box-shadow:0 0 14px 6px #ffb02a66;animation:evGlow 2.4s calc(var(--i) * -.3s) infinite ease-in-out}
+@keyframes evGlow{0%,100%{opacity:.45;transform:scale(.85)}50%{opacity:1;transform:scale(1.1)}}
+.gpEvH{color:#ffd56a}
+body.calm .gEvent{display:none}
+/* Phone notifications: one-time question */
+.pushAsk{position:fixed;left:0;right:0;bottom:calc(96px + env(safe-area-inset-bottom));z-index:60;display:flex;justify-content:center;padding:0 14px;animation:pushIn .35s ease-out}
+.pushCard{max-width:360px;width:100%;padding:14px;border-radius:18px;border:2px solid #ffd56a;background:linear-gradient(#174f5f,#06303c);color:#fff;box-shadow:0 8px 24px #000a}
+.pushCard b{display:block;font-size:15px}.pushCard small{display:block;margin:4px 0 8px;color:#d5eef2;font-size:12.5px;line-height:1.35}
+.pushCard .btnrow{display:flex;gap:8px}.pushCard .pbtn{flex:1}
+@keyframes pushIn{from{transform:translateY(20px);opacity:0}}

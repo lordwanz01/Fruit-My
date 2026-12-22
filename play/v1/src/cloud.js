@@ -80,6 +80,9 @@ export async function connect(g,progress){
      const {seed,player,rolls,nextRoll}=d.delta;
      g.state.seeds.set(seed.key,seed);
      Object.assign(g.state,{player,rolls,nextRoll});
+     // a short roll reply carries no garden: count today's roll missions here (the server counts too)
+     for(const x of g.state.garden?.missions?.list||[])
+      if(x.id==='roll'||(x.id==='rare'&&['rare','epic','legendary','mythic','secret'].includes(d.roll?.rarity)))x.progress=Math.min(x.goal,x.progress+1);
      g.revision=d.revision;
      g.clock=d.now-Date.now();
      g.roll.readyAt=performance.now()+Math.max(0,nextRoll-d.now)-g.rollLead();
@@ -87,6 +90,7 @@ export async function connect(g,progress){
     }
     if(d.state)apply(d);
     if(d.error){
+     if(d.code==='afk'){g.roll?.afkPrompt?.();return null}
      if(!d.state)apply(await loadGarden());
      g.hud.toast(d.error);return null;
     }

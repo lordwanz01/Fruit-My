@@ -201,6 +201,11 @@ export const DECOR = [
   { id: 'arca',     name: 'Arca Durian Emas', price: 400000 },
   { id: 'pancut',   name: 'Air Pancut Batu',  price: 1500000 },
   { id: 'gerbang',  name: 'Gerbang Bunga',    price: 5000000 },
+  // Limited-time event decorations: sold only while their event runs (server checks), kept forever.
+  { id: 'bungaapi', name: 'Bunga Api Tahun Baru',  price: 25000, event: 'tahunbaru' },
+  { id: 'limau',    name: 'Pokok Limau Mandarin',  price: 30000, event: 'cny' },
+  { id: 'ketupat',  name: 'Gantungan Ketupat',     price: 30000, event: 'raya' },
+  { id: 'jalur',    name: 'Jalur Gemilang',        price: 30000, event: 'merdeka' },
 ];
 /** Six decoration spots in the 420 x 630 garden picture (feet position) and their names. */
 export const DECOR_SLOTS = [

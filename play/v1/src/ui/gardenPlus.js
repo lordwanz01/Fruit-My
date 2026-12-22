@@ -16,6 +16,7 @@ const PLOTS = [[130, 429], [290, 429], [61, 358], [358, 358], [56, 264], [364, 2
 const SPOTS = [[210, 392], [128, 312], [292, 312], [210, 228]];  // where a visitor lands (free floor)
 const WIDE = new Set(['buaian', 'pancut', 'gerbang']);
 const VISITOR_NAMES = ['Rama-rama', 'Burung Raja Udang', 'Pepatung'];
+const mytDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kuala_Lumpur' });
 const tutorialOn = () => !!document.querySelector('#hud .tutorial');
 
 const garden = g => g.state.garden || { waterUsed: 0, waterMax: 0, visitorLeft: 0, decor: [] };
@@ -139,7 +140,23 @@ export function startGardenPlus(g) {
     dot(medal('seeds'), [...g.state.seeds.values()].some(x => x.count > 0 && (x.at || 0) > seen && RARITIES[x.rarity].order >= 2));
     const price = Math.min(...Object.values(EGGS).map(e => e.price)), egg = readPrefs('egg_seen');
     dot(medal('pets'), !!g.state.freeEgg || (g.state.coins >= price && !(egg.coins >= price)));
-    dot(medal('shop'), g.online !== false && !readPrefs('decor_seen').on && g.state.coins >= DECOR[0].price);
+    const ev = garden(g).event, evNew = ev && !readPrefs('event_seen')[ev.id] && !garden(g).decor.some(x => DECOR.find(d => d.id === x.id)?.event === ev.id);
+    dot(medal('shop'), g.online !== false && ((!readPrefs('decor_seen').on && g.state.coins >= DECOR[0].price) || !!evNew));
+  }
+
+  // ------------------------------------------------------------ seasonal event (cosmetic)
+  const evLayer = document.createElement('div'); evLayer.className = 'gEvent'; evLayer.setAttribute('aria-hidden', 'true');
+  terrace.append(evLayer);
+  let evKey = '';
+  function drawEvent() {
+    const ev = garden(g).event, id = ev?.id || '';
+    if (id === evKey) return; evKey = id;
+    evLayer.className = 'gEvent' + (id ? ' ev-' + id : '');
+    evLayer.innerHTML = id ? Array.from({ length: 9 }, (_, i) => `<i style="--i:${i};--y:${(i * 7) % 18}"></i>`).join('') : '';
+    if (id && !tutorialOn() && readPrefs('event_toast').id !== id + mytDay()) {
+      writePrefs('event_toast', { id: id + mytDay() });
+      setTimeout(() => hud.toast(`${ev.name}! Hiasan edisi terhad kini di Kedai.`, 3600), 4000);
+    }
   }
 
   // ------------------------------------------------------------ one loop for all of it
@@ -150,7 +167,7 @@ export function startGardenPlus(g) {
     tick.n = (tick.n || 0) + 1;
     if (last === g.state && tick.n % 4) return;  // redraw at least every 2 s (growth, timers)
     last = g.state;
-    drawDecor(); drawDots();
+    drawDecor(); drawDots(); drawEvent();
     const tut = tutorialOn(), gd = garden(g), canWater = gd.waterUsed < gd.waterMax;
     g.state.plots.forEach((p, i) => {
       const st = p.fruit ? g.statusOf(p) : null, b = badges[i];
@@ -219,10 +236,17 @@ export function openShop(hud) {
       ${o ? `<select data-place="${d.id}" aria-label="Tempat ${esc(d.name)}"><option value="0"${o.slot ? '' : ' selected'}>Disimpan</option>${DECOR_SLOTS.map((s, i) => `<option value="${i + 1}"${o.slot === i + 1 ? ' selected' : ''}>${esc(s.name)}${used.get(i + 1) && used.get(i + 1) !== d.id ? ' (ganti)' : ''}</option>`).join('')}</select>`
         : `<button class="pbtn ${afford ? 'gold' : 'alt'}" data-buy="${d.id}" ${afford ? '' : 'disabled'}>${icon('coin')} ${fmtCoins(d.price)}</button>`}</div>`;
   };
+  const ev = gd.event;
+  if (ev) writePrefs('event_seen', { ...readPrefs('event_seen'), [ev.id]: 1 });
+  const evItems = DECOR.filter(d => d.event && (d.event === ev?.id || own.has(d.id)));
+  const daysLeft = ev ? Math.max(1, Math.ceil((ev.endsAt - now(g)) / 864e5)) : 0;
   hud.openSheet(`<h2>${icon('shop')} Kedai</h2>
+    ${evItems.length ? `<h4 class="gpEvH">${ev ? `Edisi Terhad: ${esc(ev.name)}` : 'Hiasan Acara Anda'}</h4>
+    ${ev ? `<p class="lead">Dijual hanya semasa acara, tamat dalam ${daysLeft} hari. Hiasan yang dibeli kekal selama-lamanya.</p>` : ''}
+    <div class="gpDecorGrid">${evItems.map(card).join('')}</div>` : ''}
     <h4>Hiasan Kebun</h4>
     <p class="lead">Hiasan kosmetik untuk kebun anda. Rakan yang melawat boleh melihatnya. Tiada bonus coin atau tuah. ${gd.decor.filter(x => x.slot).length}/6 tempat digunakan.</p>
-    <div class="gpDecorGrid">${DECOR.map(card).join('')}</div>
+    <div class="gpDecorGrid">${DECOR.filter(d => !d.event).map(card).join('')}</div>
     <h4>Pembelian (akan datang)</h4>
     <div class="list"><div class="row">${icon('roll')}<span class="grow"><b>Fast Roll</b><br><small>Roll setiap 2 saat · sekali beli</small></span><b>RM4.90</b></div>
     <div class="row">${icon('sparkle')}<span class="grow"><b>VIP</b><br><small>Bulanan · ganjaran kosmetik · tahap VIP sehingga 12</small></span><b>RM8.90</b></div></div>
