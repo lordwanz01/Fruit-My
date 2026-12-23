@@ -214,6 +214,7 @@ export const social = {
   daily: claim => call('daily_reward', {p_claim: !!claim, p_request: uuid()}),
   status,
   stats: () => call('player_stats'),
+  coinHistory: before => call('coin_history', {p_before: before ?? null}),
   pushSubscribe: sub => call('push_subscribe', {p_sub: sub}),
   pushUnsubscribe: endpoint => call('push_unsubscribe', {p_endpoint: endpoint}),
   feedback: (kind, body, screen, device) => call('feedback_send', {p_kind: kind, p_body: body, p_screen: screen, p_device: device}),

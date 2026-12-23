@@ -6,7 +6,8 @@ import {lang} from './i18n.js';
 
 export function companions(g){
  const pal=document.getElementById('pal'),hero=document.getElementById('farmer');
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const mq=matchMedia('(prefers-reduced-motion: reduce)');
+ const reduced={get matches(){return mq.matches||document.body.classList.contains('lowfx')}};
  const palette=['#ffd675','#90ff95','#6de7ff','#de8fff','#ffcf31','#ff4693','#fffcb0'];
  // Walk on the inner plaza. Keep the walker in front of the farmer when crossing.
  const stops=[[65,43],[64,48],[58,51],[50,53],[42,52],[34,49],[29,45]];
