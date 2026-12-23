@@ -1,7 +1,7 @@
 // FRUIT MY · garden extras on the garden screen (owner request 2026-12-23):
 // Plant all, better-seed swap, watering, visiting animals, decorations, red dots.
 // Every change is a server action (g.act); this file only draws and asks.
-import { DECOR, DECOR_SLOTS, EGGS, petRate } from '../config/gameConfig.js';
+import { DECOR, DECOR_SHOP_OPEN, DECOR_SLOTS, EGGS, petRate } from '../config/gameConfig.js';
 import { RARITIES } from '../../../fruitmy/src/core/rarity.js';
 import { decorSrc, visitorSrc } from './gardenArt.js';
 import { icon } from './icons.js';
@@ -43,7 +43,7 @@ export function startGardenPlus(g) {
   const decorLayer = document.createElement('div'); decorLayer.className = 'gDecorLayer'; terrace.prepend(decorLayer);
   let decorKey = '';
   function drawDecor() {
-    const list = garden(g).decor.filter(x => x.slot);
+    const list = DECOR_SHOP_OPEN ? garden(g).decor.filter(x => x.slot) : [];
     const key = list.map(x => x.id + x.slot).join();
     if (key === decorKey) return; decorKey = key;
     decorLayer.innerHTML = list.map(x => {
@@ -141,7 +141,7 @@ export function startGardenPlus(g) {
     const price = Math.min(...Object.values(EGGS).map(e => e.price)), egg = readPrefs('egg_seen');
     dot(medal('pets'), !!g.state.freeEgg || (g.state.coins >= price && !(egg.coins >= price)));
     const ev = garden(g).event, evNew = ev && !readPrefs('event_seen')[ev.id] && !garden(g).decor.some(x => DECOR.find(d => d.id === x.id)?.event === ev.id);
-    dot(medal('shop'), g.online !== false && ((!readPrefs('decor_seen').on && g.state.coins >= DECOR[0].price) || !!evNew));
+    dot(medal('shop'), DECOR_SHOP_OPEN && g.online !== false && ((!readPrefs('decor_seen').on && g.state.coins >= DECOR[0].price) || !!evNew));
   }
 
   // ------------------------------------------------------------ seasonal event (cosmetic)
@@ -155,7 +155,7 @@ export function startGardenPlus(g) {
     evLayer.innerHTML = id ? Array.from({ length: 9 }, (_, i) => `<i style="--i:${i};--y:${(i * 7) % 18}"></i>`).join('') : '';
     if (id && !tutorialOn() && readPrefs('event_toast').id !== id + mytDay()) {
       writePrefs('event_toast', { id: id + mytDay() });
-      setTimeout(() => hud.toast(`${ev.name}! Hiasan edisi terhad kini di Kedai.`, 3600), 4000);
+      setTimeout(() => hud.toast(DECOR_SHOP_OPEN ? `${ev.name}! Hiasan edisi terhad kini di Kedai.` : `Selamat menyambut ${ev.name}!`, 3600), 4000);
     }
   }
 
@@ -270,7 +270,7 @@ export function openShop(hud) {
 
 /** Decorations in a visited garden (read-only). */
 export function decorStrip(list) {
-  const placed = (list || []).filter(x => x.slot);
+  const placed = DECOR_SHOP_OPEN ? (list || []).filter(x => x.slot) : [];
   if (!placed.length) return '';
   return `<b class="raw">Hiasan</b><div class="gpVisitDecor">${placed.map(x => `<span><img alt="" src="${decorSrc(x.id)}"><small>${esc(DECOR.find(d => d.id === x.id)?.name || x.id)}</small></span>`).join('')}</div>`;
 }

@@ -21,10 +21,8 @@ try{
  console.log('event layer:',await p.$eval('.gEvent',e=>e.className+' / '+e.children.length+' particles'));
  await p.screenshot({path:out+'/extras-event.png'});
  await p.click('.medal[data-panel="shop"]');await p.waitForTimeout(800);
- console.log('shop event title:',await p.$eval('.gpEvH',e=>e.textContent).catch(()=>'none'),'| event items:',await p.$$eval('#sheetBody .gpDecorGrid',g=>g[0].querySelectorAll('.gpDecor').length));
+ console.log('shop has decorations:',!!await p.$('#sheetBody .gpDecorGrid'),'(expected false, shop closed)');
  await p.screenshot({path:out+'/extras-shop.png'});
- const buy=await p.$('[data-buy="bungaapi"]');await buy.click();await buy.click();await p.waitForTimeout(1200);
- console.log('event decor bought:',(await q("select decor_id,slot from public.player_decor where user_id=$1",[me])).map(r=>r.decor_id+':'+r.slot).join());
  await closeSheets();
  // ---- daily missions: finish today's three on the server, then claim in the Harian panel
  const today=(await q("select private.gm_today() as t"))[0].t;

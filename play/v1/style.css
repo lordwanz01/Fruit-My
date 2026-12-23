@@ -1608,3 +1608,7 @@ body.calm .gEvent{display:none}
 .pushCard b{display:block;font-size:15px}.pushCard small{display:block;margin:4px 0 8px;color:#d5eef2;font-size:12.5px;line-height:1.35}
 .pushCard .btnrow{display:flex;gap:8px}.pushCard .pbtn{flex:1}
 @keyframes pushIn{from{transform:translateY(20px);opacity:0}}
+/* Player statistics */
+.pStats .stats{grid-template-columns:repeat(3,1fr)}
+.pStats .stat em{display:block;font-style:normal;font-size:11px;color:#cfe3e6;opacity:.85}
+.pStatBest{margin-top:8px}.pStatR{font-style:normal;font-weight:800;font-size:13px}

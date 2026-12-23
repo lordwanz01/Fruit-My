@@ -12,6 +12,7 @@ declare u uuid := gen_random_uuid(); v uuid := gen_random_uuid(); r jsonb; rev b
 begin
   insert into auth.users(id) values (u), (v);
   perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true);
+  update public.cfg_game set value = 'true' where key = 'decor_shop_open';  -- the shop is closed in production; tested open here
   perform public.game_load();
   delete from public.player_seeds where user_id = u;
   insert into public.player_seeds (user_id, fruit_id, mutation, count, locked) values

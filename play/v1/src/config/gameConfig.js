@@ -192,6 +192,9 @@ export const GARDEN_PLUS = {
   waterDaily: 30, waterCutPct: 10,
   visitorDaily: 40, visitorMinSec: 240, visitorMaxSec: 480, visitorIncomeSec: 30, visitorMinCoins: 3, visitorSeedPct: 30,
 };
+/** Decoration shop closed until new decoration art is ready (owner request 2026-12-23).
+ * Owned decorations stay saved on the server and come back when this is true. */
+export const DECOR_SHOP_OPEN = false;
 export const DECOR = [
   { id: 'pelita',   name: 'Pelita Buluh',     price: 1500 },
   { id: 'pasu',     name: 'Pasu Bunga Raya',  price: 4000 },
