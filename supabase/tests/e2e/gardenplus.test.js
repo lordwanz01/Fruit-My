@@ -37,6 +37,7 @@ const sw=await p.$('#gpSwap');if(sw){await sw.click();await p.waitForTimeout(150
 console.log('plot5 now',(await q('select fruit_id,mutation from public.player_plots where user_id=$1 and plot=5',[me]))[0]);
 await p.click('#sheetClose').catch(()=>{});await p.waitForTimeout(400);
 await p.click('.medal[data-panel="shop"]');await p.waitForTimeout(800);await p.screenshot({path:out+'/garden-plus-4.png'});
-const buy=await p.$('[data-buy="buaian"]');await buy.click();await buy.click();await p.waitForTimeout(1200);
-console.log('decor',(await q('select decor_id,slot from public.player_decor where user_id=$1 order by decor_id',[me])).map(r=>r.decor_id+':'+r.slot).join(' '));
+// decoration shop closed (owner request 2026-12-23): no decor in the shop or the garden
+console.log('shop has decorations:',!!await p.$('#sheetBody .gpDecorGrid'),'(expected false) | garden decorations shown:',await p.$$eval('.gDecor',e=>e.length),'(expected 0)');
+console.log('decor saved',(await q('select decor_id,slot from public.player_decor where user_id=$1 order by decor_id',[me])).map(r=>r.decor_id+':'+r.slot).join(' '));
 console.log('errors:',errs.join(' | ')||'none');await c.end();await b.close()})();

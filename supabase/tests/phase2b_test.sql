@@ -113,7 +113,7 @@ select pg_temp.ok((select count(distinct fruit) from rolls where rarity = 'commo
 select pg_temp.ok((pg_temp.st()).rolls = 4004 and (pg_temp.st()).level = private.level_for_rolls(4004), 'rolls and level counted on the server');
 select pg_temp.ok((select sum(total) from public.player_discoveries where user_id = auth.uid()) = 4004, 'every roll recorded in the collection');
 select pg_temp.ok((select count(*) from public.rare_finds where user_id = auth.uid() and kind = 'fruit')
-   = (select sum(d.total) from public.player_discoveries d join cfg_fruits f on f.id = d.fruit_id
+   = (select coalesce(sum(d.total), 0) from public.player_discoveries d join cfg_fruits f on f.id = d.fruit_id
        where d.user_id = auth.uid() and f.rarity in ('legendary', 'mythic', 'secret'))
    and (select count(*) from rolls where rarity = 'epic') > 0
    and not exists (select 1 from public.rare_finds where user_id = auth.uid() and rarity = 'epic'), 'Legendary+ rolls announced, Epic not');

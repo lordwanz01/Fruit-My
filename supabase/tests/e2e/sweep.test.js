@@ -28,6 +28,7 @@ async function sweep(p,name,admin){
  // settings, profile, roll panel + settings
  await tap('#btnSettings','settings');await close(p);
  await tap('#btnProfile','profile');await p.waitForTimeout(800);
+ await p.waitForSelector('#pStats .stats',{timeout:6000}).catch(()=>{});log(name,'profile stats:',await p.$$eval('#pStats .stat',e=>e.length),'cells |',(await p.$eval('#pStats',e=>e.innerText).catch(()=>'none')).replace(/\n/g,' ').slice(0,160));
  const adminBtn=!!await p.$('#adminBtn');log(name,'admin button visible:',adminBtn,'(expected',admin+')');
  if(adminBtn){await p.click('#adminBtn');await p.waitForTimeout(900);
   for(const t of ['overview','economy','players','reports','coins','log','errors','backup','server','test']){await p.click(`#sheetBody [data-t="${t}"]`);await p.waitForTimeout(900);seen.push('admin '+t)}

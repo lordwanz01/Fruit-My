@@ -81,8 +81,9 @@ export async function startOnline(choose, progress = () => {}) {
   });
   startErrorReports((fn, args) => Promise.resolve(sb.rpc(fn, args)));
   startHeartbeat();
-  // One active game per account: this page takes the account over as it opens.
-  await call('session_claim', {p_session: SESSION}).catch(() => {});
+  // One active game per account: this page takes the account over as it opens. It runs
+  // alongside the garden load; game and Jeti actions wait for it (see claimed).
+  claimed = call('session_claim', {p_session: SESSION}).catch(() => {});
   return {api, account, social, notice: explain(authError)};
 }
 
@@ -137,7 +138,7 @@ async function call(fn, params) {
 // this page's id; once another page opens the account, the server refuses them with
 // code 'session_moved' and this page stops and offers "Main di sini".
 const SESSION = uuid();
-let moved = null;
+let moved = null, claimed = Promise.resolve();
 function sessionMoved() {
   moved ||= import('./session.js').then(m => m.showMoved(() => call('session_claim', {p_session: SESSION})));
   return new Promise(() => {});  // stop here: no toast, no retry, Auto Roll waits
@@ -151,6 +152,7 @@ export async function api(a) {
     return d;
   }
   const {type, revision, ...args} = a;  // args.compact: a roll reply carries only the changed seed
+  await claimed;
   const d = await call('game_action', {p_type: type, p_revision: revision, p_args: {...args, session: SESSION}, p_request: uuid()});
   return d?.code === 'session_moved' ? sessionMoved() : d;
 }
@@ -211,6 +213,7 @@ export const social = {
   ranking: board => call('leaderboard', {p_board: board}),
   daily: claim => call('daily_reward', {p_claim: !!claim, p_request: uuid()}),
   status,
+  stats: () => call('player_stats'),
   pushSubscribe: sub => call('push_subscribe', {p_sub: sub}),
   pushUnsubscribe: endpoint => call('push_unsubscribe', {p_endpoint: endpoint}),
   feedback: (kind, body, screen, device) => call('feedback_send', {p_kind: kind, p_body: body, p_screen: screen, p_device: device}),
@@ -223,6 +226,7 @@ export const social = {
 };
 
 export async function jetty(action, args={}) {
+  await claimed;
   const d = await call('jetty', {p_action:action, p_args:{...args,request:uuid(),session:SESSION}});
   return d?.code === 'session_moved' ? sessionMoved() : d;
 }

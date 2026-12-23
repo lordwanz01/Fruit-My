@@ -9,6 +9,7 @@ do $$
 declare u uuid := gen_random_uuid(); r jsonb; rev bigint;
 begin
   insert into auth.users(id) values (u);
+  update public.cfg_game set value = 'true' where key = 'decor_shop_open';
   perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true);
   perform public.game_load();
   update public.player_state set coins = 100000 where user_id = u;

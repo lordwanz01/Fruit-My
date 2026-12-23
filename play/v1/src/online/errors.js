@@ -5,7 +5,7 @@
 const seen = new Set(), queue = [];
 let send = null, sent = 0;
 
-const IGNORE = /ResizeObserver loop|^Script error\.?$|Non-Error promise rejection|AbortError|Load failed$|Failed to fetch$|NetworkError when attempting/i;
+const IGNORE = /ResizeObserver loop|^Script error\.?$|Non-Error promise rejection|AbortError|Load failed$|Failed to fetch$|NetworkError when attempting|Failed to start the audio device/i;
 const ours = src => !src || src.startsWith(location.origin) || src.startsWith('./');
 
 export function reportError(kind, message, source = null, stack = null) {

@@ -8,7 +8,7 @@ import { icon, fruitImg } from './icons.js';
 import { fmtCoins, fmtTime, fmtPct, fmtRate } from './format.js';
 import {
   petOdds, growSeconds, petRate, ROLL, MUTATIONS, MUTATION_ORDER, RARITY_ORDER, GROWTH, SEED_SELL, SEED_INVENTORY, EGGS, PET_RARITY_ODDS,
-  PETS, petSellPrice, PRODUCTS, GARDEN, SHINY, rollsForLevel,
+  PETS, petSellPrice, PRODUCTS, GARDEN, SHINY, rollsForLevel, DECOR_SHOP_OPEN,
 } from '../config/gameConfig.js';
 import { CATALOG } from '../../../fruitmy/src/fruits/catalog.js';
 import { fruitInfo as getFruitInfo } from '../fruitInfo.js';
@@ -317,7 +317,7 @@ export class Hud {
   openPanel(name) {
     if(name==='pets') return this.kennel();
     if (name === 'seeds') return this.openSeeds();
-    if (name === 'shop' && this.gardenPlus) return this.gardenPlus.openShop(this);
+    if (name === 'shop' && this.gardenPlus && DECOR_SHOP_OPEN) return this.gardenPlus.openShop(this);
     const g = this.game;
     if (name === 'visit' && g.social) return import('./social.js').then(m => m.openVisit(this));
     if (name === 'leaderboard' && g.social) return import('./ranking.js').then(m => m.openRanking(this));
@@ -599,9 +599,12 @@ export class Hud {
       <div class="btnrow"><button class="pbtn" id="rename">Save name</button><button class="pbtn alt" id="charBtn">Change look</button><button class="pbtn alt" id="emoteBtn">Emote</button></div>
       ${g.social ? '<div class="btnrow" id="dailyRow"><button class="pbtn gold" id="dailyBtn">Daily Reward</button><button class="pbtn alt" id="achBtn">Achievements</button></div>' : ''}
       ${g.online ? `<div class="btnrow"><button class="pbtn alt" id="fbBtn">${icon('send')} ${L('Maklum balas / lapor masalah', 'Feedback / report a problem')}</button></div>` : ''}
+      ${g.social ? `<h4>${L('Statistik', 'Statistics')}</h4><div id="pStats" class="pStats"><p class="lead">${L('Memuatkan…', 'Loading…')}</p></div>` : ''}
       ${g.online?`<h4>Account</h4><div id="acct"><p class="lead">Checking account…</p></div>`:''}
       <p class="note">${g.online?'Saved on the FRUIT MY server.':'Saved only in this browser. Clearing site data removes your progress.'} Mature fruit earns coins for up to 8 hours between collections. Tap Collect All when you return.</p>`, el=>{
       if(g.online)this.bindAccount(el.querySelector('#acct'));
+      const statsBox = el.querySelector('#pStats');
+      if (statsBox) import('./stats.js').then(m => m.fillStats(this, statsBox)).catch(() => { statsBox.innerHTML = ''; });
       el.querySelector('#farmerName').value=p.username;
       el.querySelector('#rename').onclick=async()=>{if(await g.act('name',{name:el.querySelector('#farmerName').value})){this.closeSheet();sfx.ui('saved');this.toast('Name saved')}};
       el.querySelector('#emoteBtn').onclick = () => { g.emote(); this.closeSheet(); };
