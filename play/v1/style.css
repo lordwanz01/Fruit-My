@@ -1612,3 +1612,17 @@ body.calm .gEvent{display:none}
 .pStats .stats{grid-template-columns:repeat(3,1fr)}
 .pStats .stat em{display:block;font-style:normal;font-size:11px;color:#cfe3e6;opacity:.85}
 .pStatBest{margin-top:8px}.pStatR{font-style:normal;font-weight:800;font-size:13px}
+/* Low graphics mode (lowfx.js): decorative loops stop, particles and costly filters go.
+   Roll, rare cinematics and fishing are not touched. */
+body.lowfx .terrace *, body.lowfx .terrace *::before, body.lowfx .terrace *::after,
+body.lowfx .plotBtn *, body.lowfx #farmer *, body.lowfx #hud .side *, body.lowfx #hud .side *::before, body.lowfx #hud .side *::after,
+body.lowfx .sideTiles *, body.lowfx .sideTiles *::before, body.lowfx .sideTiles *::after,
+body.lowfx #hud .jEnter *, body.lowfx #hud .jEnter::before, body.lowfx #hud .jEnter::after,
+body.lowfx .gBadge *, body.lowfx .gPlantAll, body.lowfx .gVisitor img { animation-play-state: paused !important; }
+body.lowfx .gEvent, body.lowfx .palFx, body.lowfx .palSpark { display: none !important; }
+body.lowfx .terrace img, body.lowfx .plotBtn img, body.lowfx #pal img, body.lowfx #farmer img, body.lowfx .flat #pal.radiant img { filter: none !important; }
+body.lowfx #pal:before, body.lowfx #farmer:before { filter: none; }
+body.lowfx * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+/* Coin history */
+.chRow small{display:block;opacity:.8}.chAmt{font-variant-numeric:tabular-nums;white-space:nowrap}
+.chAmt.in{color:#7dffb0}.chAmt.out{color:#ff9d9d}

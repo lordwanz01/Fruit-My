@@ -1,3 +1,4 @@
+import './lowfx.js';
 import {audio,sfx} from './audio/sfx.js';
 import {rollArt} from './roll/artCache.js';
 import {auraLayer,setAura} from './ui/aura.js';

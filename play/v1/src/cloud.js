@@ -124,14 +124,15 @@ export async function connect(g,progress){
   if(!await g.act('unlock',{plot}))return false;
   g.plots.celebrate(plot);g.character.emote('cheer');sfx.plotUnlock();haptics.buzz([40,60,90]);return true;
  };
- const flyGains=(gains,plot)=>{
-  const budget={left:22};
-  gains.forEach(({plot,amount},i)=>g.hud.flyCoins(g.plots.screenPos(plot,g.camera,g.size.width,g.size.height),amount,{delay:i*100,budget,quiet:!plot}));
+ const flyGains=(gains,plot,auto)=>{
+  const budget={left:auto?9:22};
+  gains.forEach(({plot,amount},i)=>g.hud.flyCoins(g.plots.screenPos(plot,g.camera,g.size.width,g.size.height),amount,{delay:i*100,budget,quiet:!plot||auto}));
+  if(auto)return;  // auto collect: coins fly, no sound, vibration or cheer
   g.character.emote('cheer');plot?sfx.collect():sfx.collectAll();
   if(!plot)setTimeout(()=>g.petReact?.('dance'),250);
   haptics.buzz(plot?20:[20,40,20,40,50]);
  };
- g.collectPlot=async plot=>{
+ g.collectPlot=async(plot,opt={})=>{
   if(online){
    // Same maths as the server (localSim.js): pay out at once, then the
    // server's answer sets the exact balance.
@@ -144,14 +145,28 @@ export async function connect(g,progress){
    });
    if(gains.length){
     g.state={...g.state,plots,coins:g.state.coins+gains.reduce((a,x)=>a+x.amount,0)};
-    flyGains(gains,plot);
+    flyGains(gains,plot,opt.auto);
     g.act('collect',{plot});
     return;
    }
+   if(opt.auto)return;
    // Nothing predicted (e.g. this device's clock is slightly off): ask the server.
   }
   const d=await g.act('collect',{plot});if(!d)return;
   flyGains(d.gains,plot);
  };
  g.collectAll=()=>g.collectPlot(0);
+ // Auto collect (owner request 2026-12-23): while the player is in the game and has
+ // touched it within 30 minutes, ripe coins are collected every 3 minutes. It stops
+ // with the AFK rule (no touch for 30 min), in the background tab, during the tutorial
+ // and at the jetty. Offline earnings still wait for Collect All (8 h cap unchanged).
+ if(online){
+  const AUTO_MS=window.__fmAutoCollectMs||180e3,ACTIVE_MS=30*60e3;let lastAuto=performance.now();  // the override is for the browser tests
+  setInterval(()=>{
+   const now=performance.now();
+   if(document.hidden||now-lastAuto<AUTO_MS||now-(g.roll?.lastTouch??0)>ACTIVE_MS)return;
+   if(document.querySelector('#hud .tutorial')||document.body.classList.contains('jettyOpen'))return;
+   lastAuto=now;g.collectPlot(0,{auto:true});
+  },15e3);
+ }
 }

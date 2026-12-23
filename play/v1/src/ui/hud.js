@@ -25,6 +25,7 @@ import { OUTFITS, outfitOf, dressAttr, dressAsync, ORIGINAL_MAIN } from '../outf
 import { titleTag as titleTagFn } from './achievements.js';
 import { readPrefs, writePrefs } from '../preferences.js';
 import * as finders from './finders.js';
+import { lowfx } from '../lowfx.js';
 
 const $ = (id) => document.getElementById(id);
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
@@ -383,6 +384,11 @@ export class Hud {
     const picked = [...v.picks].map(k => g.state.seeds.get(k));
     const pickGain = picked.reduce((n, x) => n + sellQty(x) / SEED_SELL[x.rarity].batch * SEED_SELL[x.rarity].coins, 0);
     const pickSeeds = picked.reduce((n, x) => n + sellQty(x), 0);
+    // Quick sell (owner request 2026-12-23): every unlocked Common and Uncommon seed
+    // without a mutation, in whole batches. Mutated and rarer seeds are never included.
+    const quick = all.filter(x => (x.rarity === 'common' || x.rarity === 'uncommon') && x.mutation === 'normal' && sellable(x));
+    const quickGain = quick.reduce((n, x) => n + sellQty(x) / SEED_SELL[x.rarity].batch * SEED_SELL[x.rarity].coins, 0);
+    const quickLabel = () => `${icon('coin')} ${L('Jual cepat', 'Quick sell')} · +${quickGain.toLocaleString('en-US')}`;
     const opt = (val, label, cur) => `<option value="${val}"${cur === val ? ' selected' : ''}>${label}</option>`;
     const dotR = v.rarity === 'all' ? 'transparent' : RARITIES[v.rarity].ui, dotM = v.mutation === 'all' ? 'transparent' : mutColor(v.mutation);
     const html = `
@@ -419,7 +425,9 @@ export class Hud {
           <button class="pbtn" id="sPlant" ${empty && !s.locked ? '' : 'disabled'}>${icon('plus')} ${s.locked ? 'Locked' : empty ? `Plant · plot ${empty.plot}` : 'No empty plot'}</button>
           <button class="pbtn alt" id="sLock">${icon('lock')} ${s.locked ? 'Unlock' : 'Lock'}</button>
           <button class="pbtn gold" id="sSell" ${s.locked?"disabled":""}>${icon('coin')} Sell ×${v.qty}</button>
-        </div>` : `<p class="inv-hint">Tap a seed to plant, lock or sell it. Locked seeds are protected from selling and planting.</p>`}</div>`;
+        </div>` : `<p class="inv-hint">Tap a seed to plant, lock or sell it. Locked seeds are protected from selling and planting.</p>
+        <div class="btnrow"><button class="pbtn gold" id="qSell" ${quick.length ? '' : 'disabled'}>${quickLabel()}</button></div>
+        <p class="inv-hint">${L('Jual cepat menjual semua benih Common dan Uncommon Normal yang tidak berkunci. Benih bermutasi dan rarity lebih tinggi tidak dijual.', 'Quick sell sells every unlocked Common and Uncommon Normal seed. Mutated and rarer seeds are kept.')}</p>`}</div>`;
     this.openSheet(html, (el) => {
       const set = (k) => (e) => { v[k] = e.target.value; sfx.click(); this.openSeeds(); };
       el.querySelector('#fRarity').onchange = set('rarity');
@@ -429,6 +437,17 @@ export class Hud {
       el.querySelectorAll('.seed').forEach((b) => { b.onclick = () => {
         if (v.multi) { const k = b.dataset.k; v.picks.has(k) ? v.picks.delete(k) : v.picks.add(k); sfx.click(); return this._reSeeds(); }
         v.sel = v.sel === b.dataset.k ? null : b.dataset.k; v.qty = 1; this.openSeeds(); }; });
+      const qs = el.querySelector('#qSell');
+      if (qs) { let armed = 0; qs.onclick = async () => {
+        if (!quick.length) return;
+        if (Date.now() > armed) { armed = Date.now() + 3000; qs.classList.add('armed'); qs.innerHTML = icon('coin') + ' ' + L('Tekan lagi untuk jual', 'Tap again to sell') + ' · ' + quick.reduce((n, x) => n + sellQty(x), 0).toLocaleString('en-US') + ' ' + L('benih', 'seeds'); sfx.ui('tap');
+          setTimeout(() => { if (qs.isConnected && Date.now() > armed) { qs.classList.remove('armed'); qs.innerHTML = quickLabel(); } }, 3100); return; }
+        armed = 0; qs.disabled = true;
+        const d = await g.act('sellMany', {seeds: quick.map(x => ({key: x.key, qty: sellQty(x)}))});
+        if (!d) { if (qs.isConnected) qs.disabled = false; return; }
+        sfx.ui('sell'); haptics.buzz?.([20, 40, 30]); this._reSeeds();
+        this.toast(L('Dijual','Sold') + ' ' + d.count + ' ' + L('jenis','stacks') + ' · +' + Number(d.gain).toLocaleString('en-US') + ' ' + L('coin','coins'));
+      }; }
       if (v.multi) {
         el.querySelector('#mAll').onclick = () => { list.filter(sellable).forEach(x => v.picks.add(x.key)); sfx.click(); this._reSeeds(); };
         el.querySelector('#mNone').onclick = () => { v.picks.clear(); sfx.click(); this._reSeeds(); };
@@ -505,6 +524,7 @@ export class Hud {
       </div>
       <h4>Display</h4>
       <div class="list">
+        ${tog('lowTog', L('Grafik rendah', 'Low graphics'), L('Kurangkan animasi dan kesan untuk telefon lama. Game jadi lebih lancar dan jimat bateri.', 'Fewer animations and effects for older phones: smoother and kinder to the battery.'), lowfx.on)}
         ${tog('fsTog', 'Fullscreen', fsOk ? 'Hide the browser bars for a full game view' : 'Not supported by this browser · add the page to your Home Screen instead', fullscreen.active)}
       </div>
       ${g.online ? '<div class="list" id="pwaRow"></div><div class="list" id="pushRow"></div>' : ''}
@@ -524,6 +544,7 @@ export class Hud {
       el.querySelector('#sfxTog').onclick = (e) => { audio.setSfx(!audio.sfx); e.currentTarget.setAttribute('aria-checked', audio.sfx); if(audio.sfx)sfx.ui('on'); };
       const vib = el.querySelector('#vibTog');
       if (vib) vib.onclick = (e) => { haptics.set(!haptics.on); e.currentTarget.setAttribute('aria-checked', haptics.on); };
+      el.querySelector('#lowTog').onclick = (e) => { lowfx.set(!lowfx.on); e.currentTarget.setAttribute('aria-checked', lowfx.on); };
       el.querySelector('#fsTog').onclick = async (e) => {
         const b = e.currentTarget;
         const r = await fullscreen.toggle();
@@ -599,10 +620,13 @@ export class Hud {
       <div class="btnrow"><button class="pbtn" id="rename">Save name</button><button class="pbtn alt" id="charBtn">Change look</button><button class="pbtn alt" id="emoteBtn">Emote</button></div>
       ${g.social ? '<div class="btnrow" id="dailyRow"><button class="pbtn gold" id="dailyBtn">Daily Reward</button><button class="pbtn alt" id="achBtn">Achievements</button></div>' : ''}
       ${g.online ? `<div class="btnrow"><button class="pbtn alt" id="fbBtn">${icon('send')} ${L('Maklum balas / lapor masalah', 'Feedback / report a problem')}</button></div>` : ''}
-      ${g.social ? `<h4>${L('Statistik', 'Statistics')}</h4><div id="pStats" class="pStats"><p class="lead">${L('Memuatkan…', 'Loading…')}</p></div>` : ''}
+      ${g.social ? `<h4>${L('Statistik', 'Statistics')}</h4><div id="pStats" class="pStats"><p class="lead">${L('Memuatkan…', 'Loading…')}</p></div>
+      <div class="btnrow"><button class="pbtn alt" id="chBtn">${icon('coin')} ${L('Sejarah coin', 'Coin history')}</button></div>` : ''}
       ${g.online?`<h4>Account</h4><div id="acct"><p class="lead">Checking account…</p></div>`:''}
       <p class="note">${g.online?'Saved on the FRUIT MY server.':'Saved only in this browser. Clearing site data removes your progress.'} Mature fruit earns coins for up to 8 hours between collections. Tap Collect All when you return.</p>`, el=>{
       if(g.online)this.bindAccount(el.querySelector('#acct'));
+      const chBtn = el.querySelector('#chBtn');
+      if (chBtn) chBtn.onclick = () => import('./coinHistory.js').then(m => m.openCoinHistory(this));
       const statsBox = el.querySelector('#pStats');
       if (statsBox) import('./stats.js').then(m => m.fillStats(this, statsBox)).catch(() => { statsBox.innerHTML = ''; });
       el.querySelector('#farmerName').value=p.username;
