@@ -212,12 +212,13 @@ export function bindPlotExtra(hud, el, n, d) {
   el.querySelector('#gpWater')?.addEventListener('click', async e => {
     e.target.disabled = true;
     const r = await g.act('water', { plot: n });
-    if (r) { sfx.ui?.('saved'); hud.toast(`Disiram: matang ${Math.round(r.cutMs / 60000) >= 1 ? Math.round(r.cutMs / 60000) + ' minit' : Math.round(r.cutMs / 1000) + ' saat'} lebih awal`); hud.refreshPlot(true); }
+    if (r) { sfx.ui?.('saved'); hud.toast(`Disiram: matang ${Math.round(r.cutMs / 60000) >= 1 ? Math.round(r.cutMs / 60000) + ' minit' : Math.round(r.cutMs / 1000) + ' saat'} lebih awal`); }
+    hud.refreshPlot(true);  // also gives the button back when it was refused
   });
   el.querySelector('#gpSwap')?.addEventListener('click', async e => {
     e.target.disabled = true;
     const r = await g.act('swap', { plot: n, key: d.fruit + '|' + d.mutation, newKey: e.target.dataset.k, plantedAt: d.plantedAt });
-    if (!r) return;
+    if (!r) return hud.refreshPlot(true);
     g.character?.emote?.('cheer'); sfx.plant?.(); haptics.buzz([20, 40]);
     if (r.gain) hud.flyCoins?.(g.plots.screenPos(n), r.gain, {});
     hud.toast(`Petak ${n} ditukar ke benih lebih baik`);

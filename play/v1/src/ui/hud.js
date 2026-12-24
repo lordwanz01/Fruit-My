@@ -24,6 +24,7 @@ import { haptics } from '../haptics.js';
 import { OUTFITS, outfitOf, dressAttr, dressAsync, ORIGINAL_MAIN } from '../outfit.js';
 import { titleTag as titleTagFn } from './achievements.js';
 import { readPrefs, writePrefs } from '../preferences.js';
+import {patchHtml} from './patch.js';
 import * as finders from './finders.js';
 import { lowfx } from '../lowfx.js';
 import { mood } from './ambience.js';
@@ -835,7 +836,12 @@ export class Hud {
     // Garden extras: Plant all, water, swap to a better seed (ui/gardenPlus.js)
     if (this.gardenPlus) html += this.gardenPlus.plotExtra(this, n, d, st);
     if (!force && html === this._plotHtml) return;
-    this._plotHtml = html;
+    // The countdown changes every second. Keep the buttons in place and update only what
+    // changed, so a tap in that moment is not lost; rebuild when the card itself changes.
+    const key = [n, d.unlocked, st.state, d.fruit, d.mutation, d.plantedAt].join('|');
+    const same = !force && key === this._plotKey && el.firstChild && patchHtml(el, this._plotHtml, html);
+    this._plotHtml = html; this._plotKey = key;
+    if (same) return;
     el.innerHTML = html;
     this.gardenPlus?.bindPlotExtra(this, el, n, d);
     el.querySelector('#removePlant')?.addEventListener('click',()=>this.confirmRemoval(n,d));

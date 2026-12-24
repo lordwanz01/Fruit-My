@@ -296,11 +296,13 @@ async function openProfile(p){await p.click('#btnProfile');await p.waitForSelect
   const calls0=(await db("select count(*)::int n from private.jetty_player where token is not null"))[0].n;
   {const bx=await (await B.$('#jCast')).boundingBox();await B.mouse.move(bx.x+bx.width/2,bx.y+bx.height/2);await B.mouse.down();await B.waitForTimeout(450);await B.mouse.up();}
   await B.waitForSelector('.jBang',{timeout:12000});
+  // a surge lasts half a second: the page itself notes it, however slow the screenshots are
+  await B.evaluate(()=>{window.__surged=false;const k=()=>{if(document.querySelector('.jMeter .jBar.surge'))window.__surged=true;else requestAnimationFrame(k)};k()});
   await B.$eval('#jStrike',e=>e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})));
   await B.waitForSelector('.jArrow.left, .jArrow.right',{timeout:6000});await B.waitForTimeout(150);
   log('Practice surge warning:',await B.textContent('.jCaption span'),'| arrow',await B.$eval('.jArrow',e=>e.className));
   await B.screenshot({path:out+'/online-6-practice-surge.png'});
-  await B.waitForSelector('.jMeter .jBar.surge',{timeout:3000});await B.screenshot({path:out+'/online-6-practice-surging.png'});
+  await B.waitForFunction(()=>window.__surged,null,{timeout:3000});await B.screenshot({path:out+'/online-6-practice-surging.png'});
   await B.waitForSelector('dialog.jetty[open] #jCast',{timeout:12000});await B.waitForTimeout(300);
   log('Practice result:',await B.textContent('.jetty footer output'),'| server casts open',calls0,'->',(await db("select count(*)::int n from private.jetty_player where token is not null"))[0].n);
   // Odds list: prizes never caught are mysteries (no preview); a caught one previews its catch screen.

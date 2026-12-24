@@ -33,6 +33,8 @@ await q("insert into public.player_seeds(user_id,fruit_id,mutation,count) values
 await p.reload();await p.waitForSelector('#loading.done',{timeout:20000});await p.waitForTimeout(1500);for(let i=0;i<3;i++){if(await p.$('#sheet.on')){await p.click('#sheetClose');await p.waitForTimeout(400)}}
 await p.waitForTimeout(1200);console.log('up badges',await p.$$eval('.gBadge .gUp:not([hidden])',e=>e.length));
 await p.click('.plotBtn >> nth=4',{force:true});await p.waitForTimeout(800);await p.screenshot({path:out+'/garden-plus-3.png'});
+// the countdown must not rebuild the card: the button under the finger stays the same element
+console.log('card over 2.5 s:',JSON.stringify(await p.evaluate(async()=>{const c=document.querySelector('#plotCard'),b=c.querySelector('#gpSwap'),t=c.innerText;await new Promise(r=>setTimeout(r,2500));return{countdownMoved:c.innerText!==t,sameButton:b===c.querySelector('#gpSwap')&&b.isConnected,english:/Ready in|Remove plant/.test(c.innerText)}})),'(expected true, true, false)');
 const sw=await p.$('#gpSwap');if(sw){await sw.click();await p.waitForTimeout(1500)}
 console.log('plot5 now',(await q('select fruit_id,mutation from public.player_plots where user_id=$1 and plot=5',[me]))[0]);
 await p.click('#sheetClose').catch(()=>{});await p.waitForTimeout(400);
