@@ -15,6 +15,7 @@ import {t as tr} from './i18n.js';
 import {haptics} from './haptics.js';
 import {gardenView} from './ui/gardenView.js';
 import {readPrefs,writePrefs} from './preferences.js';
+import {growArt,growStage,ripeSparks,startAmbience} from './ui/ambience.js';
 const art='./v1/assets/art/', fruit=fruitArt;
 const $=id=>document.getElementById(id);
 // Time left on a growing plot: 45s, 12m 05s, 4h 48m.
@@ -72,7 +73,7 @@ export function illustrated(g){
  const buttons=[[130,429],[290,429],[61,358],[358,358],[56,264],[364,264],[105,191],[314,191],[210,165]].map(([x,y],i)=>{
    const b=document.createElement('button');b.className='plotBtn';b.style.left=x/4.2+'%';b.style.top=y/6.3+'%';b.onclick=()=>g.hud.openPlot(i+1);garden.append(b);return b;
  });
- g.view=gardenView(garden);
+ g.view=gardenView(garden);startAmbience(g,garden);
  // One tip per device: the zoom gestures are not visible otherwise (not during the tutorial).
  setTimeout(()=>{if(readPrefs('zoom_tip2').on||document.querySelector('#hud .tutorial'))return;writePrefs('zoom_tip2',{on:true});g.hud.toast(tr('Tap + to zoom the garden, then drag to look around'),5000)},9000);
  g.plots={celebrate:n=>pop(buttons[n-1]),burst:()=>{},screenPos(n){const r=buttons[n-1].getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}}};
@@ -88,9 +89,10 @@ export function illustrated(g){
   g.state.plots.forEach((p,i)=>{
     const b=buttons[i],s=g.statusOf(p),m=s.state==='mature',t=s.state==='growing';
     if(m){rate+=s.rate;total+=s.pending}
-    const key=[p.fruit,p.mutation,s.state,g.scenarioKey].join();
+    const stage=t?growStage(s):0,key=[p.fruit,p.mutation,s.state,g.scenarioKey,stage].join();
     if(key!==b.dataset.key){
      if(m&&b.dataset.mode==='growing'){ripened=true;ripeNow.push(b)}
+     const grew=t&&b.dataset.mode==='growing'&&stage>0;
      b.dataset.key=key;b.dataset.mode=s.state;
      const tier=RARITIES[s.rarity],festival=g.scenarioKey==='festival';
      const colour=festival?aura[p.fruit]:tier?.led;
@@ -100,12 +102,16 @@ export function illustrated(g){
      b.dataset.mutation=p.mutation||'';
      b.classList.toggle('ripe',Boolean(m));
      b.classList.toggle('rareGlow',Boolean(m&&tier.order>=4));
-     b.innerHTML=(m||t?auraLayer(p.mutation)+'<img src="'+fruit(p.fruit)+'" alt="'+p.fruit+'">':'')+'<b></b>';
+     // Legendary, Mythic and Secret have their own platform light (.pf), also while growing.
+     const high=(m||t)&&tier?.order>=4;
+     if(high)b.dataset.rarity=s.rarity;else delete b.dataset.rarity;
+     b.innerHTML=(high?'<i class="pf"></i>':'')+(m||t?auraLayer(p.mutation)+(t?growArt(stage,fruit(p.fruit),p.fruit):'<img src="'+fruit(p.fruit)+'" alt="'+p.fruit+'">'):'')+'<b></b>';
+     if(grew){b.classList.remove('grew');void b.offsetWidth;b.classList.add('grew')}
     }
     const label=m?'+'+s.pending:t?left(s.remainingSec):tr(p.unlocked?'+ Plant':'Plot '+p.plot+' 🔒');
     if(b.lastChild.textContent!==label)b.lastChild.textContent=label;
   });
-  if(ripened){sfx.mature();haptics.buzz([15,50,25]);ripeNow.forEach(b=>{pop(b);b.classList.remove('justRipe');void b.offsetWidth;b.classList.add('justRipe')})}
+  if(ripened){sfx.mature();haptics.buzz([15,50,25]);ripeNow.forEach(b=>{pop(b);ripeSparks(b);b.classList.remove('justRipe');void b.offsetWidth;b.classList.add('justRipe')})}
   g.hud.setCoins(g.state.coins,rate);g.hud.setPending(total);g.hud.refreshPlot()
  }
  document.addEventListener('visibilitychange',()=>{

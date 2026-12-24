@@ -151,7 +151,7 @@ export async function openGarden(hud, publicId, back) {
     const label = p.state === 'locked' ? '🔒' : p.state === 'empty' ? 'Empty' : p.state === 'growing' ? 'Growing' : 'Ready';
     const fruit = p.fruit ? `<img src="${fruitSrc(p.fruit)}" alt="">` : '';
     const tone = p.fruit ? RARITIES[fruitInfo(p.fruit)?.rarity || 'common'].led : 'transparent';
-    return `<div class="soc-plot" data-state="${p.state}" style="--tone:${tone}">${p.fruit ? fb('fruit:' + p.fruit) : ''}${fruit}<small>${p.fruit ? esc(fruitName(p.fruit)) : 'Plot ' + p.plot}</small>
+    return `<div class="soc-plot" data-state="${p.state}" data-rarity="${p.fruit ? fruitInfo(p.fruit)?.rarity || '' : ''}" style="--tone:${tone}">${p.fruit ? fb('fruit:' + p.fruit) : ''}${fruit}<small>${p.fruit ? esc(fruitName(p.fruit)) : 'Plot ' + p.plot}</small>
       ${p.mutation && p.mutation !== 'normal' ? `<span class="chip r" style="--rc:${mutColor(p.mutation)}">${cap(p.mutation)} ×${MUTATIONS[p.mutation].income}</span>` : ''}<em>${label}</em></div>`;
   }).join('');
   const friendBtn = c.self ? '' : c.friend === 'accepted' ? `<button class="pbtn alt" data-f="remove">Remove friend</button>`
