@@ -627,3 +627,47 @@
 .jGrid article.jPicked::after{content:'✓';position:absolute;left:1.5cqw;top:1.5cqw;width:5cqw;height:5cqw;border-radius:50%;background:#ffd77a;color:#3b2400;font-weight:900;font-size:3.4cqw;line-height:5cqw;text-align:center}
 .jetty .jSellRow #jConfirm,.jetty #jSellPick{width:auto;flex:1 1 40%;font-size:4.2cqw;min-height:7cqh;border-radius:5cqw;border:3px solid #ffe59e}
 .jetty #jSellPick{background:linear-gradient(#ffe08a,#e0a63a 60%,#a86a12);color:#3b2400;box-shadow:0 3px 0 #88501f,inset 0 2px 4px #fff9}
+/* ---- Weekly boss fish (boss.js) ---- */
+#hud .jEnter .jBossTag{position:absolute;z-index:4;left:50%;top:-9px;translate:-50% 0;padding:1px 8px;border-radius:99px;font:900 10px/15px Fredoka,system-ui,sans-serif;letter-spacing:.06em;color:#fff;background:linear-gradient(#ff5a4d,#a80f1e);border:1.5px solid #ffd98a;box-shadow:0 0 9px #ff3b30aa;white-space:nowrap}
+#hud .jEnter .jBossTag[hidden]{display:none}
+.jetty .jWorld .jBossBar{position:absolute;z-index:3;left:2.7cqw;top:calc(var(--top) + 18.6cqw);width:50cqw;min-height:0;display:flex;align-items:center;gap:2cqw;padding:1.2cqw 2.4cqw 1.2cqw 1.2cqw;border-radius:4cqw;text-align:left;color:#fff;border:2px solid #86dbe4;background:linear-gradient(#12394b,#051a26);box-shadow:0 .6cqw 1.6cqw #0008}
+.jetty .jWorld .jBossBar.on{border-color:#ffc65c;background:linear-gradient(#5b1420,#1c060d);animation:jBossGlow 1.8s ease-in-out infinite}
+@keyframes jBossGlow{50%{box-shadow:0 0 4cqw #ff4b3acc}}
+.jBossPic{flex:none;width:12cqw;height:12cqw;border-radius:3cqw;background:radial-gradient(#4a6d8a,#0a1722);display:grid;place-items:center;overflow:hidden}
+.jBossPic img{width:100%;height:100%;object-fit:contain}
+.jBossTxt{flex:1;min-width:0;display:block}.jBossTxt b{display:block;font-size:3.9cqw;line-height:1.15;color:#ffe08a}
+.jBossTxt small{display:block;font-size:2.8cqw;line-height:1.25;color:#e3f2f4}
+.jHp{position:relative;display:block;height:1.9cqw;margin:.7cqw 0;border-radius:99px;background:#1a0509;border:1px solid #ffd98a;overflow:hidden}
+.jHp u{position:absolute;inset:0 auto 0 0;background:linear-gradient(#ff9a7a,#e0222f 45%,#8d0a1c);transition:width .8s ease-out}
+.jHp.big{height:7cqw;margin:2cqw auto;width:94%;border-width:2px}
+.jHp.big span{position:absolute;inset:0;display:grid;place-items:center;font-size:4cqw;font-weight:800;color:#fff;text-shadow:0 1px 3px #000,0 0 3px #000}
+.jetty .jWorld:has(.jBossBar) .jCombo{top:calc(var(--top) + 36cqw)}
+.jBossHead{position:relative;margin:0 auto;width:80%;text-align:center}
+.jBossHead img{display:block;width:62%;margin:auto;filter:drop-shadow(0 0 4cqw #86c8ff88)}
+.jBossHead.on img{animation:jBossFloat 3.4s ease-in-out infinite}
+.jBossHead.beaten img{filter:grayscale(1) brightness(.7)}
+.jBossHead strong{display:block;font-size:5.4cqw;color:#ffe08a}
+@keyframes jBossFloat{50%{transform:translateY(-2cqw) rotate(-1.5deg)}}
+.jBossSec .jInfo{margin:1.2cqh auto}
+.jBossNote{margin:1cqh auto;font-size:4.2cqw;font-weight:800;color:#a8ffb8}.jBossNote img{display:inline-block;width:5cqw;height:5cqw;vertical-align:-1cqw}
+.jetty .jWorld .jBossGo{display:block;width:94%;margin:1.4cqh auto;min-height:7.4cqh;border-radius:5cqw;border:3px solid #ffe59e;font-size:5.2cqw;font-weight:900;color:#fff;background:linear-gradient(#ff8a62,#df2b31 40%,#850b1d);text-shadow:0 2px 2px #0008}
+.jetty .jWorld .jBossGo.gold{background:linear-gradient(#ffe58a,#f2a91e 50%,#a8620a);color:#3a2200;text-shadow:none}
+.jetty .jWorld .jBossGo.thin{min-height:5cqh;font-size:3.7cqw;background:#123c4c;border-width:1.5px}
+.jetty .jWorld .jBossGo[hidden]{display:none}.jetty .jWorld .jBossGo:disabled{filter:grayscale(.9);opacity:.75}
+.jBossMe{display:grid;grid-template-columns:repeat(4,1fr);gap:1.6cqw;width:94%;margin:1.4cqh auto}
+.jBossMe span{padding:1.6cqw 1cqw;border-radius:3cqw;background:#0b2c3a;border:1px solid #3c8794;text-align:center}
+.jBossMe small{display:block;font-size:2.7cqw;color:#bfe2e6}.jBossMe b{font-size:4.6cqw;color:#ffe08a}
+.jBossSec h3{margin:2cqh 0 .6cqh;font-size:4.4cqw;color:#ffe08a}
+.jBossSec .jRank{width:94%;box-sizing:border-box;margin:1cqw auto}.jBossSec .jRank.me{border-color:#8dffb0;background:#0d4a3a}
+.jBossPrize{width:94%;margin:auto}.jBossPrize p{display:flex;justify-content:space-between;gap:2cqw;margin:.8cqw 0;padding:1.6cqw 3cqw;border-radius:3cqw;background:#0b2c3a;font-size:3.6cqw;text-align:left}.jBossPrize b{color:#ffe08a}
+/* the fight: the boss looms over the lake */
+.jBossBig{position:absolute;left:50%;top:15%;width:74%;translate:-50% 0;pointer-events:none;animation:jBossRise 2.2s cubic-bezier(.2,.8,.3,1) both}
+.jBossBig img{width:100%;filter:drop-shadow(0 0 6cqw #6fb7ff);animation:jBossFloat 2.6s ease-in-out infinite}
+@keyframes jBossRise{from{transform:translateY(34%) scale(.45);opacity:0}}
+.jBossHit .jBossBig{animation:jBossHurt .5s linear 2}
+@keyframes jBossHurt{0%,100%{transform:none}20%{transform:translateX(-4%) rotate(-3deg)}50%{transform:translateX(4%) rotate(3deg);filter:brightness(2.2)}80%{transform:translateX(-2%)}}
+.jHit{position:absolute;z-index:5;left:50%;top:27%;translate:-50%;text-align:center;pointer-events:none;animation:jHitPop 2.1s cubic-bezier(.2,1.5,.4,1) both}
+.jHit b{display:block;font-size:21cqw;line-height:1;font-weight:900;color:#fff;-webkit-text-stroke:.7cqw #a80f1e;paint-order:stroke fill;text-shadow:0 1cqw 3cqw #ff3b30}
+.jHit.big b{color:#ffe36b}.jHit small{font-size:5cqw;font-weight:800;color:#fff;text-shadow:0 2px 5px #000}
+@keyframes jHitPop{0%{transform:scale(.2);opacity:0}16%{transform:scale(1.15);opacity:1}26%,80%{transform:scale(1);opacity:1}100%{transform:translateY(-6cqh);opacity:0}}
+@media(prefers-reduced-motion:reduce){.jBossBar,.jBossHead img,.jBossBig img{animation:none!important}}

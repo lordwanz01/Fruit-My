@@ -226,6 +226,12 @@ export const social = {
       p_reason: reason ?? null, p_message_id: messageId ?? null}),
 };
 
+// Weekly boss fish (public.boss): 'status', 'start', 'finish', 'claim'.
+export async function boss(action, args={}) {
+  await claimed;
+  const d = await call('boss', {p_action:action, p_args:action==='status'?{}:{...args,request:uuid(),session:SESSION}});
+  return d?.code === 'session_moved' ? sessionMoved() : d;
+}
 export async function jetty(action, args={}) {
   await claimed;
   const d = await call('jetty', {p_action:action, p_args:{...args,request:uuid(),session:SESSION}});

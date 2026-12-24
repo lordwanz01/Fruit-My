@@ -40,6 +40,7 @@ const A = {
   fish_prize: ['Harta Jeti', 'Jetty Treasure', 'Dapat hadiah eksklusif Jeti Rimba', 'Win a Jeti Rimba exclusive', 'Penjaga Jeti', 'Jetty Keeper'],
   friends_5: ['Ramai Kawan', 'Good Company', 'Ada 5 rakan', 'Have 5 friends'],
   likes_50: ['Kebun Popular', 'Popular Garden', 'Dapat 50 Suka Kebun', 'Get 50 garden likes', 'Kebun Popular', 'Popular Garden'],
+  boss_champion: ['Penakluk Bos', 'Boss Conqueror', 'Tempat pertama dalam Bos Ikan mingguan', 'First place against the weekly Boss Fish', 'Penakluk Bos', 'Boss Conqueror'],
   streak_7: ['Setia', 'Loyal', 'Log masuk 7 hari berturut-turut', 'Log in 7 days in a row', 'Si Setia', 'The Loyal'],
   beta_pioneer: ['Perintis Beta', 'Beta Pioneer', 'Bermain semasa versi Beta. Gelaran ini kekal selepas launch rasmi.', 'Played during the Beta. This title stays after the official launch.', 'Perintis Beta', 'Beta Pioneer'],
 };

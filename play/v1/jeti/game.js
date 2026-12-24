@@ -8,6 +8,7 @@ import {loading} from './loader.js';
 import {haptics} from '../src/haptics.js';
 import {tank,tankList} from './aquarium.js';
 import {prepareCard,shareCard} from './card.js';
+import {bossUi} from './boss.js';
 import {petArt} from '../src/ui/pets.js';
 import * as finders from '../src/ui/finders.js';
 const buzz=p=>haptics.buzz(p);
@@ -146,13 +147,23 @@ export function install(g,api=jetty){
      on=claimable()>0||((dd.missions||[]).some((m,i)=>!((dd.claimed>>i)&1))&&seen!==mytDay())}
    trigger.querySelector('.jAlert').hidden=!on;
  }
- function home(note='Tekan dan tahan untuk baling'){
-   if(pendingNote){note=pendingNote;pendingNote=''}
-   scene();phase='idle';
+ // The lake with the farmer, ready to draw (also used by the boss fight).
+ function stage(next){
+   scene();phase=next;
    power=0;
    const render=fishing($('canvas'),$('.jHero'),poses);
    fx={};
    animate(now=>render(now,phase,power,holding,release,fx));
+ }
+ // Weekly boss fish (boss.js). begin() casts at the boss, then the normal fight follows.
+ const boss=bossUi({g,d,trigger,$,home:n=>home(n),button,bind,note:jNote,tierUp:()=>palDo('cheer'),
+   panel(html){scene();phase='panel';$('.jWorld').innerHTML='<section class="jBossSec">'+button('Return','← Jeti')+html+'</section>';bind('Return',()=>home());return session},
+   begin(){stage('waiting');power=85;release=performance.now();sfx.fishing('cast');return session},
+   fight:data=>{sfx.fishing('bite');fight(data)},session:()=>d.open?session:-1,setCoins(n){if(state)state.coins=n}});
+ function home(note='Tekan dan tahan untuk baling'){
+   if(pendingNote){note=pendingNote;pendingNote=''}
+   stage('idle');
+   if(practice===null)boss.banner();
    $('main').innerHTML=shortcut('Missions','coin','Misi')+shortcut('Index','book','Koleksi')+shortcut('Rank','cup','Ranking')+shortcut('Odds','gem','Peluang');
    if(claimable())$('#jMissions').insertAdjacentHTML('beforeend','<i class="jDot">'+claimable()+'</i>');
    bind('Missions',()=>panel('Misi'));
@@ -317,7 +328,7 @@ export function install(g,api=jetty){
      home('Terlalu lambat! Ikan lari. Sentap sebaik nampak tanda !');
    },STRIKE_MS);
  }
- function fight({token,level}){
+ function fight({token,level,item,onEnd}){
    phase='fight';
    const world=$('.jWorld');world.classList.add('jPull','jL'+level);
    world.style.setProperty('--tone',colors[level]);
@@ -326,11 +337,11 @@ export function install(g,api=jetty){
    // Outside the zone the meter drains, and an empty meter lets the fish escape.
    // The real prize stays secret until it is landed (the server decides it at the cast), so
    // a real fight shows a dark shape; practice of a chosen item shows that item itself.
-   const known=practiceItem!==null,sample=known?practiceItem:level<5?level*4:20+(level-5)*2,sil=known?'':' class="jSil"';
-   $('footer').innerHTML='<div class="jMeter"><div class="jCaption"><b>'+tiers[level].toUpperCase()+'</b><span>Ikut ikan!</span><strong class="jPct">'+Math.floor(START/10)+'%</strong></div>'+
+   const known=onEnd||practiceItem!==null,sample=onEnd?item:known?practiceItem:level<5?level*4:20+(level-5)*2,sil=known?'':' class="jSil"';
+   $('footer').innerHTML='<div class="jMeter"><div class="jCaption"><b>'+(onEnd?'BOS':tiers[level].toUpperCase())+'</b><span>Ikut ikan!</span><strong class="jPct">'+Math.floor(START/10)+'%</strong></div>'+
      '<div class="jBar"><i><img alt=""'+sil+' src="./v1/jeti/art/'+sample+'.webp"></i><b></b><u class="jArrow"></u></div>'+
      '<div class="jCatch"><div class="jScore"><em></em><i></i></div><img alt=""'+sil+' src="./v1/jeti/art/'+sample+'.webp"></div>'+
-     '<small>Tahan TARIK, pelampung ke kanan. Lepas, ke kiri. Penuhkan meter untuk tangkap.</small></div>'+
+     '<small>Tahan TARIK, pelampung ke kanan. Lepas, ke kiri. '+(onEnd?'Penuhkan meter untuk 100 kerosakan.':'Penuhkan meter untuk tangkap.')+'</small></div>'+
      // The line's strain lives on the button you hold: a separate gauge leaves the label visible.
      button('Pull','<span class="jPullTxt">'+hook+'TARIK</span><small class="jLineTxt">Tali selamat</small><span class="jTensionTrack"><i class="jStrain"></i></span>');
    const meter=$('.jMeter'),bar=$('.jBar'),marker=$('.jBar b'),zone=$('.jBar i'),score=$('.jScore em'),
@@ -360,6 +371,7 @@ export function install(g,api=jetty){
        holding=false;cancelAnimationFrame(frame);
        phase='settle';world.classList.remove('jL'+level,'jPull');
        haptics.stop();sfx.fishing('snap');buzz([200,60,60]);
+       if(onEnd){onEnd(trace,f);return}
        if(state&&practice===null)state.combo=0;
        home('Tali putus! Lepaskan butang TARIK apabila amaran “Tali hampir putus!” muncul.');
        return;
@@ -397,6 +409,7 @@ export function install(g,api=jetty){
      holding=false;
      phase='settle';world.classList.remove('jL'+level);
      const won=f.end==='catch';
+     if(onEnd){onEnd(trace,f);return}
      if(practice!==null){
        if(!won){sfx.fishing('miss');buzz(160);home('Latihan '+tiers[level]+': ikan terlepas. Cuba lagi.');return}
        // Caught: the owner really gets the item (public.admin_grant): a fish goes to the bag,
@@ -581,7 +594,7 @@ export function install(g,api=jetty){
      home('Ikan dijual · +'+r.gain+' coin');
    }));
  }
- return {prime(data){if(!d.open&&data&&!data.error&&data.daily){state=data;alertDot();showTank()}}};
+ return {boss,prime(data){if(!d.open&&data&&!data.error&&data.daily){state=data;alertDot();showTank()}}};
 }
 
 // On older servers keep the garden unchanged until the fishing migration is installed.
@@ -593,6 +606,7 @@ export async function start(g){
  const refresh=()=>{
    if(document.hidden||document.querySelector('dialog.jetty[open],dialog.jLoad[open]'))return;
    jetty('load').then(r=>ui.prime(r)).catch(()=>{});
+   ui.boss.load().catch(()=>{});
  };
  refresh();setInterval(refresh,10*60*1000);
  let after=ready.after;
