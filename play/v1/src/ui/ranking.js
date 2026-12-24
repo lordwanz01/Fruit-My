@@ -2,6 +2,7 @@
 // which leaves out test accounts, banned players and admin-granted coins.
 import {icon} from './icons.js';
 import {titleTag} from './achievements.js';
+import {nameHtml} from './cosmetics.js';
 import {sfx} from '../audio/sfx.js';
 import {lang} from '../i18n.js';
 import {names as FISH, kg} from '../../jeti/catalog.js';
@@ -67,7 +68,7 @@ export function openRanking(hud, board = 'income') {
       list.innerHTML = r.rows.length ? r.rows.map(x => `
         <button class="row rk-row${x.self ? ' self' : ''}" data-pid="${x.publicId}">
           <b class="rk-n${x.rank <= 3 ? ' top' + x.rank : ''}">${x.rank}</b>
-          <span class="grow"><b>${esc(x.username)}</b>${titleTag(x.title)}<small>ID ${x.publicId}</small></span>
+          <span class="grow">${nameHtml(esc(x.username), x.nameColor)}${titleTag(x.title)}<small>ID ${x.publicId}</small></span>
           <span class="rk-v">${value(k, x.value, x.extra)}</span></button>`).join('') : `<p class="lead">${T.empty}</p>`;
       me.innerHTML = `<b>${T.you}</b><span>${r.me?.rank ? '#' + r.me.rank : T.unranked}</span><span class="rk-v">${value(k, r.me?.value, r.me?.extra)}</span>`;
       list.querySelectorAll('.rk-row').forEach(b => b.onclick = () => {

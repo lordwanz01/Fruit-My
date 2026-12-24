@@ -192,6 +192,24 @@ export const GARDEN_PLUS = {
   waterDaily: 30, waterCutPct: 10,
   visitorDaily: 40, visitorMinSec: 240, visitorMaxSec: 480, visitorIncomeSec: 30, visitorMinCoins: 3, visitorSeedPct: 30,
 };
+/** Name colours and profile frames (owner request 2026-12-24): cosmetic only, bought with
+ * coins. Prices mirror public.cfg_cosmetics; the server decides. */
+export const COSMETICS = [
+  { id: 'n_pucuk', kind: 'name', name: 'Hijau Pucuk', price: 250000 },
+  { id: 'n_laut', kind: 'name', name: 'Biru Laut', price: 250000 },
+  { id: 'n_bunga', kind: 'name', name: 'Merah Jambu Bunga', price: 500000 },
+  { id: 'n_emas', kind: 'name', name: 'Emas', price: 2000000 },
+  { id: 'n_galaksi', kind: 'name', name: 'Galaksi', price: 10000000 },
+  { id: 'n_pelangi', kind: 'name', name: 'Pelangi', price: 50000000 },
+  { id: 'n_gerhana', kind: 'name', name: 'Gerhana', price: 200000000 },
+  { id: 'f_kayu', kind: 'frame', name: 'Bingkai Kayu', price: 100000 },
+  { id: 'f_daun', kind: 'frame', name: 'Bingkai Daun Tropika', price: 500000 },
+  { id: 'f_perak', kind: 'frame', name: 'Bingkai Perak', price: 2000000 },
+  { id: 'f_emas', kind: 'frame', name: 'Bingkai Emas', price: 10000000 },
+  { id: 'f_kristal', kind: 'frame', name: 'Bingkai Kristal', price: 50000000 },
+  { id: 'f_api', kind: 'frame', name: 'Bingkai Api Mythic', price: 150000000 },
+  { id: 'f_gerhana', kind: 'frame', name: 'Bingkai Gerhana', price: 500000000 },
+];
 /** Decoration shop closed until new decoration art is ready (owner request 2026-12-23).
  * Owned decorations stay saved on the server and come back when this is true. */
 export const DECOR_SHOP_OPEN = false;
