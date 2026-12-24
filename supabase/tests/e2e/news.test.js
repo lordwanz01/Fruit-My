@@ -20,7 +20,7 @@ try{
  for(let i=0;i<12&&!await p.$('.wnList');i++){await p.waitForTimeout(1500);if(await p.$('#sheet.on')&&!await p.$('.wnList'))await p.click('#sheetClose')}
  console.log('existing player sees it:',!!await p.$('.wnList'),'| items:',await p.$$eval('.wnRow',e=>e.length),'| buttons:',await p.$$eval('.wnGo',e=>e.length));
  await p.screenshot({path:out+'/news.png'});
- await p.click('.wnGo[data-i="0"]');await p.waitForTimeout(800);console.log('first button opens style shop:',!!await p.$('.csList'));
+ await p.click('.wnRow:has-text("Gaya Pemain") .wnGo');await p.waitForTimeout(800);console.log('Gaya Pemain button opens style shop:',!!await p.$('.csList'));
  await closeSheets();await p.reload();await p.waitForSelector('#loading.done');await p.waitForTimeout(9000);
  console.log('shown again after reload:',!!await p.$('.wnList'),'(expected false)');await closeSheets();
  await p.click('#btnSettings');await p.waitForSelector('#newsBtn');await p.click('#newsBtn');await p.waitForTimeout(600);

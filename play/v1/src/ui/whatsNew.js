@@ -11,9 +11,11 @@ const EN = lang === 'en';
 const L = (ms, en) => EN ? en : ms;
 
 const NEWS = [{
-  id: '2026-12-24',
+  id: '2026-12-24b',
   title: L('Kemas kini FRUIT MY!', 'FRUIT MY update!'),
   items: [
+    { ic: 'sparkle', t: L('Siang dan malam di kebun', 'Day and night in the garden'), d: L('Kebun anda kini ikut waktu Malaysia: pagi, senja, dan malam dengan bulan serta kelip-kelip. Kadang-kadang hujan dan pelangi muncul!', 'Your garden now follows Malaysian time: morning, dusk, and night with a moon and fireflies. Sometimes rain and a rainbow appear!'), go: 'settings' },
+    { ic: 'seeds', t: L('Petak rare bercahaya', 'Glowing rare plots'), d: L('Petak Legendary, Mythic dan Secret ada cahaya sendiri, dan tanaman tumbuh dari tunas hingga berbuah.', 'Legendary, Mythic and Secret plots have their own light, and plants grow from sprout to fruit.') },
     { ic: 'sparkle', t: L('Gaya Pemain', 'Player Style'), d: L('Beli warna nama dan bingkai profil dengan coin: Emas, Pelangi, Gerhana dan banyak lagi. Semua orang nampak dalam chat dan ranking!', 'Buy name colours and profile frames with coins: Gold, Rainbow, Eclipse and more. Everyone sees them in chat and rankings!'), go: 'style' },
     { ic: 'coin', t: L('Kutip automatik', 'Auto collect'), d: L('Coin kebun dikutip sendiri setiap 3 minit semasa anda bermain.', 'Garden coins are collected for you every 3 minutes while you play.') },
     { ic: 'seeds', t: L('Jual cepat', 'Quick sell'), d: L('Jual semua benih Common dan Uncommon dengan satu butang di Inventori Benih.', 'Sell every Common and Uncommon seed with one button in the Seed Inventory.'), go: 'seeds' },
