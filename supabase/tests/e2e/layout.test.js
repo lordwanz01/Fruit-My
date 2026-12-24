@@ -2,7 +2,7 @@
 // never cover a plot, at three phone sizes.
 const {chromium}=require('playwright');
 const {Client}=require('pg');
-const out=process.argv[2]||'.',URL0='http://127.0.0.1:8080/play/';
+const out=process.argv[2]||'.',URL0='http://127.0.0.1:'+(process.env.PORT||8080)+'/play/';
 const log=(...a)=>console.log(...a);
 async function q(sql,v){const c=new Client({database:process.env.TEST_DB||'fruitmy_phase2a_e2e'});await c.connect();const r=await c.query(sql,v);await c.end();return r.rows}
 (async()=>{
@@ -10,7 +10,7 @@ async function q(sql,v){const c=new Client({database:process.env.TEST_DB||'fruit
  for(const vp of [{width:360,height:740},{width:390,height:844},{width:412,height:915}]){
   const ctx=await b.newContext({viewport:vp,isMobile:true,hasTouch:true});
   await ctx.route(/supabase\.(co|com)/,r=>r.abort());
-  await ctx.addInitScript(()=>(localStorage.setItem('guest_play_tutorial_off','{"on":true}'),localStorage.setItem('guest_play_zoom_tip2','{"on":true}')));
+  await ctx.addInitScript(()=>(localStorage.setItem('guest_play_tutorial_off','{"on":true}'),localStorage.setItem('guest_play_news_seen','{"off":true}'),localStorage.setItem('guest_play_zoom_tip2','{"on":true}')));
   const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));
   try{
    await p.goto(URL0);await p.click('[data-c="guest"]');await p.waitForSelector('#loading.done',{timeout:20000});

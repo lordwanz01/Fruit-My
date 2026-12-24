@@ -3,13 +3,13 @@
 // Also checks: test tools are owner-only, and the pet never covers the Jeti fight panel.
 const {chromium}=require('playwright');
 const {Client}=require('pg');
-const out=process.argv[2]||'.',URL0='http://127.0.0.1:8080/play/?online=1';
+const out=process.argv[2]||'.',URL0='http://127.0.0.1:'+(process.env.PORT||8080)+'/play/?online=1';
 const log=(...a)=>console.log(...a);
 async function q(sql,v){const c=new Client({database:process.env.TEST_DB||'fruitmy_phase2a_e2e'});await c.connect();const r=await c.query(sql,v);await c.end();return r.rows}
 async function page(b,vp){
  const ctx=await b.newContext({viewport:vp,isMobile:true,hasTouch:true});
  await ctx.route(/supabase\.(co|com)/,r=>r.abort());
- await ctx.addInitScript(()=>(localStorage.setItem('guest_play_tutorial_off','{"on":true}'),localStorage.setItem('guest_play_zoom_tip2','{"on":true}')));
+ await ctx.addInitScript(()=>(localStorage.setItem('guest_play_tutorial_off','{"on":true}'),localStorage.setItem('guest_play_news_seen','{"off":true}'),localStorage.setItem('guest_play_zoom_tip2','{"on":true}')));
  const p=await ctx.newPage();p.errors=[];
  p.on('pageerror',e=>p.errors.push(e.message));p.on('console',m=>{if(m.type()==='error')p.errors.push(m.text())});
  p.on('dialog',d=>d.accept());return p;

@@ -6,12 +6,12 @@ const out=process.argv[2]||'.';
 const b=await chromium.launch();const errs=[];
 const ctx=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
 await ctx.route(/supabase\.(co|com)/,r=>r.abort());
-await ctx.addInitScript(()=>{localStorage.setItem('guest_play_tutorial_off','{"on":true}');localStorage.setItem('guest_play_zoom_tip2','{"on":true}');window.__fmAutoCollectMs=1000});
+await ctx.addInitScript(()=>{localStorage.setItem('guest_play_tutorial_off','{"on":true}'),localStorage.setItem('guest_play_news_seen','{"off":true}');localStorage.setItem('guest_play_zoom_tip2','{"on":true}');window.__fmAutoCollectMs=1000});
 const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
 const closeSheets=async()=>{for(let i=0;i<3;i++){if(await p.$('#sheet.on')){await p.click('#sheetClose');await p.waitForTimeout(400)}}};
 const coins=async me=>Number((await q('select coins from public.player_state where user_id=$1',[me]))[0].coins);
 try{
- await p.goto('http://127.0.0.1:8080/play/');await p.click('[data-c="guest"]');await p.waitForSelector('#loading.done',{timeout:20000});
+ await p.goto('http://127.0.0.1:'+(process.env.PORT||8080)+'/play/');await p.click('[data-c="guest"]');await p.waitForSelector('#loading.done',{timeout:20000});
  const [{user_id:me}]=await q('select user_id from public.player_profiles order by public_id desc limit 1');
  await q("insert into public.player_tutorial(user_id,step) select $1,step from public.cfg_tutorial_steps on conflict do nothing",[me]);
  await q("delete from public.player_seeds where user_id=$1",[me]);
