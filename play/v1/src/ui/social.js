@@ -12,6 +12,7 @@ import {mutColor} from '../roll/RollPanel.js';
 import {icon} from './icons.js';
 import {petArt} from './pets.js';
 import {titleTag} from './achievements.js';
+import {nameHtml, frameCls} from './cosmetics.js';
 import {dressAttr} from '../outfit.js';
 import {sfx} from '../audio/sfx.js';
 import {t, lang} from '../i18n.js';
@@ -28,7 +29,7 @@ const fruitSrc = fruitArt;
 const fruitName = id => fruitInfo(id)?.name || id;
 const cap = s => s[0].toUpperCase() + s.slice(1);
 const petOf = p => p && {...PETS.find(d => d.id === p.id), ...p};
-const portrait = c => `<img class="soc-face" ${dressAttr(art + 'hero' + (c.gender === 'female' ? 1 : 0) + '.webp', c.outfit)} alt="">`;
+const portrait = c => `<span class="soc-fr ${frameCls(c.frame)}"><img class="soc-face" ${dressAttr(art + 'hero' + (c.gender === 'female' ? 1 : 0) + '.webp', c.outfit)} alt=""></span>`;
 
 // Global announcement (Epic+ roll or pet hatch, decided by the server):
 // "<name> got Epic Gold Durian!" / "<name> hatched Epic pet Durian Dragon!".
@@ -76,7 +77,7 @@ function playerRow(c, extra = '') {
   const pet = petOf(c.pet);
   return `<button class="row soc-player" data-pid="${c.publicId}">
     ${portrait(c)}
-    <span class="grow"><b>${raw(c.username)}</b>${c.online ? ' <i class="soc-on" title="Online"></i>' : ''}${titleTag(c.title)}<br>
+    <span class="grow">${nameHtml(raw(c.username), c.nameColor)}${c.online ? ' <i class="soc-on" title="Online"></i>' : ''}${titleTag(c.title)}<br>
       <small>ID ${c.publicId} · Level ${c.level} · ♥ ${c.likes}</small></span>
     ${pet ? `<span class="soc-pet">${petArt(pet)}</span>` : ''}${extra}</button>`;
 }
@@ -157,7 +158,7 @@ export async function openGarden(hud, publicId, back) {
     : c.friend === 'pending' ? (c.requestedByMe ? `<button class="pbtn alt" disabled>Request sent</button>` : `<button class="pbtn" data-f="accept">Accept friend</button>`)
     : `<button class="pbtn alt" data-f="request">Add friend</button>`;
   hud.openSheet(`
-    <h2>${icon('visit')} ${raw(c.username)}${c.self ? ' <span class="soon">YOU</span>' : ''}</h2>
+    <h2>${icon('visit')} ${nameHtml(raw(c.username), c.nameColor, 'span')}${c.self ? ' <span class="soon">YOU</span>' : ''}</h2>
     <div class="soc-head">${portrait(c)}<div class="grow">
       ${titleTag(c.title)}<div class="chips"><span class="chip">ID ${c.publicId}</span><span class="chip">Level ${c.level}</span>${c.badges ? `<span class="chip">★ ${c.badges}</span>` : ''}${c.online ? '<span class="chip on">Online</span>' : ''}${c.guest ? '<span class="chip">Guest</span>' : ''}</div>
       <p class="lead">${pet ? `${pet.nick ? `${esc(pet.nick)} (${esc(pet.name)})` : esc(pet.name)}${pet.shiny ? ' ✦' : ''} is following this farmer.` : 'No pet equipped.'}</p></div>
@@ -227,7 +228,7 @@ export function startChat(g) {
     const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
     box.innerHTML = items.slice(-80).map(m => m.rare
       ? `<div class="msg announce" data-pid="${m.publicId}" style="--rc:${RARITIES[m.rarity].ui}">${annThumb(m)}<span><b>${raw(m.username)}</b> ${annText(m)}</span></div>`
-      : `<div class="msg" data-id="${m.id}" data-pid="${m.publicId}">${titleTag(m.title)}<b>${raw(m.username)}</b>${raw(m.text)}</div>`).join('');
+      : `<div class="msg" data-id="${m.id}" data-pid="${m.publicId}">${titleTag(m.title)}${nameHtml(raw(m.username), m.nameColor)}${raw(m.text)}</div>`).join('');
     if (atBottom || !open()) box.scrollTop = 1e6;
     const last = items[items.length - 1];
     if (!last) $('chatLast').textContent = '';

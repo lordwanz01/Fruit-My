@@ -26,6 +26,7 @@ import { titleTag as titleTagFn } from './achievements.js';
 import { readPrefs, writePrefs } from '../preferences.js';
 import * as finders from './finders.js';
 import { lowfx } from '../lowfx.js';
+import { applyOwn, openStyleShop, nameHtml as styledName, frameCls } from './cosmetics.js';
 
 const $ = (id) => document.getElementById(id);
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
@@ -74,6 +75,7 @@ export class Hud {
     tag.textContent=!this.game.online?'Guest · Local':p.guest===false?'Google · Cloud':'Guest · Cloud';
     document.querySelector('.avatar .lvl').textContent=p.level;
     tag.className = p.guest===false ? 'google' : '';
+    applyOwn(this.game);
   }
   setAvatar(url) { if (url) $('avatarImg').src = url; }
   setCoins(n, ratePer10s) {
@@ -345,14 +347,16 @@ export class Hud {
         <div class="list">${['Best Garden (income rate)', 'Most Rolls', 'Rarest Collection', 'Pet Collector', 'Richest Player'].map((t, i) => `<div class="row"><b>${i + 1}</b><span class="grow">${t}</span></div>`).join('')}</div>
         <p class="note">Rankings are unavailable in this guest playtest.</p>`,
       shop: () => `
-        <h2>${icon('shop')} Shop ${SOON('a later phase')}</h2>
+        <h2>${icon('shop')} Shop</h2>
+        ${g.online ? `<button class="tog raw csShopRow" id="styleShop"><span class="grow"><b>${L('Gaya Pemain', 'Player Style')}</b><small>${L('Warna nama dan bingkai profil · beli dengan coin', 'Name colours and profile frames · bought with coins')}</small></span>${icon('sparkle')}</button>` : ''}
+        <h4>${L('Pembelian', 'Purchases')} ${SOON('a later phase')}</h4>
         <div class="list">
           <div class="row">${icon('roll')}<span class="grow"><b>${PRODUCTS.fastRoll.name}</b><br><small>Permanent ${ROLL.fastRollCooldownMs / 1000}-second roll cooldown · one-time</small></span><b>${PRODUCTS.fastRoll.price}</b></div>
           <div class="row">${icon('sparkle')}<span class="grow"><b>${PRODUCTS.vip.name}</b><br><small>${PRODUCTS.vip.periodDays} days · cosmetic rewards · VIP level up to ${PRODUCTS.vip.maxLevel}</small></span><b>${PRODUCTS.vip.price}</b></div>
         </div>
         <p class="note">No paid coins, no paid luck and no paid exclusive rarities. Purchases are disabled in this guest playtest.</p>`,
     };
-    this.openSheet(P[name](),name==='index'?el=>this.bindAlbum(el):null,name);
+    this.openSheet(P[name](),name==='index'?el=>this.bindAlbum(el):name==='shop'?el=>{const b=el.querySelector('#styleShop');if(b)b.onclick=()=>openStyleShop(this)}:null,name);
   }
 
   // ------------------------------------------------------------ seed inventory
@@ -606,7 +610,7 @@ export class Hud {
   openProfile() {
     const g = this.game, p = g.state.player, c = g.state.character;
     this.openSheet(`
-      <h2><span class="avatar" style="width:46px;height:46px"><img src="${$('avatarImg').src}" alt=""></span> ${esc(p.username)}</h2>
+      <h2><span class="avatar ${frameCls(g.state.garden?.cosmetics?.frame)}" style="width:46px;height:46px"><img src="${$('avatarImg').src}" alt=""></span> ${styledName(esc(p.username), g.state.garden?.cosmetics?.name, 'span')}</h2>
       ${g.state.title ? `<p class="lead">${titleTagFn(g.state.title)}</p>` : ''}<div class="chips"><span class="chip">${!g.online?'Guest · This browser':p.guest===false?'Google account':'Guest · Online'}</span><span class="chip">Level ${p.level}</span>${p.publicId?`<span class="chip">ID ${p.publicId}</span>`:''}</div>
       <div class="stats">
         <div class="stat"><small>Coins</small><b>${icon('coin')}${fmtCoins(g.state.coins)}</b></div>
@@ -617,7 +621,7 @@ export class Hud {
       <progress max="${rollsForLevel(p.level+1)-rollsForLevel(p.level)}" value="${g.state.rolls-rollsForLevel(p.level)}" style="width:100%;accent-color:#47dfaa"></progress>
       <h4>Farmer name</h4>
       <input id="farmerName" aria-label="Farmer name" maxlength="16" style="box-sizing:border-box;width:100%;padding:12px;font:inherit;border-radius:12px;background:#102a42;color:white;border:1px solid #479798">
-      <div class="btnrow"><button class="pbtn" id="rename">Save name</button><button class="pbtn alt" id="charBtn">Change look</button><button class="pbtn alt" id="emoteBtn">Emote</button></div>
+      <div class="btnrow"><button class="pbtn" id="rename">Save name</button><button class="pbtn alt" id="charBtn">Change look</button><button class="pbtn alt" id="emoteBtn">Emote</button>${g.online ? `<button class="pbtn gold" id="styleBtn">${icon('sparkle')} ${L('Gaya', 'Style')}</button>` : ''}</div>
       ${g.social ? '<div class="btnrow" id="dailyRow"><button class="pbtn gold" id="dailyBtn">Daily Reward</button><button class="pbtn alt" id="achBtn">Achievements</button></div>' : ''}
       ${g.online ? `<div class="btnrow"><button class="pbtn alt" id="fbBtn">${icon('send')} ${L('Maklum balas / lapor masalah', 'Feedback / report a problem')}</button></div>` : ''}
       ${g.social ? `<h4>${L('Statistik', 'Statistics')}</h4><div id="pStats" class="pStats"><p class="lead">${L('Memuatkan…', 'Loading…')}</p></div>
@@ -633,6 +637,8 @@ export class Hud {
       el.querySelector('#rename').onclick=async()=>{if(await g.act('name',{name:el.querySelector('#farmerName').value})){this.closeSheet();sfx.ui('saved');this.toast('Name saved')}};
       el.querySelector('#emoteBtn').onclick = () => { g.emote(); this.closeSheet(); };
       el.querySelector('#charBtn').onclick = () => this.openCharacter();
+      const styleBtn = el.querySelector('#styleBtn');
+      if (styleBtn) styleBtn.onclick = () => openStyleShop(this);
       // Owner only: the server says who is an admin, and checks again on every admin call.
       if (g.social) (g.isAdmin ??= g.social.admin('whoami').then(r => !!r?.admin, () => false)).then(ok => {
         const row = el.querySelector('#dailyRow'); if (!ok || !row?.isConnected) return;

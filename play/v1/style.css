@@ -1626,3 +1626,34 @@ body.lowfx * { backdrop-filter: none !important; -webkit-backdrop-filter: none !
 /* Coin history */
 .chRow small{display:block;opacity:.8}.chAmt{font-variant-numeric:tabular-nums;white-space:nowrap}
 .chAmt.in{color:#7dffb0}.chAmt.out{color:#ff9d9d}
+/* Player style (cosmetics.js): name colours and profile frames. Cosmetic only. */
+.nc{font-weight:800}
+.nc-n_pucuk{color:#8dff7a!important}
+.nc-n_laut{color:#5fd3ff!important}
+.nc-n_bunga{color:#ff8fcb!important}
+.nc-n_emas,.nc-n_galaksi,.nc-n_pelangi,.nc-n_gerhana{-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent}
+.nc-n_emas{background-image:linear-gradient(100deg,#fff0a8,#ffc928 40%,#fff6c9 55%,#e39b12);filter:drop-shadow(0 0 2px #ffcf4f88)}
+.nc-n_galaksi{background-image:linear-gradient(100deg,#9f7bff,#ff6fd8 45%,#6fd3ff)}
+.nc-n_pelangi{background-image:linear-gradient(90deg,#ff5f6d,#ffc14d,#7dff6a,#4fd7ff,#b07bff,#ff5f6d);background-size:200% 100%;animation:ncFlow 3s linear infinite}
+.nc-n_gerhana{background-image:linear-gradient(100deg,#fff 0 30%,#222 45%,#fff 60%,#fff);background-size:220% 100%;animation:ncFlow 4s linear infinite;filter:drop-shadow(0 0 2px #ffffffaa)}
+@keyframes ncFlow{to{background-position:-200% 0}}
+.soc-fr{position:relative;display:inline-flex;flex:none;border-radius:50%}
+.fr{border-radius:50%}
+.fr::after{content:'';position:absolute;inset:-4px;border-radius:50%;pointer-events:none}
+.avatar.fr,.soc-fr.fr{box-shadow:none}
+.fr-f_kayu::after{border:3px solid #9a6332;box-shadow:inset 0 0 0 1px #d7a46a,0 1px 2px #0006}
+.fr-f_daun::after{border:3px solid #39b54a;box-shadow:0 0 0 2px #1c6e2b,inset 0 0 0 1px #a8f08f}
+.fr-f_perak::after{border:3px solid #e3ecf2;box-shadow:0 0 0 1.5px #8d9aa6,0 0 6px #ffffff88}
+.fr-f_emas::after{border:3px solid #ffcd3a;box-shadow:0 0 0 1.5px #a26a00,0 0 8px #ffd54f}
+.fr-f_kristal::after{inset:-5px;border:3px solid transparent;background:conic-gradient(#9ff3ff,#d9b8ff,#ffffff,#9ff3ff) border-box;-webkit-mask:linear-gradient(#000 0 0) padding-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) padding-box exclude,linear-gradient(#000 0 0);box-shadow:0 0 10px #aef4ff;animation:frSpin 5s linear infinite}
+.fr-f_api::after{inset:-5px;border:3px solid transparent;background:conic-gradient(#ff2a2a,#ff9b2a,#7a0000,#ff2a2a) border-box;-webkit-mask:linear-gradient(#000 0 0) padding-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) padding-box exclude,linear-gradient(#000 0 0);box-shadow:0 0 12px #ff3b1f;animation:frSpin 2.5s linear infinite}
+.fr-f_gerhana::after{inset:-6px;border:3px solid transparent;background:conic-gradient(#fff,#111,#fff,#111,#fff) border-box;-webkit-mask:linear-gradient(#000 0 0) padding-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) padding-box exclude,linear-gradient(#000 0 0);box-shadow:0 0 12px #fff,0 0 3px #000;animation:frSpin 6s linear infinite}
+@keyframes frSpin{to{rotate:360deg}}
+body.lowfx .fr::after,body.lowfx .nc{animation:none!important}
+.csTabs{margin:8px 0}
+.csRow .csPrev{width:76px;display:flex;justify-content:center;flex:none}
+.csRow .csPrev .avatar{width:40px;height:40px}
+.csRow .grow small{display:block}
+.csRow.on{outline:2px solid #ffd54f88;border-radius:12px}
+.csRow .pbtn{min-width:96px}
+.csShopRow{margin-bottom:6px}
