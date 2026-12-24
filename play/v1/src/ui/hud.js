@@ -26,6 +26,7 @@ import { titleTag as titleTagFn } from './achievements.js';
 import { readPrefs, writePrefs } from '../preferences.js';
 import * as finders from './finders.js';
 import { lowfx } from '../lowfx.js';
+import { mood } from './ambience.js';
 import { applyOwn, openStyleShop, nameHtml as styledName, frameCls } from './cosmetics.js';
 
 const $ = (id) => document.getElementById(id);
@@ -80,12 +81,24 @@ export class Hud {
   setAvatar(url) { if (url) $('avatarImg').src = url; }
   setCoins(n, ratePer10s) {
     if (n !== this.coinsShown) {
-      $('coinVal').textContent = fmtCoins(n);
+      this._countCoins(this.coinsShown, n);
       if (this.coinsShown >= 0 && n > this.coinsShown) { const c = $('coins'); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); }
       this.coinsShown = n;
     }
     const r = '+' + fmtRate(ratePer10s / 2); // shown per 5 s (coins are paid every 5 s)
     if ($('coinRate').textContent !== r) $('coinRate').textContent = r;
+  }
+  /** The balance rolls up when coins come in; spending shows at once. */
+  _countCoins(from, to) {
+    const el = $('coinVal'); cancelAnimationFrame(this._cc);
+    if (!(from >= 0) || to <= from || document.hidden || lowfx.on || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = fmtCoins(to); return; }
+    const t0 = performance.now(), step = now => {
+      const p = Math.min(1, Math.max(0, now - t0) / 800);
+      const txt = fmtCoins(p === 1 ? to : Math.floor(from + (to - from) * (1 - (1 - p) ** 3)));
+      if (el.textContent !== txt) el.textContent = txt;
+      if (p < 1) this._cc = requestAnimationFrame(step);
+    };
+    this._cc = requestAnimationFrame(step);
   }
   setPending(total) {
     const s = total > 0 ? `+${fmtCoins(total)}` : t('Nothing yet');
@@ -149,11 +162,15 @@ export class Hud {
       const a = (i / n) * Math.PI * 2 + Math.random() * 0.6;
       const sx = from.x, sy = from.y;
       const mx = sx + Math.cos(a) * (36 + Math.random() * 26), my = sy - 34 - Math.random() * 46 + Math.sin(a) * 14;
+      const spin = (Math.random() - 0.5) * 160, bend = (sx < tx ? -1 : 1) * (24 + Math.random() * 34);
       const anim = el.animate([
-        { transform: `translate(${sx}px, ${sy}px) scale(.35) rotate(0deg)`, opacity: 0 },
-        { transform: `translate(${mx}px, ${my}px) scale(1.15) rotate(${(Math.random() - 0.5) * 120}deg)`, opacity: 1, offset: 0.32 },
-        { transform: `translate(${tx}px, ${ty}px) scale(.55) rotate(0deg)`, opacity: 1 },
-      ], { duration: 720 + i * 55, easing: 'cubic-bezier(.45,0,.55,1)', delay: delay + i * 45, fill: 'backwards' });
+        // Jump out of the platform, hang for a moment, then curve up into the balance.
+        { transform: `translate(${sx}px, ${sy}px) scale(.35) rotate(0deg)`, opacity: 0, easing: 'cubic-bezier(.15,.7,.4,1)' },
+        { transform: `translate(${mx}px, ${my}px) scale(1.25) rotate(${spin}deg)`, opacity: 1, offset: 0.34, easing: 'ease-in' },
+        { transform: `translate(${mx + (tx - mx) * .22 + bend}px, ${my + (ty - my) * .3}px) scale(1.05) rotate(${spin * 2}deg)`, opacity: 1, offset: 0.62, easing: 'linear' },
+        { transform: `translate(${mx + (tx - mx) * .62 + bend * .8}px, ${my + (ty - my) * .68}px) scale(.8) rotate(${spin * 3}deg)`, opacity: 1, offset: 0.82, easing: 'ease-out' },
+        { transform: `translate(${tx}px, ${ty}px) scale(.5) rotate(${spin * 3.5}deg)`, opacity: 1 },
+      ], { duration: 860 + i * 55, delay: delay + i * 45, fill: 'backwards' });
       anim.onfinish = () => {
         el.remove(); this._liveCoins--;
         sfx.coin(i);
@@ -529,6 +546,7 @@ export class Hud {
       <h4>Display</h4>
       <div class="list">
         ${tog('lowTog', L('Grafik rendah', 'Low graphics'), L('Kurangkan animasi dan kesan untuk telefon lama. Game jadi lebih lancar dan jimat bateri.', 'Fewer animations and effects for older phones: smoother and kinder to the battery.'), lowfx.on)}
+        ${tog('moodTog', L('Suasana kebun', 'Garden mood'), L('Siang, senja, malam dan cuaca ikut waktu Malaysia.', 'Day, dusk, night and weather follow Malaysian time.'), mood.on)}
         ${tog('fsTog', 'Fullscreen', fsOk ? 'Hide the browser bars for a full game view' : 'Not supported by this browser · add the page to your Home Screen instead', fullscreen.active)}
       </div>
       ${g.online ? '<div class="list" id="pwaRow"></div><div class="list" id="pushRow"></div>' : ''}
@@ -550,6 +568,7 @@ export class Hud {
       const vib = el.querySelector('#vibTog');
       if (vib) vib.onclick = (e) => { haptics.set(!haptics.on); e.currentTarget.setAttribute('aria-checked', haptics.on); };
       el.querySelector('#lowTog').onclick = (e) => { lowfx.set(!lowfx.on); e.currentTarget.setAttribute('aria-checked', lowfx.on); };
+      el.querySelector('#moodTog').onclick = (e) => { mood.set(!mood.on); e.currentTarget.setAttribute('aria-checked', mood.on); };
       el.querySelector('#fsTog').onclick = async (e) => {
         const b = e.currentTarget;
         const r = await fullscreen.toggle();

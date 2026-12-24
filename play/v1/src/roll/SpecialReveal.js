@@ -102,15 +102,22 @@ export function playReveal(r,label,colour,done){
  <div class="fcFruit">${r.pet?'':auraLayer(r.mutation)}<img fetchpriority="high" src="${img}" alt=""></div>
  <div class="fcName"><b>${name}</b><span></span></div></div><button type="button">Tap to skip</button>`;
  box.querySelector('.fcName span').textContent=r.pet?scene.sub:r.mutation;
+ // A dark hush first: light of the rarity leaks through, then the scene opens.
+ const hush=still?0:r.rarity==='secret'?1100:r.rarity==='mythic'?900:700;
+ if(hush){box.classList.add('hush');box.insertAdjacentHTML('afterbegin','<div class="fcHush" style="--hush:'+hush+'ms"><i></i><i></i><i></i></div>')}
  document.body.append(box);box.showModal();
  r.fdr?.then(n=>{if(n&&box.isConnected)import('../ui/finders.js').then(f=>f.showOn(box.querySelector('.fcStage'),n))});
- let stop,silence;
+ let stop,silence,wait;
  function close(){
   if(!box.isConnected)return;
-  stop?.();silence?.();box.close();box.remove();done();
+  clearTimeout(wait);stop?.();silence?.();box.close();box.remove();done();
  }
  box.onclick=close;box.oncancel=e=>{e.preventDefault();close()};
- stop=sky(box.querySelector('canvas'),r.rarity,scene,still);
- silence=sfx.reveal(r.rarity,still?0:charge/1000,true);
+ const start=()=>{
+  box.classList.remove('hush');box.querySelector('.fcHush')?.remove();
+  stop=sky(box.querySelector('canvas'),r.rarity,scene,still);
+  silence=sfx.reveal(r.rarity,still?0:charge/1000,true);
+ };
+ if(hush)wait=setTimeout(start,hush);else start();
  return close;
 }
