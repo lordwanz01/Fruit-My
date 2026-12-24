@@ -62,7 +62,7 @@ async function play(b,url,name){
 (async()=>{
  const b=await chromium.launch();
  if(only!=='local'){
-  const p=await play(b,'http://127.0.0.1:8080/play/?online=1','online');
+  const p=await play(b,'http://127.0.0.1:'+(process.env.PORT||8080)+'/play/?online=1','online');
   const r=await q(`select (select string_agg(step,',' order by c.sort) from public.player_tutorial t join public.cfg_tutorial_steps c using(step) where t.user_id=s.user_id) steps,
      s.coins,(select string_agg(f.rarity||':'||sd.fruit_id,',') from public.player_seeds sd join public.cfg_fruits f on f.id=sd.fruit_id where sd.user_id=s.user_id and sd.fruit_id<>'pisang') rolled,
      (select count(*) from public.player_pets x where x.user_id=s.user_id) pets,(select sum(qty) from private.jetty_bag j where j.uid=s.user_id) fish
@@ -72,7 +72,7 @@ async function play(b,url,name){
   log('online after reload, guide shown:',!!await p.$('.tutGuide'));
  }
  if(only!=='online'){
-  const p=await play(b,'http://127.0.0.1:8080/play/?local=1','local');
+  const p=await play(b,'http://127.0.0.1:'+(process.env.PORT||8080)+'/play/?local=1','local');
   const s=await p.evaluate(()=>JSON.parse(localStorage.getItem('fruitmy.play.guest.v1')).state);
   log('local seeds after the tutorial:',s.seeds.map(x=>x.rarity+':'+x.fruit+'×'+x.count).join(','),'| rolls',s.rolls,'| pets',s.pals.length,'| coins',s.coins);
  }

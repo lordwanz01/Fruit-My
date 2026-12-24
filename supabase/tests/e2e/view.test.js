@@ -1,7 +1,7 @@
 // Garden drag / pinch / double-tap reset, a drag never opens a plot; the roll bar sits above a
 // readable chat line at the bottom.
 const {chromium}=require('playwright');
-const out=process.argv[2]||'.',URL0='http://127.0.0.1:8080/play/';
+const out=process.argv[2]||'.',URL0='http://127.0.0.1:'+(process.env.PORT||8080)+'/play/';
 const log=(...a)=>console.log(...a);
 const ready=async p=>{await p.waitForSelector('#loading.done',{timeout:20000});
  const go=await p.waitForSelector('#farmerGo',{timeout:1500}).catch(()=>null);if(go){await go.click();await p.waitForTimeout(400)}
@@ -10,7 +10,7 @@ const ready=async p=>{await p.waitForSelector('#loading.done',{timeout:20000});
  const b=await chromium.launch();
  const ctx=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
  await ctx.route(/supabase\.(co|com)/,r=>r.abort());
- await ctx.addInitScript(()=>(localStorage.setItem('guest_play_tutorial_off','{"on":true}'),localStorage.setItem('guest_play_zoom_tip2','{"on":true}')));
+ await ctx.addInitScript(()=>(localStorage.setItem('guest_play_tutorial_off','{"on":true}'),localStorage.setItem('guest_play_news_seen','{"off":true}'),localStorage.setItem('guest_play_zoom_tip2','{"on":true}')));
  const p=await ctx.newPage();p.errors=[];
  p.on('pageerror',e=>p.errors.push(e.message));p.on('console',m=>{if(m.type()==='error')p.errors.push(m.text())});
  try{

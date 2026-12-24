@@ -3,11 +3,11 @@ const {chromium}=require('playwright');
 const out=process.argv[2]||'.';
 (async()=>{
  const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:412,height:870},deviceScaleFactor:1,isMobile:true,hasTouch:true});
- await ctx.addInitScript(()=>(localStorage.setItem('guest_play_tutorial_off','{"on":true}'),localStorage.setItem('guest_play_zoom_tip2','{"on":true}')));
+ await ctx.addInitScript(()=>(localStorage.setItem('guest_play_tutorial_off','{"on":true}'),localStorage.setItem('guest_play_news_seen','{"off":true}'),localStorage.setItem('guest_play_zoom_tip2','{"on":true}')));
  const p=await ctx.newPage();const errors=[];
  p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
- const reqs=[];p.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:8080'))reqs.push(r.url())});
- await p.goto('http://127.0.0.1:8080/play/?local=1');
+ const reqs=[];p.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:'+(process.env.PORT||8080)+''))reqs.push(r.url())});
+ await p.goto('http://127.0.0.1:'+(process.env.PORT||8080)+'/play/?local=1');
  await p.waitForSelector('#loading.done',{timeout:20000});
  // new garden: choose the female farmer, in Malay by default
  await p.waitForSelector('#farmerGo');console.log('chooser:',await p.$eval('#sheetBody',e=>e.innerText.replace(/\n+/g,' | ')));

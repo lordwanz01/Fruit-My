@@ -1,12 +1,12 @@
 const {chromium}=require('playwright');
-const out=process.argv[2]||'.',URL0='http://127.0.0.1:8080/play/?online=1';
+const out=process.argv[2]||'.',URL0='http://127.0.0.1:'+(process.env.PORT||8080)+'/play/?online=1';
 const log=(...a)=>console.log(...a);
 async function page(b,name){
  const ctx=await b.newContext({viewport:{width:412,height:870},isMobile:true,hasTouch:true});
  // Safety: a test must never reach a real Supabase project.
  await ctx.route(/supabase\.(co|com)/,r=>{console.error('BLOCKED real Supabase request',r.request().url());return r.abort()});
  // The guided tutorial has its own test (tutorial.test.js); here it stays out of the way.
- await ctx.addInitScript(()=>(localStorage.setItem('guest_play_tutorial_off','{"on":true}'),localStorage.setItem('guest_play_zoom_tip2','{"on":true}')));
+ await ctx.addInitScript(()=>(localStorage.setItem('guest_play_tutorial_off','{"on":true}'),localStorage.setItem('guest_play_news_seen','{"off":true}'),localStorage.setItem('guest_play_zoom_tip2','{"on":true}')));
  const p=await ctx.newPage();p.errors=[];
  p.on('pageerror',e=>p.errors.push(e.message));p.on('console',m=>{if(m.type()==='error')p.errors.push(m.text())});
  p.on('dialog',d=>d.accept());return p;
@@ -114,9 +114,9 @@ async function openProfile(p){await p.click('#btnProfile');await p.waitForSelect
  // tampering from the console: direct RPC with a forged action
  log('A forged collect (asks for 999999 coins):',JSON.stringify(await A.evaluate(async()=>{
    const k=JSON.parse(localStorage.getItem('fruitmy.online.auth'));
-   const call=(fn,body)=>fetch('http://127.0.0.1:54321/rest/v1/rpc/'+fn,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+k.access_token},body:JSON.stringify(body)}).then(r=>r.json());
+   const call=(fn,body)=>fetch('http://127.0.0.1:'+(location.port==='8080'?54321:+location.port+1000)+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+k.access_token},body:JSON.stringify(body)}).then(r=>r.json());
    const rev=(await call('game_load',{})).revision;
-   const r=await fetch('http://127.0.0.1:54321/rest/v1/rpc/game_action',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+k.access_token},body:JSON.stringify({p_type:'collect',p_revision:rev,p_args:{plot:0,coins:999999},p_request:crypto.randomUUID()})});
+   const r=await fetch('http://127.0.0.1:'+(location.port==='8080'?54321:+location.port+1000)+'/rest/v1/rpc/game_action',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+k.access_token},body:JSON.stringify({p_type:'collect',p_revision:rev,p_args:{plot:0,coins:999999},p_request:crypto.randomUUID()})});
    const j=await r.json();return {code:j.code,error:j.error,coins:j.state?.coins};})));
  // link Google -> same garden
  await openProfile(A);await Promise.all([A.waitForURL(/code=/),A.click('[data-a="link"]')]);await ready(A);

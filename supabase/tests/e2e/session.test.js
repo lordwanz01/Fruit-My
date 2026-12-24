@@ -1,13 +1,13 @@
 // One active game per account: the same guest opened in two tabs. The older tab is
 // stopped with "Akaun dibuka di tempat lain" and can take the account back.
 const {chromium}=require('playwright');
-const out=process.argv[2]||'.',URL0='http://127.0.0.1:8080/play/?online=1';
+const out=process.argv[2]||'.',URL0='http://127.0.0.1:'+(process.env.PORT||8080)+'/play/?online=1';
 const log=(...a)=>console.log(...a);
 (async()=>{
  const b=await chromium.launch(),errors=[];
  const ctx=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   await ctx.route(/supabase\.(co|com)/,r=>r.abort());
- await ctx.addInitScript(()=>(localStorage.setItem('guest_play_tutorial_off','{"on":true}'),localStorage.setItem('guest_play_zoom_tip2','{"on":true}')));
+ await ctx.addInitScript(()=>(localStorage.setItem('guest_play_tutorial_off','{"on":true}'),localStorage.setItem('guest_play_news_seen','{"off":true}'),localStorage.setItem('guest_play_zoom_tip2','{"on":true}')));
  const open=async()=>{const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));return p};
  const closeSheets=async p=>{for(let i=0;i<3;i++){if(await p.$('#sheet.on')){await p.click('#sheetClose');await p.waitForTimeout(300)}}};
  try{

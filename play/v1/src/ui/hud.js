@@ -536,6 +536,7 @@ export class Hud {
       <div class="chips">${Object.entries(LANGS).map(([k, l]) => `<button class="chip" data-lang="${k}" aria-pressed="${lang === k}">${l}</button>`).join('')}</div>
       <div class="btnrow">
         <button class="pbtn alt" id="rollSet">${icon('roll')} Roll settings</button>
+        ${g.online ? `<button class="pbtn alt" id="newsBtn">${icon('sparkle')} ${L('Apa Yang Baharu', 'What\'s New')}</button>` : ''}
       </div>
       ${g.online ? `<h4>${L('Maklum balas', 'Feedback')}</h4>
       <button class="tog raw fbRow" id="fbOpen"><span class="grow"><b>${L('Lapor pepijat, lag atau beri cadangan', 'Report a bug or lag, or send an idea')}</b><small>${L('Pemilik game membaca setiap mesej', 'The game owner reads every message')}</small></span>${icon('send')}</button>` : ''}
@@ -556,6 +557,8 @@ export class Hud {
         setTimeout(() => b.setAttribute('aria-checked', fullscreen.active), 150);
       };
       el.querySelector('#rollSet').onclick = () => this.openRollSettings();
+      const news = el.querySelector('#newsBtn');
+      if (news) news.onclick = () => import('./whatsNew.js').then(m => m.openWhatsNew(this));
       const fb = el.querySelector('#fbOpen');
       if (fb) fb.onclick = () => import('./feedback.js').then(m => m.openFeedback(this));
       const pwa = el.querySelector('#pwaRow');

@@ -4,7 +4,7 @@
 // as role `authenticated` with the caller's JWT claims (like PostgREST).
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto'),{Pool}=require('pg');
 const ROOT=process.argv[2]||require('path').resolve(__dirname,'../../..'), pool=new Pool({database:process.env.TEST_DB||'fruitmy_phase2a_e2e'}) // PGHOST/PGPORT/PGUSER from env;
-const SECRET='test-secret', API='http://127.0.0.1:54321';
+const SECRET='test-secret', PORT=+process.env.PORT||8080, API_PORT=PORT===8080?54321:PORT+1000, API='http://127.0.0.1:'+API_PORT;
 const b64=o=>Buffer.from(JSON.stringify(o)).toString('base64url');
 const sign=c=>{const h=b64({alg:'HS256',typ:'JWT'}),p=b64(c);return h+'.'+p+'.'+crypto.createHmac('sha256',SECRET).update(h+'.'+p).digest('base64url')};
 const verify=t=>{try{const [h,p,s]=t.split('.');if(crypto.createHmac('sha256',SECRET).update(h+'.'+p).digest('base64url')!==s)return null;return JSON.parse(Buffer.from(p,'base64url'))}catch{return null}};
@@ -73,7 +73,7 @@ http.createServer(async(req,res)=>{
   }
   return send(res,404,{message:'not mocked: '+u.pathname});
  }catch(e){console.error(e);send(res,500,{message:e.message})}
-}).listen(54321);
+}).listen(API_PORT);
 
 http.createServer((req,res)=>{
  const u=new URL(req.url,'http://x');
@@ -87,5 +87,5 @@ http.createServer((req,res)=>{
  fs.readFile(f,(e,d)=>{if(e){res.writeHead(404);return res.end()}
   const t={'.js':'text/javascript','.css':'text/css','.html':'text/html','.webp':'image/webp','.svg':'image/svg+xml','.json':'application/json','.mp3':'audio/mpeg','.ogg':'audio/ogg','.png':'image/png','.webmanifest':'application/manifest+json'}[path.extname(f)]||'application/octet-stream';
   res.writeHead(200,{'content-type':t});res.end(d)});
-}).listen(8080);
+}).listen(PORT);
 console.log('mock up');
