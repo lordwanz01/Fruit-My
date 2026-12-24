@@ -64,6 +64,8 @@ http.createServer(async(req,res)=>{
    try{
     await c.query('begin');
     await c.query("select set_config('request.jwt.claims',$1,true)",[JSON.stringify(claims||{role:'anon'})]);
+    // Like PostgREST: a stable or immutable function runs in a read-only transaction.
+    if((await c.query("select 1 from pg_proc where proname=$1 and pronamespace='public'::regnamespace and provolatile<>'v'",[m[1]])).rowCount)await c.query('set transaction read only');
     await c.query(claims?'set local role authenticated':'set local role anon');
     const r=await c.query(`select public.${m[1]}(${keys.map((k,i)=>`${k} => $${i+1}`).join(',')}) as r`,keys.map(k=>typeof args[k]==='object'&&args[k]!==null?JSON.stringify(args[k]):args[k]));
     await c.query('commit');

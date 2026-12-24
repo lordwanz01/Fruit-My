@@ -95,7 +95,8 @@ export function bossUi(ui) {
       tick();
       // Watch the health bar fall while the panel is open.
       if (++n % 3 || busy || document.hidden || !on) return;
-      const r = await api('status').catch(() => null); if (ui.session() === id && !busy && take(r) && !r.error) draw(note, true);
+      const was = JSON.stringify([b.left, b.top, b.open]), r = await api('status').catch(() => null);
+      if (ui.session() === id && !busy && take(r) && !r.error && JSON.stringify([b.left, b.top, b.open]) !== was) draw(note, true);
     }, 5000);
     if ($('#jBossGo')) $('#jBossGo').onclick = () => attack(false);
     if ($('#jBossClaim')) $('#jBossClaim').onclick = claim;
