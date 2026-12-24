@@ -1,7 +1,7 @@
 -- Throwaway test DB only. Run by run_local.sh after: node tests/jeti/parity_cases.mjs > cases.sql
 -- Every fight judged by the game (catalog.js) must get the same result from public.jetty('finish').
 begin;
-create temp table cases(token uuid, lvl int, trace text, expect boolean);
+create temp table cases(token uuid, lvl int, trace text, expect boolean, dmg int);
 \i :cases
 do $$
 declare c record; u uuid; r jsonb; bad int := 0; n int := 0;
@@ -20,6 +20,7 @@ begin
     end if;
   end loop;
   assert bad = 0, bad || ' of ' || n || ' fights differ between game and server';
+  assert not exists (select 1 from pg_temp.cases x where private.boss_damage(x.lvl, x.token, x.trace) <> x.dmg), 'boss damage differs between game and server';
   raise notice 'ok - jetty fight: game and server agree on % random fights (surges, line tension, snaps, catch meter)', n;
 end $$;
 rollback;

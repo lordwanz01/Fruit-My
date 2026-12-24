@@ -60,7 +60,7 @@ export const tense=(v,held,l,surge)=>Math.max(0,Math.min(100,v+(held?4+(l>>1)+(s
 export const SNAP=100;
 /** One fight, step by step. advance(held) returns 'catch', 'escape', 'snap' or '' (still fighting). */
 export function fightState(l,list){
- const f={pos:50,tension:0,meter:START,n:0,end:'',inside:false};
+ const f={pos:50,tension:0,meter:START,peak:START,n:0,end:'',inside:false};
  f.advance=held=>{
    if(f.end)return f.end;
    f.n++;f.pos=step(f.pos,held,l);
@@ -68,6 +68,7 @@ export function fightState(l,list){
    if(f.tension>=SNAP)return f.end='snap';
    f.inside=inside(f.pos,l,f.n,list);
    f.meter=Math.max(0,Math.min(FULL,f.meter+(f.inside?gain(l):-loss(l))));
+   f.peak=Math.max(f.peak,f.meter);
    if(f.meter>=FULL)return f.end='catch';
    if(f.meter<=0||f.n>=MAX_STEPS)return f.end='escape';
    return '';
@@ -79,6 +80,13 @@ export function judge(l,token,trace){
  const f=fightState(l,surges(l,token));
  for(const c of trace){if(f.advance(c==='1'))break}
  return f.end||'escape';
+}
+/** Boss fish damage, 5 to 100, from the highest point of the catch meter (private.boss_damage). */
+export const damageOf=f=>Math.max(5,Math.floor((f.peak-START)/7));
+export function bossDamage(l,token,trace){
+ const f=fightState(l,surges(l,token));
+ for(const c of trace){if(f.advance(c==='1'))break}
+ return damageOf(f);
 }
 // Collection badges (cosmetic), computed by the server from the collection.
 // id = set: 0 Common ... 6 Secret, 7 all six Jeti exclusives, 8 weekly champion. pic = shown fish.

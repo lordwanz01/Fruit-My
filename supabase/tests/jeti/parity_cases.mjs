@@ -1,7 +1,7 @@
 // Random Jeti fights judged by the game's rules (fightState in play/v1/jeti/catalog.js), printed as
 // SQL rows for parity_test.sql: the server must give exactly the same result for every fight.
 import {randomUUID} from 'node:crypto';
-import {fightState,surges,target,judge} from '../../../play/v1/jeti/catalog.js';
+import {fightState,surges,target,judge,bossDamage} from '../../../play/v1/jeti/catalog.js';
 const N=+process.argv[2]||700,rows=[];
 let catches=0,snaps=0;
 for(let c=0;c<N;c++){
@@ -18,7 +18,7 @@ for(let c=0;c<N;c++){
     tr+=held?'1':'0';f.advance(held);
   }
   const end=judge(lvl,tok,tr),ok=end==='catch';catches+=ok;snaps+=end==='snap';
-  rows.push(`('${tok}',${lvl},'${tr}',${ok})`);
+  rows.push(`('${tok}',${lvl},'${tr}',${ok},${bossDamage(lvl,tok,tr)})`);
 }
 console.log(`-- ${N} fights: ${catches} catches, ${snaps} snapped lines`);
-console.log('insert into pg_temp.cases(token,lvl,trace,expect) values\n'+rows.join(',\n')+';');
+console.log('insert into pg_temp.cases(token,lvl,trace,expect,dmg) values\n'+rows.join(',\n')+';');
