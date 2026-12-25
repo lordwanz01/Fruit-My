@@ -1,7 +1,7 @@
 // FRUIT MY · Pengembaraan Laut, phase 1 (owner approved 2026-12-25): the sea map, Laut Dalam (dive) and
 // Paya Bakau (traps). public.sea() decides every catch, trap and price; this file only plays and shows them.
 import {sea as api} from '../src/online/backend.js';
-import {names,tiers,colors,tier,kg,artSrc,icon,SEA_ART} from './catalog.js';
+import {names,tiers,colors,tier,kg,artSrc,icon,SEA_ART,SEA_HAVE} from './catalog.js';
 import {diveState,jellyX,twinX,sharkX,fishX,pearlX,pearlY,midY,zoneOf,STEP_MS,FLOOR,MAX_STEPS,ZONES,FLOW,JELLY,LEFT,RIGHT,GATE,TWIN,SHARK,SHIELD,MAGNET} from './dive.js';
 import {readPrefs,writePrefs} from '../src/preferences.js';
 import {sfx} from '../src/audio/sfx.js';
@@ -22,8 +22,9 @@ const DRAW={
  lari:'<ellipse cx="32" cy="38" rx="18" ry="13" fill="#ff7a4d" stroke="#5a1608" stroke-width="3"/><path d="M16 32C6 28 4 18 10 12c1 6 6 8 10 6 0 6-1 10-4 14zM48 32c10-4 12-14 6-20-1 6-6 8-10 6 0 6 1 10 4 14z" fill="#ff7a4d" stroke="#5a1608" stroke-width="3"/><path d="M17 46l-8 8M22 50l-5 9M47 46l8 8M42 50l5 9" stroke="#5a1608" stroke-width="3"/><circle cx="26" cy="33" r="3.500" fill="#fff"/><circle cx="38" cy="33" r="3.500" fill="#fff"/><circle cx="26" cy="33" r="1.600"/><circle cx="38" cy="33" r="1.600"/>',
  buntal:'<path d="M32 6l4 8 8-5 0 9 9-1-4 8 9 4-8 5 5 8-9 0 0 9-8-4-6 8-6-8-8 4 0-9-9 0 5-8-8-5 9-4-4-8 9 1 0-9 8 5z" fill="#8bdc5a" stroke="#20451a" stroke-width="3"/><circle cx="24" cy="29" r="4" fill="#fff"/><circle cx="40" cy="29" r="4" fill="#fff"/><circle cx="24" cy="29" r="2"/><circle cx="40" cy="29" r="2"/><path d="M25 42c4-4 10-4 14 0" stroke="#20451a" stroke-width="3" fill="none"/>',
  'ikon-peta':'<circle cx="32" cy="32" r="27" fill="#0d5a66" stroke="#ffd36b" stroke-width="4"/><path d="M32 10l7 22-7 22-7-22z" fill="#ffd36b"/><path d="M32 10l7 22H25z" fill="#ff6a5a"/><circle cx="32" cy="32" r="4" fill="#063039"/>'};
-const pic=(name,cls='')=>SEA_ART?`<img class="${cls}" alt="" draggable="false" src="${DIR+name}.webp">`:G('',DRAW[name.replace(/^bot-.*/,'bot')]);
-const bg=name=>SEA_ART?` style="background-image:url(${DIR+name}.webp)"`:'';
+const has=name=>SEA_ART||SEA_HAVE.has(name);
+const pic=(name,cls='')=>has(name)?`<img class="${cls}" alt="" draggable="false" src="${DIR+name}.webp">`:G('',DRAW[name.replace(/^bot-.*/,'bot')]);
+const bg=name=>has(name)?` style="background-image:url(${DIR+name}.webp)"`:'';
 const clock=ms=>{const s=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?`${h}j ${m}m`:m?`${m}m ${String(s%60).padStart(2,'0')}s`:`${s}s`};
 
 let skew=0; // server clock minus phone clock
@@ -32,19 +33,20 @@ const ready=s=>(s?.traps||[]).filter(t=>t.readyAt<=now()).length;
 export const seaReady=state=>ready(state?.sea)>0;
 
 const PLACES=[
- {id:'jeti',name:'Jeti Rimba',x:50,y:84},
- {id:'paya',name:'Paya Bakau',x:22,y:64},
- {id:'dalam',name:'Laut Dalam',x:76,y:55},
- {id:'',name:'Kelong Malam',x:24,y:40},
- {id:'',name:'Sungai Jeram',x:78,y:28},
- {id:'',name:'Palung Eclipse',x:48,y:13}];
-const SPOTS=[[25,38],[73,36],[49,48],[21,60],[78,59],[50,71]];
+ {id:'jeti',name:'Jeti Rimba',x:54,y:82,b:[76,100]},
+ {id:'paya',name:'Paya Bakau',x:23,y:68,b:[52,71]},
+ {id:'dalam',name:'Laut Dalam',x:76,y:62,b:[75,59]},
+ {id:'',name:'Kelong Malam',x:23,y:44},
+ {id:'',name:'Sungai Jeram',x:77,y:41},
+ {id:'',name:'Palung Eclipse',x:50,y:25}]; // x, y: name plate; b: where the boat waits
+const SPOTS=[[50,34],[28,46],[73,46],[50,56],[25,68],[75,68]];
 
 /** The map button on the jetty, with a red mark while a trap is full. */
 export function seaTile(ui){
  css();if(ui.state().sea?.now&&!skew)skew=ui.state().sea.now-Date.now();
  const n=ready(ui.state().sea);
  ui.$('.jWorld').insertAdjacentHTML('beforeend',`<button id="seaGo" type="button" class="seaTile">${pic('ikon-peta')}<small>Peta Laut</small>${n?`<i class="jDot">${n}</i>`:''}</button>`);
+ ui.$('.jWorld').classList.add('hasSea');
  ui.$('#seaGo').onclick=()=>{sfx.ui?.('open');map(ui)};
 }
 
@@ -84,7 +86,7 @@ export function map(ui){
  const here=()=>PLACES.find(p=>p.id===at);
  const id=screen(ui,'seaMap','Peta Laut',()=>{at='jeti';ui.home()},`<div class="seaStage"${bg('peta')}>
   ${PLACES.map((p,i)=>`<button type="button" class="seaPin${open(p)?'':' off'}" data-p="${i}" style="left:${p.x}%;top:${p.y}%"><i></i><b>${p.name}</b><small>${!p.id?'Akan datang':open(p)?p.id==='dalam'&&s.best?'Rekod '+Math.floor(s.best/100)+' m':p.id==='paya'&&s.traps.length?s.traps.length+' bubu dipasang':'Pergi':`${s.kinds} / ${s.need[p.id]} jenis ikan`}</small>${p.id==='paya'&&n?`<em class="jDot">${n}</em>`:''}</button>`).join('')}
-  <span class="seaBoat" style="left:${here().x}%;top:${here().y}%">${pic('bot-'+s.boat)}</span></div>
+  <span class="seaBoat" style="left:${here().b[0]}%;top:${here().b[1]}%">${pic('bot-'+s.boat)}</span></div>
   <button type="button" id="seaShip" aria-label="Bot">${pic('bot-'+s.boat)}<span><b>Bot tahap ${s.boat}</b><small>${s.slots[s.boat-1]} bubu${s.boats[s.boat]?' · Naik taraf':''}</small></span></button>`);
  ui.$('#seaShip').onclick=()=>{sfx.ui?.('tap');ship(ui)};
  ui.d.querySelectorAll('.seaPin').forEach(b=>b.onclick=()=>{
@@ -94,8 +96,13 @@ export function map(ui){
   const go=()=>{if(ui.session()!==id)return;at=p.id;p.id==='jeti'?ui.home():p.id==='paya'?swamp(ui):dive(ui)};
   if(at===p.id)return go();
   const boat=ui.$('.seaBoat');ui.$('.seaMap').classList.add('go');sfx.fishing('cast');haptics.buzz(20);
-  boat.classList.toggle('left',p.x<here().x);boat.style.left=p.x+'%';boat.style.top=p.y+'%';
-  setTimeout(go,lowfx()?120:900);
+  const from=here(),ends=[from.b,p.b],near=from.id==='jeti',way=near||p.id==='jeti'?[[94,98],[93,84],[84,76],[57,70]]:[]; // around the island, not over it
+  if(!near)way.reverse();
+  const path=[ends[0],...way,ends[1]],calm=lowfx(),legs=path.slice(1).map((q,i)=>Math.hypot(q[0]-path[i][0],(q[1]-path[i][1])*1.78)),all=legs.reduce((a,b)=>a+b,0)||1;
+  let run=0;const at2=[0,...legs.map(l=>(run+=l)/all)],ms=calm?120:way.length?1500:900;
+  if(!calm){boat.animate(path.map((q,i)=>({left:q[0]+'%',top:q[1]+'%',offset:Math.min(1,at2[i])})),{duration:ms,easing:'ease-in-out',fill:'forwards'});
+   path.slice(1).forEach((q,i)=>setTimeout(()=>boat.classList.toggle('left',q[0]<path[i][0]),at2[i]*ms))}
+  setTimeout(go,ms);
  });
 }
 function ship(ui){
@@ -194,11 +201,12 @@ function scramble(ui,id,total){
 // ---------------------------------------------------------------- Laut Dalam
 const sprites={};
 function sprite(name){
- if(!SEA_ART)return null;
+ if(!has(name))return null;
  if(!sprites[name]){sprites[name]=new Image();sprites[name].src=DIR+name+'.webp'}
  return sprites[name].complete&&sprites[name].naturalWidth?sprites[name]:null;
 }
 const POWER=[{pic:'kuasa-perisai',name:'PERISAI',col:'#7df3ff'},{pic:'kuasa-magnet',name:'MAGNET MUTIARA',col:'#ff8ad8'},{pic:'kuasa-turbo',name:'TURBO',col:'#ffd23f'}];
+const DRIFT=[[0,11500],[8000,21000],[17500,FLOOR]];
 const ZONE=[['ZON 1','Laut Cerah'],['ZON 2','Jerung dan arus'],['ZON 3','Laut Gelap']];
 export async function dive(ui){
  ['kail','obor-1','obor-2','karang','bayang','jerung','mutiara',...POWER.map(p=>p.pic)].forEach(sprite);
@@ -271,6 +279,8 @@ function play(ui,id,token,cv,cx,best){
   const m=Math.floor(y/100)+' m';if(depth.textContent!==m)depth.textContent=m;
   rule.style.height=y/FLOOR*100+'%';
   layers[1].style.opacity=Math.max(0,Math.min(1,(y-8000)/3500));layers[2].style.opacity=Math.max(0,Math.min(1,(y-17500)/3500));
+  // each zone's picture drifts up slowly while the hook sinks through it
+  layers.forEach((l,i)=>{const [from,to]=DRIFT[i];if(y>=from&&y<=to+400)l.style.transform=`translate3d(-50%,${(-18*Math.min(1,(y-from)/(to-from))).toFixed(2)}%,0)`});
   raf=requestAnimationFrame(loop);
  }
  function tidy(){cancelAnimationFrame(raf);removeEventListener('keydown',key);removeEventListener('keyup',key);document.removeEventListener('visibilitychange',hide)}
@@ -354,7 +364,7 @@ function paint(cx,cv,f,x,y,n=0,fx={shake:0,pops:[]}){
  const dark=Math.max(0,Math.min(1,(y-19000)/2600));
  if(dark){
   const gx=x*u,gy=top+260*u,R=1150*u,G=cx.createRadialGradient(gx,gy,150*u,gx,gy,R);G.addColorStop(0,'rgba(2,6,24,0)');G.addColorStop(.45,`rgba(2,6,24,${.35*dark})`);G.addColorStop(1,`rgba(2,6,24,${.9*dark})`);cx.fillStyle=G;cx.fillRect(-60,0,w+120,h);
-  cx.globalAlpha=dark;for(let k=k0;k<=k1;k++){const r=f.rows[k];if(r.kind===SHARK)dot(sharkX(r,y)+r.d*92,r.y-14,11,'#ff3b3b');else if(r.kind===JELLY||r.kind===TWIN){dot(jellyX(r,n),r.y-12,74,'#ff69c42e');if(r.kind===TWIN)dot(twinX(r,n),r.y-12,74,'#ff69c42e')}}cx.globalAlpha=1;
+  cx.globalAlpha=dark;for(let k=k0;k<=k1;k++){const r=f.rows[k];if(r.kind===SHARK){const p=has('jerung');dot(sharkX(r,y)+r.d*(p?114:92),r.y+(p?7:-14),p?8:11,'#ff3b3b')}else if(r.kind===JELLY||r.kind===TWIN){dot(jellyX(r,n),r.y-12,74,'#ff69c42e');if(r.kind===TWIN)dot(twinX(r,n),r.y-12,74,'#ff69c42e')}}cx.globalAlpha=1;
  }
  // a shark still outside the picture: warn on the side it comes from
  for(let k=k0;k<=Math.min(f.rows.length-1,k1+1);k++){const r=f.rows[k];if(r.kind!==SHARK||r.y<y)continue;const X=sharkX(r,y);if((X<-60||X>1060)&&r.y-y<seen+500&&Math.floor(n/3)%2){const D=Math.min(Y(r.y),h-190*u),E=(r.d>0?70:930)*u;cx.fillStyle='#ff3b3b';cx.beginPath();cx.arc(E,D,46*u,0,7);cx.fill();cx.fillStyle='#fff';cx.font=`700 ${64*u}px JetiUI,sans-serif`;cx.textAlign='center';cx.fillText('!',E,D+22*u)}}
