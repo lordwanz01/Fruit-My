@@ -11,6 +11,8 @@ const base='./v1/assets/pets/';
 const amount=n=>n.toLocaleString('en-US');
 const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const ability=({type,value})=>({growth:'Growth time −',coin:'Coins +',mutationLuck:'Mutation luck +',fruitLuck:'Fruit luck +'})[type]+value+'%';
+// Exclusive pets (Jeti, cave) have no album page.
+const albumCount=st=>st.petsFound.filter(f=>EGGS[PETS.find(p=>p.id===f.id)?.egg]).length;
 export const petArt=p=>`<span class="petArt" data-tier-pet="${p.rarity}" data-shiny="${!!p.shiny}"><i aria-hidden="true"></i><img alt="" src="${PETS.find(d=>d.id===p.id)?.art||base+p.id+'.webp'}"></span>`;
 const scope={coin:'Mature fruit income. Fractional coins carry over.',growth:'Speeds up remaining growth while equipped.',mutationLuck:'Boosts Diamond, Toxic, Galaxy and Void on seed rolls.',fruitLuck:'Boosts Epic through Secret on seed rolls.'};
 const eggImg=k=>`<img alt="" src="${base+k}.webp">`;
@@ -71,15 +73,15 @@ export function nursery(h,tab='nature',scroll=0){
  h.petTab=tab;  // Back returns to this tab
  if(tab==='album')return album(h,scroll);
  const pets=own?st.pals:PETS.filter(p=>p.egg===tab);
- const found=new Set(st.petsFound.map(p=>p.id));
+ const found=new Set(st.petsFound.map(p=>p.id)),eggPets=PETS.filter(p=>EGGS[p.egg]&&found.has(p.id)).length;
  const tabs=Object.keys(EGGS).map(k=>`<button data-egg="${k}" aria-pressed="${tab===k}">${eggImg(k)}${EGGS[k].name}</button>`).join('');
  const owned=own?myPets(st):'';
- h.openSheet(`<h2>Pet Nursery</h2><p class="lead">${amount(st.coins)} coins · ${found.size} / 14 discovered</p>
+ h.openSheet(`<h2>Pet Nursery</h2><p class="lead">${amount(st.coins)} coins · ${eggPets} / 14 discovered</p>
  ${st.pet?`<div class="activePet">✦ ${st.pet.name} · ${ability(st.pet.ability)}</div>`:''}
  <div class="nestTabs">${tabs}<button data-egg="mine" aria-pressed="${own}">My pets (${st.pals.length})</button></div>
- <button class="albumLink" data-egg="album">${t('Pet album')} · ${st.petsFound.length} / 28 ›</button>
+ <button class="albumLink" data-egg="album">${t('Pet album')} · ${albumCount(st)} / 28 ›</button>
  ${own?owned||'<p class="lead">Hatch your first companion from either egg. Your first pet equips automatically.</p>':`
- <div class="nestInfo"><span>${t(found.size+' / 14 discovered')}</span><span>✦ Shiny ${SHINY.shiny}%</span></div>
+ <div class="nestInfo"><span>${t(eggPets+' / 14 discovered')}</span><span>✦ Shiny ${SHINY.shiny}%</span></div>
  <div class="petGrid">${pets.map(p=>card(p,found.has(p.id))).join('')}</div>
  <div class="hatchBar"><button class="pbtn" data-hatch>${firstEggFree(st)?t('Hatch '+egg.name+' · FREE'):`Hatch ${egg.name} · ${amount(egg.price)} coins`}</button></div>`}
  `,el=>{
@@ -171,7 +173,7 @@ function album(h,scroll=0){
   <div class="albumGrid shiny">${list.map(p=>slot(p,true)).join('')}</div></section>`;
  };
  h.openSheet(`<h2>${t('Pet album')}</h2>
- <p class="lead">${t(st.petsFound.length+' / 28 found')} · ${t('Sold pets stay in your album.')}</p>
+ <p class="lead">${t(albumCount(st)+' / 28 found')} · ${t('Sold pets stay in your album.')}</p>
  <div class="btnrow"><button class="pbtn alt" data-back>Back</button></div>
  ${Object.keys(EGGS).map(egg).join('')}
  <p class="note">${t('Complete an egg to unlock its album title in Achievements.')}</p>`,el=>{
@@ -187,7 +189,7 @@ function detail(h,p,tab,scroll,index=-1,born=false){
  const g=h.game,preview=index<0,active=!preview&&g.state.equipped===index;
  h.openSheet(`<h2>${born?'New companion':p.nick?esc(p.nick):p.name}</h2>
  <div class="petFocus ${born?'newborn':''}" data-tier-pet="${p.rarity}">
- <small>${p.rarity} · ${fmtPct(PET_RARITY_ODDS[p.rarity])}</small>
+ <small>${p.rarity}${EGGS[p.egg]?' · '+fmtPct(PET_RARITY_ODDS[p.rarity]):''}</small>
  ${petArt(p)}${born?eggImg(p.egg):''}
  <b>${born||p.nick?p.name:eggName(p.egg)}${p.shiny?' · ✦ Shiny':''}</b>${finders.badgeFor('pet:'+p.id)}</div>
  ${finders.RANKED(p.rarity)&&g.online?`<p class="fdrLine">${finders.line('pet:'+p.id,!preview||!!finders.mine('pet:'+p.id))}</p>`:''}

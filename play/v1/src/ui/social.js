@@ -40,7 +40,7 @@ const annWhat = m => m.kind === 'jetty'
   : m.kind === 'pet'
   ? `${t('pet')} <em>${esc(RARITIES[m.rarity].label)}</em> ${esc(PETS.find(p => p.id === m.pet)?.name || m.pet)}`
   : `<em>${esc(RARITIES[m.rarity].label)}</em> ${m.mutation && m.mutation !== 'normal' ? `<i style="color:${mutColor(m.mutation)}">${esc(cap(m.mutation))}</i> ` : ''}${esc(fruitName(m.fruit))}`;
-const annText = m => `<span class="raw">${esc(t(m.kind === 'pet' ? 'hatched' : m.kind === 'jetty' ? 'caught' : 'got'))} ${annWhat(m)}!${annRank(m)}</span>`;
+const annText = m => `<span class="raw">${esc(t(m.kind === 'pet' && !['jetty', 'cave'].includes(PETS.find(p => p.id === m.pet)?.egg) ? 'hatched' : m.kind === 'jetty' ? 'caught' : 'got'))} ${annWhat(m)}!${annRank(m)}</span>`;
 // Finder number (#1, #2 ...) for a player's first Mythic/Secret of that kind.
 const annRank = m => !m.rank ? '' : m.rank === 1
   ? ` ${finders.badge(1)} <strong class="fdrFirst">${lang === 'en' ? 'FIRST IN THE SERVER!' : 'PERTAMA DI SERVER!'}</strong>`

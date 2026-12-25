@@ -238,8 +238,10 @@ export async function jetty(action, args={}) {
   return d?.code === 'session_moved' ? sessionMoved() : d;
 }
 
-export async function caveStep(taps) {
+// Gua Kristal (public.cave): 'load', 'finish', 'sell'. The caller keeps the request id, so a
+// resend after a lost answer returns the same result.
+export async function cave(action, args={}) {
   await claimed;
-  const d = await call('cave_step', {p_session: SESSION, p_taps: taps});
+  const d = await call('cave', {p_action: action, p_args: {...args, session: SESSION}});
   return d?.code === 'session_moved' ? sessionMoved() : d;
 }

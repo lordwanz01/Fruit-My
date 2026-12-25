@@ -105,6 +105,10 @@ export const PETS = [
   { id: 'golden-turtle',        name: 'Golden Turtle',         egg: 'jetty',     rarity: 'legendary', ability: { type: 'coin',         value: 18 }, art: './v1/jeti/art/25.webp' },
   { id: 'thunder-shark',        name: 'Thunder Shark',         egg: 'jetty',     rarity: 'mythic',    ability: { type: 'growth',       value: 40 }, art: './v1/jeti/art/27.webp' },
   { id: 'eclipse-leviathan',    name: 'Eclipse Leviathan',     egg: 'jetty',     rarity: 'secret',    ability: { type: 'fruitLuck',    value: 35 }, art: './v1/jeti/art/29.webp' },
+  // Gua Kristal exclusives: only from the cave. Same abilities as the Jeti exclusives (owner-approved 2026-12-25).
+  { id: 'crystal-pangolin',     name: 'Crystal Pangolin',      egg: 'cave',      rarity: 'legendary', ability: { type: 'coin',         value: 18 }, art: './v1/assets/pet-legendary.webp' },
+  { id: 'ruby-bat',             name: 'Ruby Bat',              egg: 'cave',      rarity: 'mythic',    ability: { type: 'growth',       value: 40 }, art: './v1/assets/pet-mythic.webp' },
+  { id: 'eclipse-tapir',        name: 'Eclipse Tapir',         egg: 'cave',      rarity: 'secret',    ability: { type: 'fruitLuck',    value: 35 }, art: './v1/assets/pet-secret.webp' },
 ];
 export const PET_RULES = { maxEquipped: 1, maxStack: 999, autoSell: false, upgrades: false, fusion: false };
 /** Fruit Luck boosts these rarities relatively, taking the difference from Common. */
@@ -184,8 +188,14 @@ export const JETI_FRUITS = [
   { id: 'jeti-poseidon',    name: 'Poseidon Fruit',    rarity: 'mythic',    jetty: 26, art: './v1/jeti/art/26.webp', lore: 'Crowned by a golden trident, it hums with the sound of waves.' },
   { id: 'jeti-abyss',       name: 'Abyss Fruit',       rarity: 'secret',    jetty: 28, art: './v1/jeti/art/28.webp', lore: 'A silver fruit around a black whirlpool from the deepest water.' },
 ];
-/** A pet's eggs: Jeti pets have none. */
-export const eggName = egg => EGGS[egg]?.name || 'Jeti Rimba';
+/** Gua Kristal exclusive fruits: only from the cave, same rules as the Jeti ones. */
+export const CAVE_FRUITS = [
+  { id: 'gua-amber-cempedak', name: 'Amber Cempedak', rarity: 'legendary', cave: true, art: './v1/assets/buah-legendary.webp', lore: 'Its golden flesh set into amber deep inside Gua Kristal.' },
+  { id: 'gua-ruby-rambutan',  name: 'Ruby Rambutan',  rarity: 'mythic',    cave: true, art: './v1/assets/buah-mythic.webp', lore: 'Every hair is a sliver of ruby that glows in the dark.' },
+  { id: 'gua-onyx-manggis',   name: 'Onyx Manggis',   rarity: 'secret',    cave: true, art: './v1/assets/buah-secret.webp', lore: 'A black crystal mangosteen with a heart of white light.' },
+];
+/** A pet's eggs: Jeti and cave pets have none. */
+export const eggName = egg => EGGS[egg]?.name || (egg === 'cave' ? 'Gua Kristal' : 'Jeti Rimba');
 
 /** Garden extras (same values as cfg_game / cfg_decor on the server). */
 export const GARDEN_PLUS = {
