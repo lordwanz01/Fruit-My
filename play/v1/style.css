@@ -1718,3 +1718,46 @@ dialog.fruitCinema.hush{background:#020208!important}
 @keyframes hushLeak{from{opacity:0;scale:.1 .02}40%{opacity:.8}to{opacity:1;scale:1.6 1}}
 @keyframes hushOut{to{background:var(--light)}}
 @media(prefers-reduced-motion:reduce){.amLayer,.plotBtn .pf:before{animation:none}.amLayer{display:none}.plotBtn .gStage{animation:none}}
+
+/* Gua Kristal: tile opposite Mancing, and its full-screen cave (src/cave.js). */
+#hud .caveEnter{position:absolute;left:7px;bottom:calc(100% + 10px);width:calc((100% - 29px)/6*1.05);min-width:60px;max-width:90px;aspect-ratio:1200/1310;min-height:0;padding:0;border:0;background:none;box-shadow:none;pointer-events:auto;cursor:pointer;touch-action:manipulation}
+#hud .caveEnter:active{scale:.94}
+#hud .caveEnter img{position:absolute;left:0;top:0;width:100%;height:auto;filter:drop-shadow(0 0 5px #b48cff99) drop-shadow(0 3px 4px #001e27aa);pointer-events:none}
+#hud .caveEnter span{position:absolute;left:0;right:0;bottom:7%;color:#fff;font-weight:800;font-size:clamp(10px,2.9vw,13px);line-height:1.25;text-align:center;text-shadow:0 1px 0 #1b0a33,0 0 3px #1b0a33,0 0 6px #1b0a33}
+#hud .bottom:has(.chat.open) .caveEnter,body.chat-typing #hud .caveEnter{display:none}
+@media(max-height:540px) and (orientation:landscape) and (min-aspect-ratio:4/3){#hud .caveEnter{bottom:auto;top:-92px;width:58px}}
+dialog.cave{margin:0;padding:0;border:0;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#050a22;color:#fff;font-family:inherit;overflow:hidden;-webkit-user-select:none;user-select:none}
+.cave .cvStage{position:relative;height:100%;width:100%;max-width:62dvh;margin:auto;background:url(./assets/gua-latar.webp) center/cover no-repeat;--tone:#7ff7ef}
+.cave header{position:absolute;z-index:3;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 10px}
+.cave h2{margin:0;font-size:22px;font-weight:700;color:#ffe9a8;text-shadow:0 2px 0 #3a2200,0 0 12px #000}
+.cave header button{min-width:46px;height:44px;padding:0 14px;border-radius:14px;border:2px solid #e8c36a;background:linear-gradient(#0f5560,#082f3c);color:#fff;font-family:inherit;font-weight:700;font-size:15px;line-height:1;box-shadow:0 3px 8px #0008}
+.cave #cvRock{position:absolute;left:12%;top:31%;width:76%;aspect-ratio:1;padding:0;border:0;background:none;box-shadow:none;touch-action:manipulation}
+.cave #cvRock img{position:absolute;pointer-events:none}
+.cave .cvStone{inset:0;width:100%;height:100%;object-fit:contain}
+.cave .cvPick{right:-8%;top:-12%;width:46%;transform-origin:15% 85%}
+.cave .found .cvPick{display:none}
+.cave .cvGlow{position:absolute;inset:-24%;display:none;border-radius:50%;background:radial-gradient(circle,#fff 0,var(--tone) 24%,transparent 66%);opacity:.8;pointer-events:none}
+.cave .found .cvGlow{display:block;animation:cvPulse 1.8s ease-in-out infinite}
+.cave [data-rarity=secret] .cvGlow{background:radial-gradient(circle,#000 0 30%,#fff 46%,transparent 68%)}
+.cave .found .cvStone{inset:8%;width:84%;height:84%;animation:cvPop .45s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes cvPulse{50%{transform:scale(.9)}}
+@keyframes cvPop{from{transform:scale(.3);opacity:0}}
+.cave [data-rarity=common]{--tone:#d4f3ff}.cave [data-rarity=uncommon]{--tone:#77ff9b}.cave [data-rarity=rare]{--tone:#63baff}.cave [data-rarity=epic]{--tone:#c07bff}
+.cave [data-rarity=legendary]{--tone:#ffd157}.cave [data-rarity=mythic]{--tone:#ff4552}.cave [data-rarity=secret]{--tone:#fff}
+.cave footer{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 3.5%);display:grid;justify-items:center;gap:9px;padding:0 14px}
+.cave output{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:7px;min-height:28px;font-size:19px;font-weight:700;color:#ffe9a8;text-shadow:0 2px 5px #000}
+.cave .cvTier,.cave .cvNew{padding:3px 9px;border-radius:999px;font-size:12px;text-transform:uppercase;text-shadow:none;color:#10182c;background:var(--tone)}
+.cave .cvNew{background:#ffec8a;color:#5a2a00}
+.cave #cvHit{min-width:210px;height:58px;border-radius:18px;border:2.5px solid #fff1b8;background:linear-gradient(#ffd95c,#f09a12);color:#4a2200;font-family:inherit;font-weight:800;font-size:20px;line-height:1;box-shadow:0 5px 0 #8a4a00,0 8px 16px #0009;touch-action:manipulation}
+.cave #cvHit:active{translate:0 3px;box-shadow:0 2px 0 #8a4a00}
+.cave footer small{font-size:13px;color:#cfeaf0;text-shadow:0 1px 3px #000}.cave footer small.warn{color:#ffc48a}
+.cave section{position:absolute;z-index:2;inset:0;padding:calc(env(safe-area-inset-top,0px) + 70px) 12px 20px;overflow:auto;background:#07142bfa}
+.cave section[hidden]{display:none}
+.cave h3{margin:0 0 10px;text-align:center;font-size:17px;color:#ffe9a8}
+.cave .cvGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.cave figure{margin:0;padding:8px 5px;display:grid;justify-items:center;gap:3px;text-align:center;border-radius:14px;border:1.5px solid color-mix(in srgb,var(--tone) 65%,transparent);background:#12294a}
+.cave figure img{width:78%;aspect-ratio:1;object-fit:contain}
+.cave figure b{font-size:13px;line-height:1.2}.cave figure small{font-size:12px;color:#bcd8e6}
+.cave .cvLocked img{filter:brightness(0) opacity(.55)}
+@media(prefers-reduced-motion:reduce){.cave .found .cvGlow,.cave .found .cvStone{animation:none}}
+body.lowfx .cave .cvGlow{animation:none!important}
