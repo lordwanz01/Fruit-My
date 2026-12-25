@@ -237,3 +237,9 @@ export async function jetty(action, args={}) {
   const d = await call('jetty', {p_action:action, p_args:{...args,request:uuid(),session:SESSION}});
   return d?.code === 'session_moved' ? sessionMoved() : d;
 }
+
+export async function caveStep(taps) {
+  await claimed;
+  const d = await call('cave_step', {p_session: SESSION, p_taps: taps});
+  return d?.code === 'session_moved' ? sessionMoved() : d;
+}

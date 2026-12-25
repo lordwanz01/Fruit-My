@@ -10,8 +10,9 @@ export function start(g){
  const names=['kristal-common','kristal-uncommon','kristal-rare','kristal-epic','kristal-legendary','buah-legendary','buah-mythic','buah-secret','pet-legendary','pet-mythic','pet-secret'];
  const key='fm.cave.1.'+(g.account?.id||g.state?.playerId||'guest');
  let counts=items.map(()=>0),hits=0,saved=true;
- try{const old=JSON.parse(localStorage.getItem(key));counts=counts.map((_,i)=>Number.isSafeInteger(old?.[i])?old[i]:0)}catch{saved=false}
+ if(!g.online)try{const old=JSON.parse(localStorage.getItem(key));counts=counts.map((_,i)=>Number.isSafeInteger(old?.[i])?old[i]:0)}catch{saved=false}
  const d=document.createElement('dialog');d.className='raw';document.body.append(d);
+ let sync, busy=false, taps=null;
  btn.onclick=()=>{
  if(!d.firstChild){
  const wrap=document.createElement('div');d.append(wrap);d.style.cssText='padding:0;border:0;border-radius:22px;max-width:100vw;max-height:100dvh;margin:auto;background:#09132c';const root=wrap.attachShadow({mode:'open'});
@@ -40,7 +41,44 @@ export function start(g){
  q('#mine').disabled=q('#hit').disabled=!panel.hidden;
  q('article').innerHTML=items.map((v,i)=>'<figure><img src="'+art(names[i])+'">'+v+' × '+counts[i]+'</figure>').join('');
  };
- q('#hit').onclick=q('#mine').onclick=()=>{
+ if(g.online){
+   const status=q('small'),rock=q('#rock'),out=q('output');
+   sync=async(mine=false)=>{
+     if(busy)return;
+     busy=true;
+     q('#hit').disabled=q('#mine').disabled=q('#bag').disabled=true;
+     status.textContent='Menyambung…';
+     try{
+       if(mine && hits===3){
+         hits=0;rock.src=art('batu-1');out.textContent='Ketuk batu 3 kali';
+       }else{
+         const {caveStep}=await import('./online/backend.js');
+         const data=await caveStep(mine?taps:null);
+         if(!Array.isArray(data?.counts)){
+           status.textContent=data?.error||'Cuba lagi';return;
+         }
+         counts=data.counts;
+         taps=data.taps;
+         hits=taps%3;
+         if(mine && taps>0 && hits===0)hits=3;
+         if(mine && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+           q('#pick').animate([{transform:'rotate(30deg)'},{transform:'rotate(-55deg)'},{transform:'none'}],250);
+         rock.src=art(hits===3?names[data.item]:'batu-'+(hits+1));
+         out.textContent=hits===3?'+1 '+items[data.item]:['Ketuk batu 3 kali','Batu retak!','Sekali lagi!'][hits];
+       }
+       q('#pick').hidden=hits===3;
+       status.textContent='Disimpan dalam akaun';
+     }catch{status.textContent='Sambungan terganggu. Cuba lagi.'}
+     finally{
+       busy=false;
+       q('#hit').disabled=q('#mine').disabled=false;
+       q('#bag').disabled=taps===null;
+       q('#hit').textContent=taps===null?'Cuba lagi':hits===3?'Batu baharu':'Lombong · '+hits+'/3';
+     }
+   };
+   q('#hit').onclick=q('#mine').onclick=()=>sync(taps!==null);
+   d.onclose=()=>{panel.hidden=true;q('#bag').textContent='Koleksi'};
+ }else q('#hit').onclick=q('#mine').onclick=()=>{
  const rock=q('#rock'),out=q('output');
  if(hits===3){hits=0;rock.src=art('batu-1');out.textContent='Ketuk batu 3 kali';q('#pick').hidden=false}
  else{
@@ -57,5 +95,6 @@ export function start(g){
  };
  }
  d.showModal();
+ if(sync)sync();
  };
 }
