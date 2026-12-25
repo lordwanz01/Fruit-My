@@ -52,6 +52,10 @@ let trace='';p.on('request',r=>{if(/rpc\/sea/.test(r.url())&&/finish/.test(r.pos
 let c0=await coins();await steer('dive');console.log('finger steers: left',(trace.match(/1/g)||[]).length>5,'right',(trace.match(/2/g)||[]).length>5);
 for(let i=0;i<4&&await p.$('.jReveal');i++){await wait(1700);await p.tap('.jGo');await wait(500)}
 await wait(900);await shot('result');console.log('dive:',(await text('.seaGot')).slice(0,150),'| coins',await coins()-c0,'|',await fits());
+// the fullest card there is: chest and five fish, on a small phone too
+await p.evaluate(()=>{const L=document.querySelector('.seaList');while(L.children.length<5)L.insertAdjacentHTML('beforeend','<div class="seaFish" style="--tone:#77ff9b;--i:0"><em>BAHARU</em><img alt="" src="./v1/jeti/art/5.webp"><b>Tuna Sirip Kuning</b><small>Uncommon<br>1.20 kg</small></div>');
+ if(!document.querySelector('.seaChest'))document.querySelector('.seaSum').insertAdjacentHTML('beforebegin','<div class="seaChest"><img alt="" src="./v1/jeti/art/5.webp"><b>+500 coin</b><small>Peti dasar laut · sekali sehari</small></div>')});
+for(const [w,h] of [[320,568],[844,390],[390,844]]){await p.setViewportSize({width:w,height:h});await wait(350);console.log(`full result ${w}x${h}:`,await fits());await shot('full-'+w)}
 const row=(await q('select best_depth,token,pearl_coins from private.sea_player'))[0];console.log('server depth',row.best_depth,'| pearl coins',row.pearl_coins,'| token used',row.token===null,'| sea fish in the bag',(await q('select count(*) n from private.jetty_bag where item>=30'))[0].n);
 // again, pulled up early, with the answer lost once
 await p.tap('[data-b="0"]');await wait(500);const bag0=(await q('select coalesce(sum(qty),0) n from private.jetty_bag'))[0].n;await p.tap('#seaStart');await p.waitForSelector('.seaIntro',{state:'detached'});await wait(1500);

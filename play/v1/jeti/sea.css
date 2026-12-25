@@ -88,7 +88,7 @@
 @keyframes seaHit{from{opacity:.5}to{opacity:0}}
 .seaDive.ending canvas{transition:transform .9s ease-in,opacity .9s;transform:translateY(-30%);opacity:0}
 .seaDive.ending.floor canvas{transform:none;opacity:1}
-.seaGot{position:absolute;z-index:4;inset:calc(10cqh + env(safe-area-inset-top)) 4cqw auto;max-height:84cqh;overflow:auto;padding:4cqw;border-radius:5cqw;border:2px solid #ffd67e;background:linear-gradient(#0f5666f2,#04202ff2)}
+.seaGot{position:absolute;z-index:4;inset:calc(10cqh + env(safe-area-inset-top)) 4cqw auto;max-height:86cqh;overflow:auto;padding:4cqw;border-radius:5cqw;border:2px solid #ffd67e;background:linear-gradient(#0f5666f2,#04202ff2)}
 .seaGot h3{margin:0 0 .6cqh}
 .seaList{display:grid;grid-template-columns:repeat(auto-fit,minmax(25cqw,1fr));gap:2cqw;margin:0 0 2cqh}
 .seaList:empty{display:none}
@@ -97,10 +97,11 @@
 .seaFish b{display:block;font:700 3.4cqw/1.2 var(--ui)}.seaFish small{margin:.3cqw 0 0;color:var(--tone);font:700 2.9cqw var(--ui)}
 .seaFish em{position:absolute;right:-1cqw;top:-1.4cqw;padding:.4cqw 1.6cqw;border-radius:3cqw;background:#ffcf4d;color:#3b2200;font:700 2.6cqw var(--ui);text-shadow:none}
 @keyframes seaIn{from{transform:scale(.4);opacity:0}}
-.seaChest{margin:0 0 1.6cqh;padding:2cqw;border-radius:4cqw;background:#ffd36b22}
-.seaChest :is(img,svg){width:26cqw;height:22cqw;margin:auto;object-fit:contain}
-.seaChest b{display:block;font:700 5cqw var(--display);color:#ffe08a}.seaChest small{margin:0;font:600 3.1cqw var(--ui)}
-.seaBtns{display:grid;gap:1.2cqh}.seaBtns button{min-height:48px;font:700 4cqw var(--ui)}
+.seaChest{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;column-gap:3cqw;text-align:left;margin:0 0 1.6cqh;padding:1.4cqw 2cqw;border-radius:4cqw;background:#ffd36b22}
+.seaChest :is(img,svg){grid-row:1/3;width:17cqw;height:15cqw;object-fit:contain}
+.seaChest b{align-self:end;font:700 5cqw var(--display);color:#ffe08a}.seaChest small{align-self:start;margin:0;font:600 3.1cqw var(--ui)}
+/* always in reach, however many fish came up */
+.seaBtns{position:sticky;z-index:2;bottom:-4cqw;display:grid;grid-template-columns:1fr 1fr;gap:2.4cqw;margin:0 -4cqw -4cqw;padding:2.4cqw 4cqw 4cqw;background:linear-gradient(transparent,#04202f 22%)}.seaBtns button{min-height:48px;font:700 4cqw var(--ui)}
 body.lowfx :is(.seaTile,.seaBoat>*,.seaSpot *,.seaFish,.seaCard){animation:none!important}
 .seaCaught{display:flex;align-items:center;gap:1.4cqw}.seaCaught em{font-style:normal;min-width:1.2em;text-align:left}
 .seaCaught .f{width:20px;height:12px;background:#8ff4ff;clip-path:polygon(0 0,28% 38%,45% 10%,72% 0,100% 50%,72% 100%,45% 90%,28% 62%,0 100%)}
@@ -133,4 +134,4 @@ body.lowfx :is(.seaTile,.seaBoat>*,.seaSpot *,.seaFish,.seaCard){animation:none!
 @media(prefers-reduced-motion:reduce){:is(.seaTile,.seaBoat>*,.seaSpot *,.seaFish,.seaCard){animation:none!important}.seaBoat{transition:none}}
 .seaHours{display:grid;grid-template-columns:repeat(3,1fr);gap:2cqw}.seaHours button{padding:1.6cqw 1cqw}.seaHours b{display:block;font:700 4.2cqw var(--ui)}.seaHours small{margin:.4cqw 0 0;font:700 3cqw var(--ui);color:#ffe28f}
 .seaHint span{white-space:nowrap}
-@container (min-aspect-ratio:3/5){.jetty #seaShip small,.jetty #seaShip b{display:none}.jetty #seaShip{padding:1cqw}.seaBtns{grid-template-columns:1fr 1fr}.seaGot p{margin-bottom:1cqh}}
+@container (min-aspect-ratio:3/5){.jetty #seaShip small,.jetty #seaShip b{display:none}.jetty #seaShip{padding:1cqw}.seaGot p{margin-bottom:1cqh}}

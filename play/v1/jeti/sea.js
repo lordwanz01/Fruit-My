@@ -121,7 +121,7 @@ function results(ui,list,head,buttons){
  const big=list.filter(c=>tier(c.id)>=4),film=()=>{
   const c=big.shift();if(c){ui.reveal({...c},film);return}
   screen(ui,'seaEnd',head.title,()=>map(ui),`<div class="seaGot"><h3>${head.big}</h3><p>${head.text}</p>${head.extra||''}
-   <div class="seaList">${list.map((c,i)=>{const t=tier(c.id);return `<div class="seaFish" style="--tone:${colors[t]};--i:${i}">${c.record?'<em>REKOD</em>':c.first?'<em>BAHARU</em>':''}<img alt="" src="${artSrc(c.id)}"><b>${names[c.id]}</b><small>${tiers[t]} · ${kg(c.weight)}</small></div>`}).join('')}</div>
+   <div class="seaList">${list.map((c,i)=>{const t=tier(c.id);return `<div class="seaFish" style="--tone:${colors[t]};--i:${i}">${c.record?'<em>REKOD</em>':c.first?'<em>BAHARU</em>':''}<img alt="" src="${artSrc(c.id)}"><b>${names[c.id]}</b><small>${tiers[t]}<br>${kg(c.weight)}</small></div>`}).join('')}</div>
    <div class="seaBtns">${buttons.map((b,i)=>`<button type="button" class="${i?'':'seaGold'}" data-b="${i}">${b[0]}</button>`).join('')}</div></div>`);
   buttons.forEach((b,i)=>ui.$(`[data-b="${i}"]`).onclick=()=>{sfx.ui?.('tap');b[1]()});
   if(list.length){sfx.fishing('catch',Math.min(3,Math.max(...list.map(c=>tier(c.id)))));haptics.buzz([40,40,60])}
@@ -332,7 +332,8 @@ function paint(cx,cv,f,x,y,n=0,fx={shake:0,pops:[]}){
   cx.quadraticCurveTo((s+q*(L+14))*u,Y(D),(s+q*L*5/5.2)*u,Y(D+34));for(let j=4;j>=1;j--)cx.lineTo((s+q*L*j/5.2)*u,Y(D+(j%2?72:48)*(1-j/9)));cx.lineTo(s*u,Y(D+85));cx.closePath();cx.fill();cx.stroke();
  };
  const jelly=(jx,D,i)=>{
-  const img=sprite(i%3===2?'obor-2':'obor-1'),p=1+Math.sin(n/6+i)*.05;if(img){put(img,jx,D,185*p,185/p);return}
+  const wild=i%3===2,img=sprite(wild?'obor-2':'obor-1'),p=1+Math.sin(n/6+i)*.05;
+  if(img){wild?put(img,jx,D+32,184*p,169/p):put(img,jx,D+41,152*p,190/p);return} // the bell sits on the spot that stings; tentacles hang below
   const X=jx*u,E=Y(D);cx.strokeStyle='#ff9ae0';cx.lineWidth=6*u;for(let j=-2;j<=2;j++){cx.beginPath();cx.moveTo(X+j*22*u,E);cx.quadraticCurveTo(X+(j*22+Math.sin(n/5+j)*16)*u,E+42*u,X+j*18*u,E+76*u);cx.stroke()}
   cx.fillStyle=i%3===2?'#8d5cf0':'#ff69c4';cx.beginPath();cx.ellipse(X,E-8*u,66*u*p,56*u/p,0,Math.PI,0);cx.closePath();cx.fill();cx.fillStyle='#fff8';cx.beginPath();cx.ellipse(X-22*u,E-36*u,14*u,8*u,-.5,0,7);cx.fill();
  };

@@ -19,7 +19,8 @@ export const kg=w=>(w/100).toFixed(2)+' kg';
 // Until the sea artwork arrives (docs/laut/ARTWORK.md) the new catches borrow a jetty picture. Set true with the files.
 export const SEA_ART=false;
 // Pictures already in assets/laut: these show at once, the rest stay simple drawings until SEA_ART is true.
-export const SEA_HAVE=new Set(['peta','dalam-1','dalam-2','dalam-3','paya','bot-2','jerung','mutiara']);
+export const SEA_HAVE=new Set(['peta','dalam-1','dalam-2','dalam-3','paya','bot-2','jerung','mutiara',
+ 'karang','obor-1','obor-2','bayang','kuasa-perisai','kuasa-magnet']);
 export const artSrc=i=>'./v1/jeti/art/'+(i<JETI||SEA_ART?i:[4,6,10,13,14,16,20,22,3,0,9,12,15,18,21,23][i-JETI])+'.webp';
 export const art=i=>'<span class="ja"><img alt="" src="'+artSrc(i)+'"></span>';
 export const icon=id=>'<img class="jIcon" alt="" src="./v1/jeti/art/'+id+'.webp">';
