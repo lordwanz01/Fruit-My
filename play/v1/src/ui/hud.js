@@ -28,7 +28,7 @@ import {patchHtml} from './patch.js';
 import * as finders from './finders.js';
 import { lowfx } from '../lowfx.js';
 import { mood } from './ambience.js';
-import { shopHtml, bindShop } from './shop.js';
+import { shopHead, shopHtml, bindShop } from './shop.js';
 import { applyOwn, openStyleShop, nameHtml as styledName, frameCls } from './cosmetics.js';
 
 const $ = (id) => document.getElementById(id);
@@ -366,7 +366,7 @@ export class Hud {
         <div class="list">${['Best Garden (income rate)', 'Most Rolls', 'Rarest Collection', 'Pet Collector', 'Richest Player'].map((t, i) => `<div class="row"><b>${i + 1}</b><span class="grow">${t}</span></div>`).join('')}</div>
         <p class="note">Rankings are unavailable in this guest playtest.</p>`,
       shop: () => `
-        <h2>${icon('shop')} Shop</h2>
+        ${shopHead(g) || `<h2>${icon('shop')} Shop</h2>`}
         ${shopHtml(g)}
         ${g.online ? `<button class="tog raw csShopRow" id="styleShop"><span class="grow"><b>${L('Gaya Pemain', 'Player Style')}</b><small>${L('Warna nama dan bingkai profil · beli dengan coin', 'Name colours and profile frames · bought with coins')}</small></span>${icon('sparkle')}</button>` : ''}
         <h4>${L('Pembelian', 'Purchases')} ${SOON('a later phase')}</h4>
