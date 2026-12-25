@@ -1,7 +1,8 @@
 // Decorative layers only. The actual find and controls stay in the original DOM.
+// A short burst, then a slow calm motion that goes on until stop() (next rock, or the cave closes).
+// Only transform and opacity move, so the phone's graphics chip does the work.
 export function playReveal(stage, rarity) {
-  const duration = {legendary: 5000, mythic: 6000, secret: 8000}[rarity];
-  if (!duration) return () => {};
+  if (!['legendary', 'mythic', 'secret'].includes(rarity)) return () => {};
   const layer = document.createElement('div');
   layer.className = 'cvReveal';
   layer.setAttribute('aria-hidden', 'true');
@@ -21,6 +22,10 @@ export function playReveal(stage, rarity) {
   function animate(node, frames, ms, delay = 0) {
     animations.push(node.animate(frames, {duration: ms, delay, easing: 'ease-out', fill: 'backwards'}));
   }
+  // Endless part: starts and ends each round in the same place, so there is no jump.
+  function idle(node, frames, ms, delay = 0, easing = 'ease-in-out') {
+    animations.push(node.animate(frames, {duration: ms, delay, easing, iterations: Infinity}));
+  }
 
   const quiet = document.body.classList.contains('lowfx') ||
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || !layer.animate;
@@ -39,17 +44,22 @@ export function playReveal(stage, rarity) {
     {transform: 'scale(1.09) rotate(-5deg)', opacity: 1, offset: .58},
     {transform: 'scale(1) rotate(0)', opacity: 1}
   ], 900);
+  idle(halo, [{transform: 'scale(1)'}, {transform: 'scale(1.035)'}, {transform: 'scale(1)'}], 3800, 900);
 
   if (rarity === 'mythic') {
     for (let i = 0; i < 4; i++) {
       const arc = part(layer, 'cvArc');
       animate(arc, [{opacity: 0}, {opacity: .95}, {opacity: .2}, {opacity: .7}, {opacity: 0}],
         480, [130, 370, 1430, 2980][i]);
+      // then a faint flash now and again, one side at a time
+      idle(arc, [{opacity: 0}, {opacity: 0, offset: .9}, {opacity: .7, offset: .92}, {opacity: .15, offset: .94},
+        {opacity: .45, offset: .96}, {opacity: 0}], 9000, 1500 + i * 2300, 'linear');
     }
   }
   if (rarity === 'secret') {
     const moon = part(halo, 'cvMoon');
     animate(moon, [{transform: 'translateX(-55%)'}, {transform: 'translateX(0)'}], 1500);
+    idle(moon, [{transform: 'translateX(0)'}, {transform: 'translateX(-3.5%)'}, {transform: 'translateX(0)'}], 7000, 1500);
   }
 
   const orbit = part(field, 'cvOrbit');
@@ -58,9 +68,9 @@ export function playReveal(stage, rarity) {
     const ray = part(orbit, 'cvRay');
     ray.style.transform = 'rotate(' + (360 * i / count) + 'deg)';
     const gem = part(ray, 'cvGem');
-    animate(gem, [{opacity: 0, transform: 'scale(.25)'}, {opacity: 1},
-      {opacity: .55}, {opacity: 1}, {opacity: 0}], duration - 800, i * 55);
+    animate(gem, [{opacity: 0, transform: 'scale(.25)'}, {opacity: 1, transform: 'scale(1)'}], 700, i * 55);
+    idle(gem, [{opacity: 1}, {opacity: .4}, {opacity: 1}], 2600 + i % 4 * 350, 700 + i * 55);
   }
-  animate(orbit, [{transform: 'rotate(0)'}, {transform: 'rotate(150deg)'}], duration);
+  idle(orbit, [{transform: 'rotate(0)'}, {transform: 'rotate(360deg)'}], 22000, 0, 'linear');
   return stop;
 }
