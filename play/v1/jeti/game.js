@@ -1,6 +1,6 @@
 import {sideTiles} from '../src/ui/sideTiles.js';
 import {jetty} from '../src/online/backend.js';
-import {poseSrc,names,tiers,colors,tier,kg,art,step,pose,dressPoses,icon,weights,pct,rare,target,halfWidth,surges,surging,fightState,FULL,START,badges,badgeSet,medal,missionText} from './catalog.js';
+import {poseSrc,names,tiers,colors,tier,kg,art,step,pose,dressPoses,icon,weights,pct,rare,JETI,isFish,artSrc,target,halfWidth,surges,surging,fightState,FULL,START,badges,badgeSet,medal,missionText} from './catalog.js';
 import {fishing,cinematic} from './effects.js';
 import {sfx} from '../src/audio/sfx.js';
 import {t} from '../src/i18n.js';
@@ -9,6 +9,7 @@ import {haptics} from '../src/haptics.js';
 import {tank,tankList} from './aquarium.js';
 import {prepareCard,shareCard} from './card.js';
 import {bossUi} from './boss.js';
+import {seaTile,seaReady} from './sea.js';
 import {petArt} from '../src/ui/pets.js';
 import * as finders from '../src/ui/finders.js';
 const buzz=p=>haptics.buzz(p);
@@ -40,7 +41,7 @@ export function install(g,api=jetty){
  function prepare(i){
    if(!warm.has(i)){
      const image=new Image();
-     image.src='./v1/jeti/art/'+i+'.webp';
+     image.src=artSrc(i);
      image.decode?.().catch(()=>warm.delete(i));
      warm.set(i,image);
    }
@@ -57,7 +58,7 @@ export function install(g,api=jetty){
    setTimeout(()=>{cancelAnimationFrame(animator);d.close();d.classList.remove('jOut','jIn');d.replaceChildren();leaving=false;alertDot();showTank();
      if(g.online)g.reloadJettyBalance?.()},380);
  }
- d.oncancel=e=>{e.preventDefault();close()};
+ d.oncancel=e=>{e.preventDefault();const b=$('#jBack,#seaBack');if($('.seaWorld')&&b)b.click();else close()};
  async function request(action,args,done){
    if(busy)return;
    busy=true;
@@ -144,7 +145,7 @@ export function install(g,api=jetty){
  function alertDot(){
    const dd=state?.daily;let on=false;
    if(dd){let seen=null;try{seen=localStorage.getItem(SEEN)}catch{}
-     on=claimable()>0||((dd.missions||[]).some((m,i)=>!((dd.claimed>>i)&1))&&seen!==mytDay())}
+     on=claimable()>0||((dd.missions||[]).some((m,i)=>!((dd.claimed>>i)&1))&&seen!==mytDay())||seaReady(state)}
    trigger.querySelector('.jAlert').hidden=!on;
  }
  // The lake with the farmer, ready to draw (also used by the boss fight).
@@ -160,10 +161,15 @@ export function install(g,api=jetty){
    panel(html){scene();phase='panel';$('.jWorld').innerHTML='<section class="jBossSec">'+button('Return','← Jeti')+html+'</section>';bind('Return',()=>home());return session},
    begin(){stage('waiting');power=85;release=performance.now();sfx.fishing('cast');return session},
    fight:data=>{sfx.fishing('bite');fight(data)},session:()=>d.open?session:-1,setCoins(n){if(state)state.coins=n}});
+ // Sea map, Laut Dalam and Paya Bakau (sea.js) draw inside this same dialog.
+ const ui={g,d,$,note:jNote,home:n=>home(n),state:()=>state,reveal:(c,after)=>reveal(c,false,after),
+   clear(){scene();phase='panel';return session},session:()=>d.open?session:-1,
+   merge(r){Object.assign(state,{bag:r.bag,value:r.value,version:r.version,coins:r.coins,sea:r.sea});
+     if(state.daily)Object.assign(state.daily,{catch:r.caught,rare:r.rare})}};
  function home(note='Tekan dan tahan untuk baling'){
    if(pendingNote){note=pendingNote;pendingNote=''}
    stage('idle');
-   if(practice===null)boss.banner();
+   if(practice===null){boss.banner();if(state.sea?.kinds)seaTile(ui)}
    $('main').innerHTML=shortcut('Missions','coin','Misi')+shortcut('Index','book','Koleksi')+shortcut('Rank','cup','Ranking')+shortcut('Odds','gem','Peluang');
    if(claimable())$('#jMissions').insertAdjacentHTML('beforeend','<i class="jDot">'+claimable()+'</i>');
    bind('Missions',()=>panel('Misi'));
@@ -248,7 +254,7 @@ export function install(g,api=jetty){
    let pick=(state.aquarium||[]).map(x=>x.id).filter(i=>ids.includes(i));
    const items=()=>pick.map(id=>({id,best:state.bag[id]?.best||0}));
    $('.jWorld').innerHTML='<section>'+button('Return','← Jeti')+'<h2>Akuarium Kebun</h2><p class="jInfo">Pilih sehingga 3 tangkapan untuk dipamer di kebun anda. Pelawat kebun juga nampak.</p>'+
-     '<div class="jAquaPreview"></div><div class="jAquaGrid">'+(ids.length?ids.map(i=>'<button data-a="'+i+'" style="--tone:'+colors[tier(i)]+'">'+art(i)+'<b>'+names[i]+'</b><small>'+tiers[tier(i)]+(i<24&&state.bag[i].best?' · '+kg(state.bag[i].best):'')+'</small></button>').join(''):'<p class="jInfo">Belum ada tangkapan. Pergi memancing dahulu!</p>')+
+     '<div class="jAquaPreview"></div><div class="jAquaGrid">'+(ids.length?ids.map(i=>'<button data-a="'+i+'" style="--tone:'+colors[tier(i)]+'">'+art(i)+'<b>'+names[i]+'</b><small>'+tiers[tier(i)]+(isFish(i)&&state.bag[i].best?' · '+kg(state.bag[i].best):'')+'</small></button>').join(''):'<p class="jInfo">Belum ada tangkapan. Pergi memancing dahulu!</p>')+
      '</div><button id="jConfirm">Simpan akuarium</button></section>';
    bind('Return',()=>home());
    const draw=()=>{
@@ -414,9 +420,9 @@ export function install(g,api=jetty){
        if(!won){sfx.fishing('miss');buzz(160);home('Latihan '+tiers[level]+': ikan terlepas. Cuba lagi.');return}
        // Caught: the owner really gets the item (public.admin_grant): a fish goes to the bag,
        // an exclusive fruit to Benih, an exclusive pet to Pet saya. Then the real prize screen.
-       const pool=names.map((_,i)=>i).filter(i=>tier(i)===level);
+       const pool=names.map((_,i)=>i).filter(i=>i<JETI&&tier(i)===level);
        const id=practiceItem??pool[Math.floor(Math.random()*pool.length)];
-       const secs=(f.n/10).toFixed(1),weight=id<24?1+Math.floor(Math.random()*5000):0;
+       const secs=(f.n/10).toFixed(1),weight=isFish(id)?1+Math.floor(Math.random()*5000):0;
        $('footer').innerHTML='<output>Menyimpan ke akaun anda…</output>';
        Promise.resolve(g.social?.adminGrant?.('jetty',id)).catch(e=>({error:e.message})).then(r=>{
          const ok=r&&!r.error,c={id,weight,...(ok?r.catch:{})};
@@ -430,13 +436,13 @@ export function install(g,api=jetty){
      request('finish',{token,trace},result=>{
        // Heavier than this fish's best so far: a record. First of its kind: new in the collection.
        if(result.catch){const c=result.catch,old=before[c.id];
-         if(!old)c.first=true;else if(c.id<24&&old.best>0&&c.weight>old.best)c.record=old.best}
+         if(!old)c.first=true;else if(isFish(c.id)&&old.best>0&&c.weight>old.best)c.record=old.best}
        if(result.catch&&result.bonus>0)pendingNote='Combo ×'+result.combo+'! Bonus +'+result.bonus+' coin';
        else if(result.catch&&result.combo>=2)pendingNote='Combo ×'+result.combo+' · teruskan!';
        if(result.catch)reveal(result.catch);else{sfx.fishing('miss');buzz(160);home('Ikan terlepas! Kekalkan pelampung dalam zon ikan supaya meter tidak kosong.');palDo('sad')}});
    }frame=requestAnimationFrame(tick);
  }
- function reveal(c,preview=false){
+ function reveal(c,preview=false,after=null){
    if(!preview)g.checkAchievements?.();
    if(!preview&&practice===null)document.dispatchEvent(new CustomEvent('fm:catch'));
    const i=c.id,t=tier(i);cancelAnimationFrame(animator);
@@ -444,7 +450,7 @@ export function install(g,api=jetty){
    const tag=preview?'':c.record?'<span class="jTag jRec"><b>REKOD BAHARU!</b><em>sebelum ini '+kg(c.record)+'</em></span>':c.first?'<span class="jTag jNew"><b>BAHARU</b><em>Masuk koleksi</em></span>':'';
    const got=c.seed?(c.seed.full?' · Stok benih penuh (999)':' · '+(c.seed.mutation&&c.seed.mutation!=='normal'?c.seed.mutation[0].toUpperCase()+c.seed.mutation.slice(1)+' · ':'')+'Masuk ke Benih')
      :c.pet?(c.pet.full?' · Senarai pet penuh':(c.pet.shiny?' · ✦ Shiny':'')+' · Masuk ke Pet saya'):'';
-   const sub=preview?.practice?'Latihan · '+preview.secs+'s'+(preview.saved?(got?'':' · masuk ke Beg Ikan'):' · tidak disimpan'+(preview.error?' ('+preview.error+')':''))+got:i<24?(preview?'Pratonton':kg(c.weight)):(preview?'Pratonton · ':'Eksklusif Jeti Rimba · ')+(i%2?'Pet':'Buah')+got;
+   const sub=preview?.practice?'Latihan · '+preview.secs+'s'+(preview.saved?(got?'':' · masuk ke Beg Ikan'):' · tidak disimpan'+(preview.error?' ('+preview.error+')':''))+got:isFish(i)?(preview?'Pratonton':kg(c.weight)):(preview?'Pratonton · ':'Eksklusif Jeti Rimba · ')+(i%2?'Pet':'Buah')+got;
    if((c.seed||c.pet)&&g.online)g.reloadJettyBalance?.();
    d.innerHTML='<button class="jReveal" data-tier="'+t+'" style="--tone:'+colors[t]+'"><canvas></canvas><i class="jFlash"></i>'+
      '<div class="jCrown"><small class="jStars">'+'<i></i>'.repeat(t+1)+'</small><strong><span>'+tiers[t].toUpperCase()+'</span></strong>'+tag+'</div>'+
@@ -461,7 +467,7 @@ export function install(g,api=jetty){
    // The card is drawn in the background now, so Kongsi opens the share sheet at once.
    const player=document.getElementById('pName')?.textContent||'';
    const card=preview?null:prepareCard({id:i,weight:c.weight,player,record:c.record||0,first:!!c.first});
-   function proceed(){if(locked)return;if(preview?.practice)home('Latihan: baling lagi, atau tekan Tamat.');else if(preview){panel(preview.title);$('section').scrollTop=preview.top}else home()}
+   function proceed(){if(locked)return;if(preview?.practice)home('Latihan: baling lagi, atau tekan Tamat.');else if(preview){panel(preview.title);$('section').scrollTop=preview.top}else if(after)after();else home()}
    function unlock(){
      locked=false;screen.disabled=false;go.disabled=false;hint.textContent='Teruskan';
      if(share)share.disabled=false;
@@ -537,8 +543,8 @@ export function install(g,api=jetty){
    scene();phase='panel';
    const all=title==='Koleksi',sell=title==='Jual';
    if(!sell)fishPicks.clear();
-   const ids=names.map((_,i)=>i).filter(i=>all||(i<24&&state.bag[i]?.qty));
-   let html='<h2>'+title+(all?' · '+Object.keys(state.bag).length+'/30':'')+'</h2>';
+   const ids=names.map((_,i)=>i).filter(i=>all?i<JETI||state.sea:isFish(i)&&state.bag[i]?.qty);
+   let html='<h2>'+title+(all?' · '+Object.keys(state.bag).length+'/'+ids.length:'')+'</h2>';
    if(all)html+=badgeRow();
    if(title==='Misi')html+=missions();
    else if(title==='Peluang')html+=odds();
@@ -559,7 +565,7 @@ export function install(g,api=jetty){
      html+='<div class="jGrid">';
      for(const i of ids){
        const item=state.bag[i],t=tier(i);
-       html+='<article data-id="'+i+'"'+(item?(sell&&fishPicks.has(i)?' class="jPicked"':''):' class="jMyst"')+' style="--tone:'+colors[t]+'"><small>'+tiers[t]+'</small>'+(item?finders.badgeFor('jetty:'+i):'')+art(i)+(item?names[i]:'???')+'<small>'+(item?(i<24?'Rekod '+kg(item.best)+' · ':'')+'×'+item.qty:'Misteri')+'</small></article>';
+       html+='<article data-id="'+i+'"'+(item?(sell&&fishPicks.has(i)?' class="jPicked"':''):' class="jMyst"')+' style="--tone:'+colors[t]+'"><small>'+tiers[t]+'</small>'+(item?finders.badgeFor('jetty:'+i):'')+art(i)+(item?names[i]:'???')+'<small>'+(item?(isFish(i)?'Rekod '+kg(item.best)+' · ':'')+'×'+item.qty:'Misteri')+'</small></article>';
      }html+='</div>';
    }
    $('.jWorld').innerHTML='<section>'+button('Return','← Jeti')+html+'</section>';

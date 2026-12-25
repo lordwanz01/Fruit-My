@@ -5,13 +5,21 @@ export const names = [
  'Haruan','Baung','Patin','Siakap','Toman','Tenggiri','Sebarau','Kerapu',
  'Kelisa Emas','Kelah Diraja','Belida Bulan','Jelawat Suria',
  'Tapah Petir','Empurau Naga','Kelisa Eclipse','Pari Gerhana',
- 'Ocean Pearl Fruit','Golden Turtle','Poseidon Fruit','Thunder Shark','Abyss Fruit','Eclipse Leviathan'
+ 'Ocean Pearl Fruit','Golden Turtle','Poseidon Fruit','Thunder Shark','Abyss Fruit','Eclipse Leviathan',
+ // Pengembaraan Laut: 30-37 Laut Dalam, 38-45 Paya Bakau
+ 'Kembung Biru','Selar Kuning','Jenahak Merah','Tuna Sirip Kuning','Ikan Tanglung','Layaran Emas','Naga Laut Merah','Paus Gerhana',
+ 'Udang Bakau','Siput Belitung','Ketam Bunga','Udang Galah','Ketam Nipah','Belangkas Emas','Ketam Api','Udang Kara Eclipse'
 ];
+export const JETI=30; // items of the jetty itself; the sea places follow, 8 each
+export const isFish=i=>i<24||i>=JETI;
 export const tiers=['Common','Uncommon','Rare','Epic','Legendary','Mythic','Secret'];
 export const colors=['#d4f3ff','#77ff9b','#63baff','#d49aff','#ffd157','#ff4552','#ffffff'];
-export const tier=i=>i<20?i>>2:i<24?5+((i-20)>>1):4+((i-24)>>1);
+export const tier=i=>i<20?i>>2:i<24?5+((i-20)>>1):i<JETI?4+((i-24)>>1):[0,0,1,2,3,4,5,6][(i-JETI)%8];
 export const kg=w=>(w/100).toFixed(2)+' kg';
-export const art=i=>'<span class="ja"><img alt="" src="./v1/jeti/art/'+i+'.webp"></span>';
+// Until the sea artwork arrives (docs/laut/ARTWORK.md) the new catches borrow a jetty picture. Set true with the files.
+export const SEA_ART=false;
+export const artSrc=i=>'./v1/jeti/art/'+(i<JETI||SEA_ART?i:[4,6,10,13,14,16,20,22,3,0,9,12,15,18,21,23][i-JETI])+'.webp';
+export const art=i=>'<span class="ja"><img alt="" src="'+artSrc(i)+'"></span>';
 export const icon=id=>'<img class="jIcon" alt="" src="./v1/jeti/art/'+id+'.webp">';
 // Farmer poses at the jetty, in the player's outfit colour (see src/outfit.js).
 // The jetty uses the garden farmer itself (owner request 2026-12-23): same art, outfit colour and size.

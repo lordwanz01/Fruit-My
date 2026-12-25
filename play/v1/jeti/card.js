@@ -2,7 +2,7 @@
 // drawn on a canvas from the game's own art. No upload: the file stays on the phone.
 // prepareCard() starts drawing as soon as the catch is shown, so "Kongsi" opens the
 // share sheet at once (a slow share loses the tap and falls back to a download).
-import {names,tiers,colors,tier,kg} from './catalog.js';
+import {names,tiers,colors,tier,kg,isFish,artSrc} from './catalog.js';
 
 const load=src=>new Promise(resolve=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>resolve(null);img.src=src});
 const font=(size,weight=800,family='system-ui,-apple-system,Segoe UI,Roboto,sans-serif')=>weight+' '+size+'px '+family;
@@ -12,7 +12,7 @@ export async function catchCard({id,weight,player,record,first}){
  const W=1080,H=1350,t=tier(id),tone=colors[t],cx=W/2,fy=640;
  const c=document.createElement('canvas');c.width=W;c.height=H;
  const x=c.getContext('2d');
- const [lake,fish]=await Promise.all([load('./v1/jeti/lake.webp'),load('./v1/jeti/art/'+id+'.webp')]);
+ const [lake,fish]=await Promise.all([load('./v1/jeti/lake.webp'),load(artSrc(id))]);
  // Lake backdrop, darkened at the edges.
  if(lake){const s=Math.max(W/lake.width,H/lake.height);x.drawImage(lake,(W-lake.width*s)/2,(H-lake.height*s)/2,lake.width*s,lake.height*s)}
  else{x.fillStyle='#0b4a5a';x.fillRect(0,0,W,H)}
@@ -64,7 +64,7 @@ export async function catchCard({id,weight,player,record,first}){
  const ng=x.createLinearGradient(0,930,0,1180);ng.addColorStop(0,'rgba(18,58,72,.95)');ng.addColorStop(1,'rgba(2,14,24,.95)');
  panel(x,110,930,W-220,record||first?250:210,38);x.fillStyle=ng;x.fill();x.lineWidth=5;x.strokeStyle='#f8cc68';x.stroke();
  text(names[id],1000,86,'#ffffff',900);
- text(id<24&&weight?kg(weight):'Eksklusif Jeti Rimba · '+(id%2?'Pet':'Buah'),1080,id<24&&weight?58:40,id<24&&weight?'#ffd166':tone,900);
+ text(isFish(id)&&weight?kg(weight):'Eksklusif Jeti Rimba · '+(id%2?'Pet':'Buah'),1080,isFish(id)&&weight?58:40,isFish(id)&&weight?'#ffd166':tone,900);
  if(record||first){
    const label=record?'REKOD BAHARU!':'BAHARU DALAM KOLEKSI';
    x.font=font(34,900);const rw=x.measureText(label).width+70;
@@ -90,7 +90,7 @@ export async function shareCard(job){
  if(!job?.ready)job=prepareCard(job);
  const data=job.data,blob=await job.ready;if(!blob)return false;
  const file=new File([blob],'fruitmy-'+names[data.id].toLowerCase().replace(/\s+/g,'-')+'.jpg',{type:'image/jpeg'});
- const text='Saya dapat '+tiers[tier(data.id)]+' '+names[data.id]+(data.id<24&&data.weight?' ('+kg(data.weight)+')':'')+' di Jeti Rimba, FRUIT MY! https://lordwanz01.github.io/Fruit-My/play/';
+ const text='Saya dapat '+tiers[tier(data.id)]+' '+names[data.id]+(isFish(data.id)&&data.weight?' ('+kg(data.weight)+')':'')+' di Jeti Rimba, FRUIT MY! https://lordwanz01.github.io/Fruit-My/play/';
  if(navigator.canShare?.({files:[file]})){
    try{await navigator.share({files:[file],text});return true}catch(e){if(e?.name==='AbortError')return true;console.warn(e)}
  }

@@ -239,6 +239,14 @@ export async function jetty(action, args={}) {
   return d?.code === 'session_moved' ? sessionMoved() : d;
 }
 
+// Pengembaraan Laut (public.sea): 'load', 'dive', 'finish', 'set', 'lift', 'cancel', 'boat', 'ready' (owner).
+// The caller keeps the request id, so a resend after a lost answer returns the same result.
+export async function sea(action, args={}) {
+  await claimed;
+  const d = await call('sea', {p_action: action, p_args: {...args, session: SESSION}});
+  return d?.code === 'session_moved' ? sessionMoved() : d;
+}
+
 // Gua Kristal (public.cave): 'load', 'finish', 'sell'. The caller keeps the request id, so a
 // resend after a lost answer returns the same result.
 export async function cave(action, args={}) {
