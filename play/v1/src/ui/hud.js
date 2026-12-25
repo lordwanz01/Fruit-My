@@ -7,7 +7,7 @@ import {setAura} from './aura.js';
 import { icon, fruitImg } from './icons.js';
 import { fmtCoins, fmtTime, fmtPct, fmtRate } from './format.js';
 import {
-  petOdds, growSeconds, petRate, ROLL, MUTATIONS, MUTATION_ORDER, RARITY_ORDER, GROWTH, SEED_SELL, SEED_INVENTORY, EGGS, PET_RARITY_ODDS,
+  petOdds, growSeconds, petRate, ROLL, MUTATIONS, MUTATION_ORDER, RARITY_ORDER, GROWTH, SEED_SELL, SEED_INVENTORY, EGGS, eggName, PET_RARITY_ODDS,
   PETS, petSellPrice, PRODUCTS, GARDEN, SHINY, rollsForLevel, DECOR_SHOP_OPEN,
 } from '../config/gameConfig.js';
 import { CATALOG } from '../../../fruitmy/src/fruits/catalog.js';
@@ -737,10 +737,10 @@ export class Hud {
     this.openSheet(`
       <h2>${icon('pets')} ${esc(pet.nick || pet.name)}${pet.nick ? ` <small>${esc(pet.name)}</small>` : ''}</h2>
       <div class="petFocus" data-tier-pet="${pet.rarity}">${petArt(pet)}</div>
-      <div class="chips">${rchip(pet.rarity)}<span class="chip">${def?.egg === 'celestial' ? 'Celestial Egg' : 'Nature Egg'}</span>${pet.shiny ? '<span class="chip shiny">SHINY</span>' : ''}<span class="chip">Equipped</span></div>
+      <div class="chips">${rchip(pet.rarity)}<span class="chip">${eggName(def?.egg)}</span>${pet.shiny ? '<span class="chip shiny">SHINY</span>' : ''}<span class="chip">Equipped</span></div>
       <div class="stats">
         <div class="stat"><small>Ability</small><b>${abText}</b></div>
-        <div class="stat"><small>Hatch chance</small><b>${fmtPct(PET_RARITY_ODDS[pet.rarity])}</b></div>
+        ${EGGS[def?.egg] ? `${EGGS[def?.egg] ? `<div class="stat"><small>Hatch chance</small><b>${fmtPct(PET_RARITY_ODDS[pet.rarity])}</b></div>` : ''}` : ''}
         <div class="stat"><small>Sell price</small><b>${icon('coin')}${fmtCoins(petSellPrice(pet))}</b></div>
       </div>
       <p class="lead">Ability active while equipped. Shiny changes appearance only.</p>

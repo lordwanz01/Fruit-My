@@ -6,7 +6,7 @@
 import {icon} from './icons.js';
 import {sfx} from '../audio/sfx.js';
 import {openGarden, chatRefresh} from './social.js';
-import {PETS, MUTATION_ORDER} from '../config/gameConfig.js';
+import {PETS, MUTATION_ORDER, eggName} from '../config/gameConfig.js';
 import {ALL_FRUITS} from '../fruitInfo.js';
 import {names as JETTY_NAMES, tier as jettyTier, tiers as JETTY_TIERS} from '../../jeti/catalog.js';
 
@@ -20,7 +20,7 @@ const ago = ms => {
 };
 const REASON = {
   harvest: 'Kutip kebun', sell_seeds: 'Jual benih', hatch_egg: 'Tetas telur', unlock_plot: 'Buka petak', tutorial: 'Tutorial',
-  daily_login: 'Ganjaran harian', admin_restore: 'Pulih dari sandaran', jetty_sale: 'Jual ikan', jetty_combo: 'Bonus combo', jetty_mission: 'Misi Jeti', boss: 'Ganjaran Bos Ikan', admin_grant: 'Pemberian admin', visitor: 'Pelawat kebun', decor: 'Hiasan kebun', decor_refund: 'Pulangan hiasan', cosmetic: 'Gaya pemain', garden_mission: 'Misi kebun', pet_sale: 'Jual pet',
+  daily_login: 'Ganjaran harian', admin_restore: 'Pulih dari sandaran', jetty_sale: 'Jual ikan', cave_sale: 'Jual kristal', jetty_combo: 'Bonus combo', jetty_mission: 'Misi Jeti', boss: 'Ganjaran Bos Ikan', admin_grant: 'Pemberian admin', visitor: 'Pelawat kebun', decor: 'Hiasan kebun', decor_refund: 'Pulangan hiasan', cosmetic: 'Gaya pemain', garden_mission: 'Misi kebun', pet_sale: 'Jual pet',
 };
 const reason = r => REASON[r] || r;
 const ACTION = {
@@ -351,10 +351,10 @@ ${esc(x.ua || '')}</pre></details>` : ''}
       <h4>Hadiah ujian sebenar (masuk ke akaun anda)</h4>
       <p class="ad-warn">Item ini betul-betul masuk ke Benih, Pet saya atau Beg Ikan anda, supaya anda boleh uji tanam, pakai dan jual.
         Akaun anda akan ditanda sebagai <b>akaun ujian</b>: tidak masuk ranking, pengumuman global dan nombor penemu #.</p>
-      <div class="ad-acts"><select id="gFruit" class="ad-input">${R.map(([k, l]) => `<optgroup label="${l}">${ALL_FRUITS.filter(f => f.rarity === k).map(f => `<option value="${esc(f.id)}">${esc(f.name)}${f.jetty !== undefined ? ' (Jeti)' : ''}</option>`).join('')}</optgroup>`).join('')}</select>
+      <div class="ad-acts"><select id="gFruit" class="ad-input">${R.map(([k, l]) => `<optgroup label="${l}">${ALL_FRUITS.filter(f => f.rarity === k).map(f => `<option value="${esc(f.id)}">${esc(f.name)}${f.jetty !== undefined ? ' (Jeti)' : f.cave ? ' (Gua)' : ''}</option>`).join('')}</optgroup>`).join('')}</select>
         <select id="gMut" class="ad-input">${MUTATION_ORDER.map(m => `<option value="${m}">${m[0].toUpperCase() + m.slice(1)}</option>`).join('')}</select>
         <button class="pbtn gold" id="gFruitGo">Dapatkan benih</button></div>
-      <div class="ad-acts"><select id="gPet" class="ad-input">${R.map(([k, l]) => `<optgroup label="${l}">${PETS.filter(p => p.rarity === k).map(p => `<option value="${esc(p.id)}">${esc(p.name)}${p.egg === 'jetty' ? ' (Jeti)' : ''}</option>`).join('')}</optgroup>`).join('')}</select>
+      <div class="ad-acts"><select id="gPet" class="ad-input">${R.map(([k, l]) => `<optgroup label="${l}">${PETS.filter(p => p.rarity === k).map(p => `<option value="${esc(p.id)}">${esc(p.name)}${p.egg === 'jetty' ? ' (Jeti)' : p.egg === 'cave' ? ' (Gua)' : ''}</option>`).join('')}</optgroup>`).join('')}</select>
         <label class="ad-row"><input type="checkbox" id="gShiny"> Shiny</label>
         <button class="pbtn gold" id="gPetGo">Dapatkan pet</button></div>
       <div class="ad-acts"><select id="gFish" class="ad-input">${JETTY_NAMES.map((n, i) => `<option value="${i}">${esc(JETTY_TIERS[jettyTier(i)])} · ${esc(n)}</option>`).join('')}</select>
@@ -365,7 +365,7 @@ ${esc(x.ua || '')}</pre></details>` : ''}
     const MUT_ODDS = [['normal', 70], ['gold', 15], ['rainbow', 7], ['diamond', 4], ['toxic', 2], ['galaxy', 1.5], ['void', 0.5]];
     const randomMut = () => { let x = Math.random() * 100; for (const [m, o] of MUT_ODDS) { if ((x -= o) < 0) return m; } return 'normal'; };
     body.querySelectorAll('[data-fr]').forEach(b => b.onclick = () => {
-      const list = ALL_FRUITS.filter(f => f.rarity === b.dataset.fr && f.jetty === undefined);
+      const list = ALL_FRUITS.filter(f => f.rarity === b.dataset.fr && f.jetty === undefined && !f.cave);
       grant('fruit', list[Math.floor(Math.random() * list.length)].id, randomMut());
     });
     // Real test prizes: the server gives the item, then the game reloads and plays the real animation.
@@ -380,7 +380,7 @@ ${esc(x.ua || '')}</pre></details>` : ''}
       if (fruit && ['legendary', 'mythic', 'secret'].includes(fruit.rarity))
         g.roll.present({fruit: fruit.id, rarity: fruit.rarity, mutation: seed.mutation, count: seed.count}, 'Seed obtained');
       else if (def && ['legendary', 'mythic', 'secret'].includes(def.rarity))
-        g.roll.present({pet: def.id, name: def.name, rarity: def.rarity, shiny: !!pet.shiny, egg: def.egg === 'jetty' ? 'Jeti Rimba' : def.egg === 'celestial' ? 'Celestial Egg' : 'Nature Egg'}, 'New companion');
+        g.roll.present({pet: def.id, name: def.name, rarity: def.rarity, shiny: !!pet.shiny, egg: eggName(def.egg)}, 'New companion');
       hud.toast(seed ? `Benih ${fruit?.name || seed.fruit} (${seed.mutation}) masuk ke Benih` : pet ? `${def?.name || pet.id}${pet.shiny ? ' ✦ Shiny' : ''} masuk ke Pet saya`
         : `${JETTY_NAMES[r.catch?.id] || 'Tangkapan'} masuk ke Beg Ikan`, 3200);
     };

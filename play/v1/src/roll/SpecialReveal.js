@@ -1,6 +1,6 @@
 import {power} from './power.js';
 import {CATALOG} from '../../../fruitmy/src/fruits/catalog.js';
-import {JETI_FRUITS,PETS} from '../config/gameConfig.js';
+import {JETI_FRUITS,CAVE_FRUITS,PETS} from '../config/gameConfig.js';
 import {auraLayer} from '../ui/aura.js';
 import {sfx} from '../audio/sfx.js';
 
@@ -12,7 +12,7 @@ const styles={
 export const CINEMATIC=new Set(Object.keys(styles));
 export function sceneFor(r){
  const index=CATALOG.findIndex(f=>f.id===r.fruit && f.rarity===r.rarity);
- const jeti=index<0?JETI_FRUITS.find(f=>f.id===r.fruit&&f.rarity===r.rarity):null;
+ const jeti=index<0?[...JETI_FRUITS,...CAVE_FRUITS].find(f=>f.id===r.fruit&&f.rarity===r.rarity):null;
  if((index<0&&!jeti)||!Object.hasOwn(styles,r.rarity))return null;
  const [duration,charge,stage,tone,light]=styles[r.rarity];
  return {index,name:jeti?jeti.name:CATALOG[index].name,img:jeti?.art,duration,charge,stage,tone,light};

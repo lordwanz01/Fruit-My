@@ -11,9 +11,10 @@ const EN = lang === 'en';
 const L = (ms, en) => EN ? en : ms;
 
 const NEWS = [{
-  id: '2026-12-24b',
+  id: '2026-12-25',
   title: L('Kemas kini FRUIT MY!', 'FRUIT MY update!'),
   items: [
+    { ic: 'sparkle', t: L('Gua Kristal', 'Crystal Cave'), d: L('30 batu setiap hari! Ketuk tepat pada masanya untuk kristal berganda, dan cari buah serta pet eksklusif Gua.', '30 rocks a day! Hit at the right moment for double crystals, and find fruits and pets that live only in the cave.'), go: 'cave' },
     { ic: 'sparkle', t: L('Siang dan malam di kebun', 'Day and night in the garden'), d: L('Kebun anda kini ikut waktu Malaysia: pagi, senja, dan malam dengan bulan serta kelip-kelip. Kadang-kadang hujan dan pelangi muncul!', 'Your garden now follows Malaysian time: morning, dusk, and night with a moon and fireflies. Sometimes rain and a rainbow appear!'), go: 'settings' },
     { ic: 'seeds', t: L('Petak rare bercahaya', 'Glowing rare plots'), d: L('Petak Legendary, Mythic dan Secret ada cahaya sendiri, dan tanaman tumbuh dari tunas hingga berbuah.', 'Legendary, Mythic and Secret plots have their own light, and plants grow from sprout to fruit.') },
     { ic: 'sparkle', t: L('Gaya Pemain', 'Player Style'), d: L('Beli warna nama dan bingkai profil dengan coin: Emas, Pelangi, Gerhana dan banyak lagi. Semua orang nampak dalam chat dan ranking!', 'Buy name colours and profile frames with coins: Gold, Rainbow, Eclipse and more. Everyone sees them in chat and rankings!'), go: 'style' },
@@ -32,6 +33,7 @@ const GO_LABEL = () => L('Cuba sekarang', 'Try it now');
 function open(hud, item) {
   const g = hud.game;
   if (item === 'style') return import('./cosmetics.js').then(m => m.openStyleShop(hud));
+  if (item === 'cave') { hud.closeSheet(); return document.getElementById('fmCave')?.click(); }
   if (item === 'seeds') return hud.openSeeds();
   if (item === 'history') return import('./coinHistory.js').then(m => m.openCoinHistory(hud));
   if (item === 'settings') return hud.openSettings();

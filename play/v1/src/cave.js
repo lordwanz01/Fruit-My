@@ -1,24 +1,50 @@
-// Gua Kristal: tap a rock three times to find a crystal, fruit or pet (collection only).
-// Online the server counts the taps, draws the find and keeps the collection
-// (public.cave_step); this file only shows it. A tap shows its crack at once and is
-// confirmed behind it, so a slow connection does not make the pickaxe feel slow.
-import {lang} from './i18n.js';
+// Gua Kristal: hit a rock three times, each time while the marker is inside the bright zone.
+// Three good hits double the crystals. 30 rocks a day.
+// Online the server (public.cave) picks the zones, works out from the hit times which hits
+// were good, draws the find and keeps crystals, seeds, pets and coins. This file shows it.
+import {lang, t} from './i18n.js';
 import {sfx} from './audio/sfx.js';
 import {haptics} from './haptics.js';
+import * as finders from './ui/finders.js';
 
 const L = (ms, en) => lang === 'en' ? en : ms;
 const art = n => './v1/assets/' + n + '.webp';
-// Same order and chances as cave_step on the server (percent per rock).
+const num = v => Number(v).toLocaleString('en-US');
+// Item order of cfg_game 'cave' on the server. The first five are crystals (sold for coins);
+// `fruit` / `pet` are the ids of the real seed or pet the player receives.
 const ITEMS = [
-  ['kristal-common', L('Kuarza', 'Quartz'), 'common', 40], ['kristal-uncommon', L('Jed', 'Jade'), 'uncommon', 25],
-  ['kristal-rare', L('Nilam', 'Sapphire'), 'rare', 15], ['kristal-epic', L('Kecubung', 'Amethyst'), 'epic', 8],
-  ['kristal-legendary', L('Mahkota Emas', 'Golden Crown'), 'legendary', 4], ['buah-legendary', 'Amber Cempedak', 'legendary', 2.5],
-  ['buah-mythic', 'Ruby Rambutan', 'mythic', 1.2], ['buah-secret', 'Onyx Manggis', 'secret', .3],
-  ['pet-legendary', 'Crystal Pangolin', 'legendary', 2.5], ['pet-mythic', 'Ruby Bat', 'mythic', 1.2], ['pet-secret', 'Eclipse Tapir', 'secret', .3],
-].map(([img, name, rarity, pct]) => ({img, name, rarity, pct}));
+  ['kristal-common', L('Kuarza', 'Quartz'), 'common'], ['kristal-uncommon', L('Jed', 'Jade'), 'uncommon'],
+  ['kristal-rare', L('Nilam', 'Sapphire'), 'rare'], ['kristal-epic', L('Kecubung', 'Amethyst'), 'epic'],
+  ['kristal-legendary', L('Mahkota Emas', 'Golden Crown'), 'legendary'],
+  ['buah-legendary', 'Amber Cempedak', 'legendary', 'fruit:gua-amber-cempedak'], ['buah-mythic', 'Ruby Rambutan', 'mythic', 'fruit:gua-ruby-rambutan'],
+  ['buah-secret', 'Onyx Manggis', 'secret', 'fruit:gua-onyx-manggis'], ['pet-legendary', 'Crystal Pangolin', 'legendary', 'pet:crystal-pangolin'],
+  ['pet-mythic', 'Ruby Bat', 'mythic', 'pet:ruby-bat'], ['pet-secret', 'Eclipse Tapir', 'secret', 'pet:eclipse-tapir'],
+].map(([img, name, rarity, key]) => ({img, name, rarity, key}));
 const ORDER = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'secret'];
-const TAP_MS = 220, SHOW_MS = 700;  // between taps; a find stays up at least this long
+const HIT_MS = 420, SHOW_MS = 700;  // between hits; a find stays up at least this long
+const uuid = () => crypto.randomUUID?.() || ([1e7] + -1e3 + -4e3 + -8e3 + -1e11).replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
 const wait = ms => new Promise(r => setTimeout(r, ms));
+// Marker place (0-100) after ms: 0 -> 100 -> 0 once per period. Same rule as the server.
+const place = (ms, period) => { const x = ms % period / period; return x < .5 ? 200 * x : 200 * (1 - x); };
+
+// Guest playtest on this device: the same rules without a server; practice only, nothing is paid.
+function practice() {
+  const s = {left: 30, daily: 30, counts: Array(11).fill(0), stock: Array(5).fill(0), prices: [20, 40, 100, 300, 1500],
+    odds: [43500, 27000, 16200, 8530, 4300, 200, 30, 5, 200, 30, 5]};
+  const next = () => { s.rock = {id: uuid(), zones: [0, 0, 0].map(() => 20 + Math.floor(Math.random() * 61)), window: 10, periods: [1700, 1450, 1200]}; };
+  return async (action, a) => {
+    if (!s.rock) next();
+    let extra = {};
+    if (action === 'finish') {
+      const good = a.hits.map((ms, i) => Math.abs(place(ms, s.rock.periods[i]) - s.rock.zones[i]) <= s.rock.window);
+      let roll = Math.random() * 1e5, item = s.odds.findIndex(o => (roll -= o) < 0); if (item < 0) item = 0;
+      const qty = item < 5 && good.every(Boolean) ? 2 : 1;
+      s.counts[item] += qty; if (item < 5) s.stock[item] += qty;
+      s.left = s.left > 1 ? s.left - 1 : 30; next(); extra = {find: {item, qty, good}};
+    }
+    return structuredClone({...s, ...extra});
+  };
+}
 
 export function start(g) {
   const bar = document.querySelector('#hud .bottom');
@@ -32,101 +58,158 @@ export function start(g) {
   const d = document.createElement('dialog'); d.className = 'cave raw'; document.body.append(d);
   const $ = s => d.querySelector(s);
 
-  let counts = ITEMS.map(() => 0), taps = null, shown = 0, ready = false, settled = true, lastTap = 0, visit = 0, chain = Promise.resolve();
-  const key = 'fm.cave.1.' + (g.state?.playerId || 'guest');
-
-  // One step: `at` is the tap count this tap builds on; null only reads.
-  async function step(at) {
-    if (g.online) return (await import('./online/backend.js')).caveStep(at);
-    // Guest playtest on this device
-    if (at === null) {
-      try { const old = JSON.parse(localStorage.getItem(key)); counts = counts.map((_, i) => Number.isSafeInteger(old?.[i]) ? old[i] : 0); } catch { /* start empty */ }
-      return {taps: taps || 0, counts, item: null};
-    }
-    let item = null;
-    if ((at + 1) % 3 === 0) {
-      let roll = Math.random() * 100; item = ITEMS.findIndex(x => (roll -= x.pct) < 0); if (item < 0) item = 0;
-      counts = counts.map((n, i) => n + (i === item));
-      try { localStorage.setItem(key, JSON.stringify(counts)); } catch { /* private mode: this visit only */ }
-    }
-    return {taps: at + 1, counts, item};
-  }
+  // phase: 'load' (reading), 'down' (no answer), 'hit', 'wait' (server draws), 'found', 'done' (none left today)
+  let s = null, phase = 'load', shown = 0, times = [], good = [], from = 0, last = 0, visit = 0, frame = 0, pending = null, local = null;
+  const api = async (action, args = {}) => g.online ? (await import('./online/backend.js')).cave(action, args) : (local ||= practice())(action, args);
 
   function build() {
     if (d.firstChild) return;
     d.innerHTML = `<div class="cvStage"><header><button type="button" id="cvBack" aria-label="${L('Kembali ke kebun', 'Back to the garden')}">←</button><h2>Gua Kristal</h2><button type="button" id="cvBag">${L('Koleksi', 'Collection')}</button></header>
+      <div class="cvLeft"></div>
       <button type="button" id="cvRock" aria-label="${L('Ketuk batu', 'Hit the rock')}"><i class="cvGlow"></i><img class="cvStone" alt=""><img class="cvPick" alt="" src="${art('cangkul')}"></button>
-      <footer><output aria-live="polite"></output><button type="button" id="cvHit"></button><small></small></footer>
-      <section hidden><h3></h3><div class="cvGrid"></div></section></div>`;
+      <footer><output aria-live="polite"></output><div class="cvBar"><i class="cvZone"></i><i class="cvMark"></i></div><div class="cvDots"><i></i><i></i><i></i></div>
+      <button type="button" id="cvHit"></button><small></small></footer>
+      <section hidden></section></div>`;
     $('#cvBack').onclick = () => d.close();
-    $('#cvRock').onclick = $('#cvHit').onclick = tap;
-    $('#cvBag').onclick = () => { sfx.ui('open'); $('section').hidden ? bag() : ($('section').hidden = true, $('#cvBag').textContent = L('Koleksi', 'Collection')); };
+    // pointerdown, not click: the hit counts when the finger lands.
+    for (const b of [$('#cvRock'), $('#cvHit')]) {
+      b.onpointerdown = e => { if (e.button) return; e.preventDefault(); tap(e.timeStamp); };
+      b.onclick = e => { if (!e.detail) tap(); };  // keyboard and screen readers
+    }
+    $('#cvBag').onclick = () => { sfx.ui('open'); if ($('section').hidden) bag(); else shut(); };
   }
-  const status = (text, warn) => { const s = $('small'); s.textContent = text; s.classList.toggle('warn', !!warn); };
-  const saved = () => status(g.online ? L('Disimpan dalam akaun', 'Saved to your account') : L('Disimpan pada peranti ini', 'Saved on this device'));
+  const say = (text, warn) => { const x = $('small'); x.textContent = text; x.classList.toggle('warn', !!warn); };
+  const out = html => { $('output').innerHTML = html; };
+  function left() {
+    $('.cvLeft').textContent = !s ? '' : L(`Batu hari ini: ${s.left} / ${s.daily}`, `Rocks today: ${s.left} / ${s.daily}`);
+  }
+  function dots() { d.querySelectorAll('.cvDots i').forEach((x, i) => { x.className = i < good.length ? (good[i] ? 'ok' : 'no') : ''; }); }
 
+  // The marker sweeps while a hit is awaited; it starts again at the left for every hit.
+  function sweep() {
+    cancelAnimationFrame(frame);
+    const r = s.rock, mark = $('.cvMark'), zone = $('.cvZone');
+    zone.style.left = r.zones[shown] - r.window + '%'; zone.style.width = r.window * 2 + '%';
+    const step = () => {
+      if (phase !== 'hit' || !d.open) return;
+      mark.style.left = (from ? place(Math.max(0, performance.now() - from), r.periods[shown]) : 0) + '%';
+      frame = requestAnimationFrame(step);
+    };
+    from = performance.now(); step();
+  }
   function rock() {
-    const st = $('.cvStage'); delete st.dataset.rarity; st.classList.remove('found');
-    $('.cvStone').src = art('batu-' + (shown + 1));
-    $('output').textContent = [L('Ketuk batu 3 kali', 'Hit the rock 3 times'), L('Batu retak!', 'It cracked!'), L('Sekali lagi!', 'Once more!')][shown];
-    $('#cvHit').textContent = `${L('Lombong', 'Mine')} · ${shown}/3`;
+    const st = $('.cvStage'); delete st.dataset.rarity; st.classList.remove('found'); $('.fdrCine')?.remove();
+    shown = 0; times = []; good = []; pending = null; left(); dots();
+    $('.cvStone').src = art('batu-1');
+    if (!s.rock) {
+      phase = 'done'; st.classList.add('idle');
+      out(L('Batu hari ini sudah habis!', 'No rocks left today!')); $('#cvHit').textContent = L('Kembali ke kebun', 'Back to the garden');
+      return say(L('30 batu baharu setiap hari, 12 tengah malam.', '30 new rocks every day at midnight, Malaysia time.'));
+    }
+    phase = 'hit'; st.classList.remove('idle');
+    out(L('Ketuk semasa penanda di zon emas', 'Hit while the marker is in the gold zone')); $('#cvHit').textContent = L('KETUK!', 'HIT!');
+    say(L('3 ketukan tepat = kristal 2x ganda', '3 good hits = double crystals'));
+    sweep();
   }
-  function find(i, isNew) {
-    const it = ITEMS[i], st = $('.cvStage'), rank = ORDER.indexOf(it.rarity);
-    st.dataset.rarity = it.rarity; st.classList.add('found');
+  function find(f, isNew) {
+    const it = ITEMS[f.item], st = $('.cvStage'), rank = ORDER.indexOf(it.rarity), got = f.seed || f.pet;
+    phase = 'found'; last = performance.now();
+    st.dataset.rarity = it.rarity; st.classList.add('found'); left();
     $('.cvStone').src = art(it.img);
-    $('output').innerHTML = `<b class="cvTier">${it.rarity}</b>${isNew ? `<b class="cvNew">${L('BAHARU', 'NEW')}</b>` : ''}<span>+1 ${it.name}</span>`;
-    $('#cvHit').textContent = L('Batu baharu', 'New rock');
+    const mut = f.seed?.mutation && f.seed.mutation !== 'normal' ? f.seed.mutation[0].toUpperCase() + f.seed.mutation.slice(1) + ' ' : '';
+    out(`<b class="cvTier">${it.rarity}</b>${isNew ? `<b class="cvNew">${L('BAHARU', 'NEW')}</b>` : ''}<span>+${f.qty} ${mut}${it.name}</span>`);
+    $('#cvHit').textContent = L('Batu seterusnya', 'Next rock');
+    say(got?.full ? (f.seed ? L('Stok benih penuh (999)', 'Seed stack full (999)') : L('Senarai pet penuh', 'Pet list full'))
+      : f.seed ? L('Masuk ke Benih. Boleh ditanam!', 'Added to Seeds. Plant it!') : f.pet ? L('Masuk ke Pet saya. Boleh dipakai!', 'Added to My pets. Equip it!') + (f.pet.shiny ? ' ✦ Shiny' : '')
+      : f.qty > 1 ? L('3 ketukan tepat! Kristal berganda!', '3 good hits! Double crystals!') : L('Jual kristal dalam Koleksi', 'Sell crystals in Collection'));
     sfx.fishing('catch', rank); haptics.buzz(rank >= 4 ? [40, 40, 60, 40, 120] : [25, 30, 40]);
+    if (got && g.online) {
+      g.reloadJettyBalance?.(); g.checkAchievements?.();
+      const id = visit;
+      if (finders.RANKED(it.rarity)) finders.fresh(it.key).then(n => { if (n && id === visit && phase === 'found') finders.showOn(st, n); }).catch(() => {});
+    }
   }
+  function shut() { $('section').hidden = true; $('#cvBag').textContent = L('Koleksi', 'Collection'); if (phase === 'hit') sweep(); }
   function bag() {
-    $('section h3').textContent = `${L('Koleksi Gua', 'Cave collection')} · ${counts.filter(n => n > 0).length}/${ITEMS.length}`;
-    $('.cvGrid').innerHTML = ITEMS.map((it, i) => `<figure data-rarity="${it.rarity}"${counts[i] ? '' : ' class="cvLocked"'}><img alt="" src="${art(it.img)}"><b>${counts[i] ? it.name : '???'}</b><small>${counts[i] ? '×' + Number(counts[i]).toLocaleString('en-US') + ' · ' : ''}${it.pct}%</small></figure>`).join('');
-    $('section').hidden = false; $('#cvBag').textContent = L('Tutup', 'Close');
+    if (!s) return;
+    const pct = i => s.odds[i] / 1000 + '%', worth = s.stock.reduce((a, n, i) => a + n * s.prices[i], 0);
+    const card = (it, i) => {
+      const own = s.counts[i] > 0, n = s.stock[i];
+      return `<figure data-rarity="${it.rarity}"${own ? '' : ' class="cvLocked"'}><img alt="" src="${art(it.img)}"><b>${own ? it.name : '???'}</b>
+        <small>${i < 5 ? `${num(s.prices[i])} coin · ` : own ? `×${num(s.counts[i])} · ` : ''}${pct(i)}</small>
+        ${i < 5 ? `<button type="button" data-sell="${i}"${n ? '' : ' disabled'}>${n ? `${L('Jual', 'Sell')} ×${num(n)}` : L('Tiada stok', 'None')}</button>` : `<em>${it.key.startsWith('fruit') ? L('Boleh ditanam', 'Plantable') : L('Boleh dipakai', 'Equippable')}</em>`}</figure>`;
+    };
+    const sec = $('section');
+    sec.innerHTML = `<h3>${L('Kristal', 'Crystals')}</h3><button type="button" id="cvAll"${worth ? '' : ' disabled'}>${L('Jual semua', 'Sell all')} · ${num(worth)} coin</button>
+      <div class="cvGrid">${ITEMS.slice(0, 5).map(card).join('')}</div>
+      <h3>${L('Eksklusif Gua', 'Cave exclusives')} · ${s.counts.slice(5).filter(n => n > 0).length}/6</h3><div class="cvGrid">${ITEMS.slice(5).map((x, i) => card(x, i + 5)).join('')}</div>`;
+    sec.hidden = false; $('#cvBag').textContent = L('Tutup', 'Close');
+    sec.querySelectorAll('[data-sell]').forEach(b => { b.onclick = () => sell([+b.dataset.sell]); });
+    $('#cvAll').onclick = () => sell(s.stock.flatMap((n, i) => n ? [i] : []));
   }
-
-  async function read() {
-    const id = visit;
-    status(L('Menyambung…', 'Connecting…'));
-    const r = await step(null).catch(() => null);
+  let selling = false;
+  async function sell(items) {
+    if (selling || !items.length || phase === 'wait') return;
+    if (!g.online) return g.hud.toast(L('Mod latihan: kristal tidak boleh dijual.', 'Practice: crystals cannot be sold.'));
+    selling = true; const id = visit; $('section').inert = true;
+    const r = await api('sell', {items, request: uuid()}).catch(e => ({error: t(e.message)}));
+    selling = false;
+    if (r?.gain > 0) { sfx.ui('sell'); g.reloadJettyBalance?.(); }
     if (id !== visit) return;
-    if (!Array.isArray(r?.counts)) { ready = false; $('#cvHit').textContent = L('Cuba lagi', 'Try again'); return status(r?.error || L('Sambungan terganggu.', 'Connection lost.'), true); }
-    ({taps, counts} = r); shown = taps % 3; ready = settled = true; chain = Promise.resolve(); rock(); saved();
+    $('section').inert = false;
+    if (!r || r.error) return note(r?.error || L('Sambungan terganggu. Cuba lagi.', 'Connection lost. Try again.'));
+    s = {...s, counts: r.counts, stock: r.stock}; const y = $('section').scrollTop; bag(); $('section').scrollTop = y;
+    note('+' + num(r.gain) + ' coin');
+  }
+  // The garden's toast is under this dialog, so the cave has its own.
+  function note(text) {
+    $('.cvNote')?.remove();
+    const n = document.createElement('div'); n.className = 'cvNote'; n.setAttribute('role', 'status'); n.textContent = text;
+    $('.cvStage').append(n); setTimeout(() => n.remove(), 2200);
   }
 
-  function tap() {
-    const now = performance.now();
-    if (!$('section').hidden) return;
-    if (!ready) { if (now - lastTap > 800) { lastTap = now; read(); } return; }
-    if (now - lastTap < (shown === 3 ? SHOW_MS : TAP_MS) || !settled) return;
-    lastTap = now;
-    if (shown === 3) { shown = 0; sfx.ui('tap'); return rock(); }
-    shown++;
+  function down(why) { phase = 'down'; $('#cvHit').textContent = L('Cuba lagi', 'Try again'); say(why || L('Sambungan terganggu.', 'Connection lost.'), true); }
+  async function read() {
+    const id = visit; phase = 'load'; say(L('Menyambung…', 'Connecting…'));
+    const r = await api('load').catch(e => ({error: t(e.message)}));
+    if (id !== visit) return;
+    if (!r?.odds) return down(r?.error);
+    s = r; rock();
+  }
+  async function finish() {
+    const id = visit, before = s.counts;
+    phase = 'wait'; const slow = setTimeout(() => { if (id === visit) say(L('Menyambung…', 'Connecting…')); }, 900);
+    const [r] = await Promise.all([api('finish', pending).catch(e => ({error: t(e.message), net: true})), wait(320)]);
+    clearTimeout(slow);
+    if (r?.find && id !== visit) { if (r.find.seed || r.find.pet) g.reloadJettyBalance?.(); return; }
+    if (id !== visit) return;
+    if (r?.net || !r) return down(r?.error);  // the same request is sent again, never a second draw
+    if (!r.find) { pending = null; await read(); if (r.error && id === visit) say(r.error, true); return; }
+    pending = null; s = r; good = r.find.good; dots(); find(r.find, !before[r.find.item]);
+  }
+
+  function tap(at) {
+    const now = performance.now(), when = at > 0 && at <= now && now - at < 1000 ? at : now;
+    if (!$('section').hidden || phase === 'load' || phase === 'wait') return;
+    if (phase === 'done') return d.close();
+    if (phase === 'down') { if (now - last > 800) { last = now; if (pending) finish(); else read(); } return; }
+    if (phase === 'found') { if (now - last > SHOW_MS) { last = now; sfx.ui('tap'); rock(); } return; }
+    if (now - last < HIT_MS && shown) return;
+    last = now;
+    const ms = Math.max(0, Math.round(when - from)), ok = Math.abs(place(ms, s.rock.periods[shown]) - s.rock.zones[shown]) <= s.rock.window;
+    cancelAnimationFrame(frame); $('.cvMark').style.left = place(ms, s.rock.periods[shown]) + '%';
+    times.push(ms); good.push(ok); shown++; dots();
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
       $('.cvPick').animate([{transform: 'rotate(30deg)'}, {transform: 'rotate(-55deg)', easing: 'ease-out'}, {transform: 'none'}], 230);
       $('.cvStone').animate([{transform: 'none'}, {transform: 'translate(-3%,1%) scale(.97)'}, {transform: 'translate(2%,0)'}, {transform: 'none'}], {duration: 200, delay: 80});
     }
-    sfx.mine(shown); haptics.buzz(12 + shown * 8);
-    const last = shown === 3, id = visit, before = counts;
-    if (last) { settled = false; $('output').textContent = L('Batu pecah…', 'Breaking…'); } else rock();
-    chain = chain.then(async () => {
-      if (id !== visit || !ready) return;
-      const slow = setTimeout(() => { if (id === visit) status(L('Menyambung…', 'Connecting…')); }, 900);
-      const r = await step(taps).catch(() => null);
-      clearTimeout(slow);
-      if (id !== visit) return;
-      // Refused, or the count moved elsewhere: show what the server has.
-      if (!Array.isArray(r?.counts) || r.taps !== taps + 1) {
-        ready = false; const why = r?.error;
-        await read(); if (why && id === visit) status(why, true);
-        return;
-      }
-      ({taps, counts} = r); saved();
-      if (!last) return;
-      await wait(Math.max(0, lastTap + 260 - performance.now()));
-      if (id !== visit) return;
-      find(r.item, !before[r.item]); lastTap = performance.now(); settled = true;
-    });
+    sfx.mine(shown, ok); haptics.buzz(ok ? [18, 30, 30] : 14);
+    out(`<span class="${ok ? 'cvOk' : 'cvNo'}">${ok ? L('TEPAT!', 'PERFECT!') : L('Hampir!', 'Close!')}</span>`);
+    if (shown === 3) { pending = {rock: s.rock.id, hits: times, request: uuid()}; return finish(); }
+    $('.cvStone').src = art('batu-' + (shown + 1));
+    // Short stop to show where it landed, then the next sweep.
+    const id = visit, n = shown; from = 0; phase = 'load';
+    setTimeout(() => { if (id === visit && shown === n && phase === 'load') { phase = 'hit'; $('section').hidden && sweep(); } }, HIT_MS - 60);
   }
 
   tile.onclick = () => {
@@ -135,10 +218,11 @@ export function start(g) {
     if (g.roll?.auto) g.roll.setAuto(false);
     g.roll?.setState('closed');
     build(); sfx.ui('open');
-    visit++; ready = false; shown = 0; rock(); $('section').hidden = true; $('#cvBag').textContent = L('Koleksi', 'Collection');
+    visit++; s = null; good = []; pending = null; dots(); left(); out(''); $('section').hidden = true; $('section').inert = false;
+    $('#cvBag').textContent = L('Koleksi', 'Collection'); $('.cvStone').src = art('batu-1'); $('.cvStage').classList.remove('found'); $('.cvStage').classList.add('idle');
     d.showModal(); document.body.classList.add('jettyOpen');  // the garden rests behind it
     ['batu-2', 'batu-3'].forEach(n => { new Image().src = art(n); });
     read();
   };
-  d.addEventListener('close', () => { visit++; document.body.classList.remove('jettyOpen'); });
+  d.addEventListener('close', () => { visit++; cancelAnimationFrame(frame); document.body.classList.remove('jettyOpen'); });
 }

@@ -297,12 +297,12 @@ export const sfx = {
   /** A plot's coins burst off the platform. */
   collect() { if (prefs.sfx) { noise({ dur: 0.18, vol: 0.06, from: 4000, to: 9000, q: 2 }); tone(N(84), { dur: 0.12, vol: 0.12, type: 'triangle' }); } },
   /** Collect All: golden fanfare. */
-  // Pickaxe on rock: 1 and 2 crack it, 3 breaks it open.
-  mine(n) {
+  // Pickaxe on rock: 1 and 2 crack it, 3 breaks it open; a well-timed hit rings.
+  mine(n, good) {
     if (hidden || !prefs.sfx) return;
     noise({ dur: 0.09 + n * 0.03, vol: 0.2, from: 2600, to: 500, attackFrac: 0.05 });
     tone(210 - n * 25, { dur: 0.14, vol: 0.3, slide: 0.5, type: 'triangle' });
-    bell(N(84 + n * 3), { dur: 0.35, vol: 0.1 });
+    if (good) [84, 91].forEach((m, i) => bell(N(m + n * 2), { t: i * 0.06, dur: 0.5, vol: 0.13 }));
     if (n === 3) noise({ t: 0.08, dur: 0.35, vol: 0.18, from: 900, to: 180, attackFrac: 0.05 });
   },
   collectAll() {
