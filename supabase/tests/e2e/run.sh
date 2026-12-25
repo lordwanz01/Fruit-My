@@ -25,7 +25,7 @@ one() {
   echo "exit $rc ($((SECONDS - t0)) s)" >> "$OUT/$t.log"
   return $rc
 }
-port=8100; fail=0
+port=${PORT0:-8100}; fail=0  # PORT0: another base, to run two calls side by side
 for t in "${TESTS[@]}"; do
   psql -q -d postgres -c "drop database if exists ${DB}_$t" 2>/dev/null
   psql -q -d postgres -c "create database ${DB}_$t template $DB"
