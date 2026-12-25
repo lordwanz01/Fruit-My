@@ -114,7 +114,7 @@ export function start(g) {
     if (!stone()) {
       phase = 'done'; st.classList.add('idle');
       out(L('Batu hari ini sudah habis!', 'No rocks left today!')); $('#cvHit').textContent = L('Kembali ke kebun', 'Back to the garden');
-      return say(L('30 batu baharu setiap hari, 12 tengah malam.', '30 new rocks every day at midnight, Malaysia time.'));
+      return say(L(`${s.daily} batu baharu setiap hari, 12 tengah malam.`, `${s.daily} new rocks every day at midnight, Malaysia time.`));
     }
     phase = 'hit'; st.classList.remove('idle');
     out(L('Ketuk semasa penanda di zon emas', 'Hit while the marker is in the gold zone')); $('#cvHit').textContent = L('KETUK!', 'HIT!');

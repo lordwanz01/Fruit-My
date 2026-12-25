@@ -1,6 +1,7 @@
 // FRUIT MY · garden extras on the garden screen (owner request 2026-12-23):
 // Plant all, better-seed swap, watering, decorations, red dots.
 // Every change is a server action (g.act); this file only draws and asks.
+import { feedRow, bindFeed } from './shop.js';
 import { DECOR, DECOR_SHOP_OPEN, DECOR_SLOTS, EGGS, petRate } from '../config/gameConfig.js';
 import { RARITIES } from '../../../fruitmy/src/core/rarity.js';
 import { decorSrc } from './gardenArt.js';
@@ -141,6 +142,7 @@ export function plotExtra(hud, n, d, st) {
     html += `<div class="gpRow">${dropIcon}<span class="grow"><b>Siram pokok</b><small>Matang ${gd.waterCut || 10}% lebih awal · sekali setiap tanaman · ${Math.max(0, left)}/${gd.waterMax} lagi hari ini</small></span>
       <button class="pbtn" id="gpWater" ${d.watered || left <= 0 ? 'disabled' : ''}>${d.watered ? 'Sudah disiram' : left <= 0 ? 'Habis' : 'Siram'}</button></div>`;
   }
+  html += feedRow(g, d, st);
   const up = upgradeFor(g, d);
   if (up) {
     const gain = rateOf(g, up) / 2 - st.rate / 2;
@@ -152,6 +154,7 @@ export function plotExtra(hud, n, d, st) {
 }
 export function bindPlotExtra(hud, el, n, d) {
   const g = hud.game;
+  bindFeed(hud, el, n, d);
   el.querySelector('#gpAll')?.addEventListener('click', () => hud.plantAll?.());
   el.querySelector('#gpWater')?.addEventListener('click', async e => {
     e.target.disabled = true;

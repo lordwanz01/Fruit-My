@@ -28,6 +28,7 @@ import {patchHtml} from './patch.js';
 import * as finders from './finders.js';
 import { lowfx } from '../lowfx.js';
 import { mood } from './ambience.js';
+import { shopHtml, bindShop } from './shop.js';
 import { applyOwn, openStyleShop, nameHtml as styledName, frameCls } from './cosmetics.js';
 
 const $ = (id) => document.getElementById(id);
@@ -366,6 +367,7 @@ export class Hud {
         <p class="note">Rankings are unavailable in this guest playtest.</p>`,
       shop: () => `
         <h2>${icon('shop')} Shop</h2>
+        ${shopHtml(g)}
         ${g.online ? `<button class="tog raw csShopRow" id="styleShop"><span class="grow"><b>${L('Gaya Pemain', 'Player Style')}</b><small>${L('Warna nama dan bingkai profil · beli dengan coin', 'Name colours and profile frames · bought with coins')}</small></span>${icon('sparkle')}</button>` : ''}
         <h4>${L('Pembelian', 'Purchases')} ${SOON('a later phase')}</h4>
         <div class="list">
@@ -374,7 +376,7 @@ export class Hud {
         </div>
         <p class="note">No paid coins, no paid luck and no paid exclusive rarities. Purchases are disabled in this guest playtest.</p>`,
     };
-    this.openSheet(P[name](),name==='index'?el=>this.bindAlbum(el):name==='shop'?el=>{const b=el.querySelector('#styleShop');if(b)b.onclick=()=>openStyleShop(this)}:null,name);
+    this.openSheet(P[name](),name==='index'?el=>this.bindAlbum(el):name==='shop'?el=>{bindShop(this,el);const b=el.querySelector('#styleShop');if(b)b.onclick=()=>openStyleShop(this)}:null,name);
   }
 
   // ------------------------------------------------------------ seed inventory
@@ -830,7 +832,7 @@ export class Hud {
             <button class="pbtn gold" id="collectOne" ${st.pending > 0 ? '' : 'disabled'}>${icon('coin')} Collect</button>
             <button class="pbtn alt" id="removePlant">Remove plant</button>
           </div>
-          <p class="note">Collecting never removes the fruit. Pending income is capped at 8 hours.</p>`;
+          <p class="note">${L('Mengutip tidak membuang buah. Pendapatan tertunggak dihadkan','Collecting never removes the fruit. Pending income is capped at')} ${+((d.capMs || 8 * 3600e3) / 3600e3).toFixed(1)} ${L('jam','hours')}.</p>`;
       }
     }
     // Garden extras: Plant all, water, swap to a better seed (ui/gardenPlus.js)
