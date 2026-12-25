@@ -2,7 +2,7 @@
 // Three good hits double the crystals. 30 rocks a day.
 // Online the server (public.cave) picks the zones, works out from the hit times which hits
 // were good, draws the find and keeps crystals, seeds, pets and coins. This file shows it.
-import {playReveal} from './caveReveal.js';
+import {playReveal, primeFilm, warmFilm} from './caveReveal.js';
 import {lang, t} from './i18n.js';
 import {sfx} from './audio/sfx.js';
 import {haptics} from './haptics.js';
@@ -124,21 +124,23 @@ export function start(g) {
   function find(f, isNew) {
     clearReveal();
     const it = ITEMS[f.item], st = $('.cvStage'), rank = ORDER.indexOf(it.rarity), got = !f.preview && (f.seed || f.pet);
-    phase = 'found'; last = performance.now();
+    const hitAt = last; phase = 'found'; last = performance.now();
     st.dataset.rarity = it.rarity; st.classList.add('found'); left();
-    $('.cvStone').src = art(it.img);
-    if (['legendary', 'mythic', 'secret'].includes(it.rarity)) {
-      stopReveal = playReveal(st, it.rarity);
-    }
+    const buzz = () => haptics.buzz(rank >= 4 ? [40, 40, 60, 40, 120] : [25, 30, 40]);
+    const news = () => { if (got && g.online) g.checkAchievements?.(); };  // has a sound: after the film
+    const prize = () => { $('.cvStone').src = art(it.img); }, plain = () => { sfx.fishing('catch', rank); buzz(); };
+    if (rank >= 4) {
+      $('.cvStone').src = art('batu-3');
+      stopReveal = playReveal(st, it.rarity, it.img, {prize, plain, shown: buzz, over: news, after: hitAt + 600});
+    } else { prize(); plain(); news(); }
     const mut = f.seed?.mutation && f.seed.mutation !== 'normal' ? f.seed.mutation[0].toUpperCase() + f.seed.mutation.slice(1) + ' ' : '';
     out(`<b class="cvTier">${it.rarity}</b>${isNew ? `<b class="cvNew">${L('BAHARU', 'NEW')}</b>` : ''}<span>+${f.qty} ${mut}${it.name}</span>`);
     $('#cvHit').textContent = L('Batu seterusnya', 'Next rock');
     say(f.preview ? L('Pratonton pemilik · tiada ganjaran', 'Owner preview · no reward') : got?.full ? (f.seed ? L('Stok benih penuh (999)', 'Seed stack full (999)') : L('Senarai pet penuh', 'Pet list full'))
       : f.seed ? L('Masuk ke Benih. Boleh ditanam!', 'Added to Seeds. Plant it!') : f.pet ? L('Masuk ke Pet saya. Boleh dipakai!', 'Added to My pets. Equip it!') + (f.pet.shiny ? ' ✦ Shiny' : '')
       : f.qty > 1 ? L('3 ketukan tepat! Kristal berganda!', '3 good hits! Double crystals!') : L('Jual kristal dalam Koleksi', 'Sell crystals in Collection'));
-    sfx.fishing('catch', rank); haptics.buzz(rank >= 4 ? [40, 40, 60, 40, 120] : [25, 30, 40]);
     if (got && g.online) {
-      g.reloadJettyBalance?.(); g.checkAchievements?.();
+      g.reloadJettyBalance?.();
       const id = visit;
       if (finders.RANKED(it.rarity)) finders.fresh(it.key).then(n => { if (n && id === visit && phase === 'found') finders.showOn(st, n); }).catch(() => {});
     }
@@ -160,6 +162,7 @@ export function start(g) {
     // Owner only: tap any card to see its find screen (nothing is given, no rock is used).
     if (admin) sec.insertAdjacentHTML('afterbegin', `<p class="cvOwner">${L('Pemilik: pilih cara, kemudian tekan mana-mana gambar (tiada ganjaran).', 'Owner: choose how, then tap any picture (no reward).')}<span>${[L('Dari pecah batu', 'Break the rock'), L('Terus ke kesan', 'Effect only')].map((x, i) => `<button type="button" data-how="${i}" aria-pressed="${!!i === direct}">${x}</button>`).join('')}</span></p>`);
     sec.querySelectorAll('[data-how]').forEach(b => { b.onclick = () => { sfx.ui('tap'); direct = b.dataset.how === '1'; sec.querySelectorAll('[data-how]').forEach(x => x.setAttribute('aria-pressed', x === b)); }; });
+    stopReveal?.settle?.();  // a film must not go on (or be heard) behind the list
     sec.hidden = false; $('#cvBag').textContent = L('Tutup', 'Close');
     if (admin) sec.querySelectorAll('figure').forEach((x, i) => { x.querySelector('img').onclick = () => preview(i); });
     sec.querySelectorAll('[data-sell]').forEach(b => { b.onclick = () => sell([+b.dataset.sell]); });
@@ -251,13 +254,14 @@ export function start(g) {
     // Like the jetty: a rare-roll cinematic must not start behind this screen.
     if (g.roll?.auto) g.roll.setAuto(false);
     g.roll?.setState('closed');
-    build(); sfx.ui('open');
+    build(); sfx.ui('open'); primeFilm();
     visit++; s = null; good = []; pending = null; dots(); left(); out(''); $('section').hidden = true; $('section').inert = false;
     $('#cvBag').textContent = L('Koleksi', 'Collection'); $('.cvStone').src = art('batu-1'); $('.cvStage').classList.remove('found'); $('.cvStage').classList.add('idle');
     d.showModal(); document.body.classList.add('jettyOpen');  // the garden rests behind it
     if (g.online && g.social) Promise.resolve(g.isAdmin ??= g.social.admin('whoami').then(r => !!r?.admin, () => false)).then(ok => { admin = !!ok; });
     // Also the reveal backgrounds (small), so a rare find on a slow connection never opens on an empty one.
     ['batu-2', 'batu-3', 'cave-fx/legendary', 'cave-fx/mythic', 'cave-fx/secret'].forEach(n => { new Image().src = art(n); });
+    const id = visit; setTimeout(() => { if (id === visit && d.open) warmFilm(); }, 2500);
     read();
   };
   d.addEventListener('close', () => { clearReveal(); visit++; cancelAnimationFrame(frame); document.body.classList.remove('jettyOpen'); });

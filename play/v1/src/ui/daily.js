@@ -23,8 +23,8 @@ const CAL = '<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient i
   + '<path class="dlTick" d="M15 30l6 6 12-12" fill="none" stroke="#14a37a" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 // Daily garden missions (owner request 2026-12-23): counted and paid by the server.
 const MISSION = EN
-  ? {collect: 'Collect garden coins', roll: 'Roll seeds', plant: 'Plant seeds', water: 'Water plants', visitor: 'Tap visiting animals', hatch: 'Hatch an egg', rare: 'Roll a Rare seed or better'}
-  : {collect: 'Kutip coin kebun', roll: 'Roll benih', plant: 'Tanam benih', water: 'Siram pokok', visitor: 'Tekan haiwan pelawat', hatch: 'Tetas telur', rare: 'Roll benih Rare atau lebih tinggi'};
+  ? {collect: 'Collect garden coins', roll: 'Roll seeds', plant: 'Plant seeds', water: 'Water plants', visitor: 'Check the garden', hatch: 'Hatch an egg', rare: 'Roll a Rare seed or better'}
+  : {collect: 'Kutip coin kebun', roll: 'Roll benih', plant: 'Tanam benih', water: 'Siram pokok', visitor: 'Semak kebun', hatch: 'Tetas telur', rare: 'Roll benih Rare atau lebih tinggi'};
 const missionsOf = g => g.state?.garden?.missions;
 const missionReady = m => !!m && (m.list.some(x => !x.claimed && x.progress >= x.goal) || (!m.bonusClaimed && m.list.every(x => x.claimed)));
 let lastDaily = null, gameRef = null;
@@ -77,6 +77,25 @@ export function openDaily(hud, r) {
       if (d?.missionPaid) { sfx.ui('sell'); hud.toast(`${EN ? 'Mission reward' : 'Ganjaran misi'} · +${d.missionPaid.toLocaleString('en-US')} coin`, 2600); }
       openDaily(hud, lastDaily || r);
     });
+    // "Check the garden" replaces the visiting animals (owner request 2026-12-25): the same
+    // server action, ready again every 4 to 8 minutes.
+    const look = el.querySelector('[data-check]');
+    if (look) {
+      const paintLook = () => {
+        const gd = g.state.garden, sec = Math.ceil((gd.visitorAt - Date.now() - (g.clock || 0)) / 1000);
+        look.disabled = sec > 0 || !gd.visitorLeft;
+        look.textContent = sec > 0 && gd.visitorLeft ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : EN ? 'Check' : 'Semak';
+      };
+      paintLook();
+      const timer = setInterval(() => look.isConnected ? paintLook() : clearInterval(timer), 1000);
+      look.onclick = async () => {
+        clearInterval(timer); look.disabled = true;
+        const v = (await g.act('visitor'))?.visitor;
+        if (v?.coins) { sfx.ui('sell'); hud.toast(`${EN ? 'Garden checked' : 'Kebun disemak'} · +${v.coins.toLocaleString('en-US')} coin`, 2600); }
+        else if (v?.seed) { sfx.ui('saved'); hud.toast(EN ? 'Garden checked · you found 1 seed' : 'Kebun disemak · anda jumpa 1 benih', 2600); }
+        openDaily(hud, lastDaily || r);
+      };
+    }
     const later = el.querySelector('#dlLater'); if (later) later.onclick = () => hud.closeSheet();
     const b = el.querySelector('#dlClaim'); if (!b) return;
     b.onclick = async () => {
@@ -101,7 +120,7 @@ function missionsHtml(m) {
       return `<div class="gm-row${x.claimed ? ' taken' : done ? ' ready' : ''}">
         <div><b>${MISSION[x.id] || x.id}</b><small>${x.progress} / ${x.goal} · ${x.reward.toLocaleString('en-US')} coin</small>
         <i><em style="width:${Math.round(x.progress / x.goal * 100)}%"></em></i></div>
-        ${x.claimed ? `<span>${T.got}</span>` : `<button class="pbtn gold" data-gm="${i}" ${done ? '' : 'disabled'}>${T.claim}</button>`}</div>`;
+        ${x.claimed ? `<span>${T.got}</span>` : x.id === 'visitor' && !done ? '<button class="pbtn gold" data-check></button>' : `<button class="pbtn gold" data-gm="${i}" ${done ? '' : 'disabled'}>${T.claim}</button>`}</div>`;
     }).join('')}
     <div class="gm-row bonus${m.bonusClaimed ? ' taken' : all ? ' ready' : ''}"><div><b>${EN ? 'Bonus: finish all three' : 'Bonus: siapkan ketiga-tiga misi'}</b><small>${m.bonus.toLocaleString('en-US')} coin</small></div>
       ${m.bonusClaimed ? `<span>${T.got}</span>` : `<button class="pbtn gold" data-gm="3" ${all ? '' : 'disabled'}>${T.claim}</button>`}</div></div>`;
