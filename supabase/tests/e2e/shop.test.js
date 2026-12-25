@@ -18,19 +18,19 @@ await open();console.log('closed: new shop shown',!!await p.$('#shBox'),'| style
 await q('select private.shop_open()');await q('select private.stall_open()');await q('update public.player_state set coins=0');
 await p.reload();await home();await open();console.log('no coins: buttons that can be pressed',await p.$$eval('#shBox [data-price]:not(:disabled)',e=>e.length));
 await q('update public.player_state set coins=600000');await p.reload();await home();await open();
-console.log('daily:',await p.$$eval('.shRow',e=>e.length),'items | clock',/^\d\d:\d\d:\d\d$/.test(await text('#shClock')),'| broken words',/undefined|null|NaN/.test(await text('#shBox')),'| pictures',await p.$$eval('.shPic img',e=>e.every(i=>i.naturalWidth>0)));
+console.log('daily:',await p.$$eval('.shRow',e=>e.length),'items | clock',/^\d\d:\d\d:\d\d$/.test(await text('#shClock')),'| banner',await p.$eval('.shHero img',e=>e.naturalWidth),'| broken words',/undefined|null|NaN/.test(await text('#shBox')),'| pictures',await p.$$eval('.shPic img',e=>e.every(i=>i.naturalWidth>0)));
 for(const [w,h] of [[320,568],[360,740],[390,844],[844,390]]){await p.setViewportSize({width:w,height:h});await p.waitForTimeout(400);
  for(const t of ['up','daily']){await tab(t);console.log(`size ${w}x${h} ${t}:`,await p.evaluate(()=>{const B=document.querySelector('#sheetBody'),r=[...document.querySelectorAll('.shRow')];return (B.scrollWidth>B.clientWidth+1?'WIDER THAN SCREEN':'fits')+' | cut '+r.filter(x=>x.scrollWidth>x.clientWidth+1).length+' | text width '+Math.min(...r.map(x=>Math.round(x.querySelector('.grow').getBoundingClientRect().width)))+' | small buttons '+[...document.querySelectorAll('#shBox button')].filter(x=>x.getBoundingClientRect().height<43).length}));await p.screenshot({path:out+`/shop-${t}-${w}.png`})}}
 await p.setViewportSize({width:390,height:844});await p.waitForTimeout(400);
 // one tap never buys
 let c0=await coins();await tab('up');await p.tap('[data-up=gudang]');await p.waitForTimeout(3400);console.log('one tap: coins',await coins()-c0,'|',await text('[data-up=gudang]'));
-await buy('[data-up=gudang]');console.log('Gudang 1:',await coins()-c0,'|',JSON.stringify((await mine()).up),'|',await text('.shRow .grow'));
+await buy('[data-up=gudang]');await p.screenshot({path:out+'/shop-new.png'});console.log('Gudang 1:',await coins()-c0,'|',JSON.stringify((await mine()).up),'|',await text('.shRow .grow'));
 // the answer is lost once: paid once
 c0=await coins();let lost=0;await p.route('**/rpc/game_action',async x=>{if(!lost++){await x.fetch();return x.abort()}await x.continue()});await buy('[data-up=beliung]');await p.waitForTimeout(2500);await p.unroute('**/rpc/game_action');console.log('lost answer:',await coins()-c0,'|',JSON.stringify((await mine()).up),'| panel usable',await p.evaluate(()=>!document.querySelector('#shBox').inert),'|',await p.$$eval('.shDots',e=>e.map(x=>x.querySelectorAll('.on').length).join()));
-c0=await coins();for(let i=0;i<3;i++)await buy('[data-up=kaunter]');console.log('Kaunter 1-3:',await coins()-c0,'| sold out',!await p.$('[data-up=kaunter]'));await p.screenshot({path:out+'/shop-up.png'});
+c0=await coins();for(let i=0;i<3;i++)await buy('[data-up=kaunter]');console.log('pictures by level:',await p.$$eval('.shUp img',e=>e.map(x=>x.src.split('/').pop()).join()));console.log('Kaunter 1-3:',await coins()-c0,'| sold out',!await p.$('[data-up=kaunter]'));await p.screenshot({path:out+'/shop-up.png'});
 // daily items until sold out
 const items=(await q('select private.shop_items(private.my_day()) x'))[0].x;await tab('daily');
-for(let i=0;i<4;i++){c0=await coins();for(let k=0;k<items[i].max;k++){await buy(`[data-item="${i}"]`);if(await p.$('#shOk')){if(!k)await p.screenshot({path:out+'/shop-pack.png'});await p.tap('#shOk');await p.waitForTimeout(400)}}
+for(let i=0;i<4;i++){c0=await coins();for(let k=0;k<items[i].max;k++){await buy(`[data-item="${i}"]`);if(await p.$('.shBurst')){if(!k)await p.screenshot({path:out+'/shop-burst.png'});await p.waitForSelector('#shOk',{state:'visible'});await p.waitForTimeout(500);if(!k)await p.screenshot({path:out+'/shop-pack.png'});await p.tap('#shOk');await p.waitForTimeout(400)}}
  console.log('item '+i+' paid right',await coins()-c0===-items[i].max*items[i].price,'| sold out',!await p.$(`[data-item="${i}"]`),'| panel',await p.$$eval('.shRow',e=>e.length))}
 await p.screenshot({path:out+'/shop-soldout.png'});
 // Baja in the plot card

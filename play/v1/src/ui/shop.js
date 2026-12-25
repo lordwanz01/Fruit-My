@@ -15,14 +15,12 @@ const DAY = 864e5, KL = 8 * 36e5;
 const shopOf = g => g.state?.garden?.shop || null;
 const now = g => Date.now() + (g.clock || 0);
 const klDay = g => new Date(now(g) + KL).toISOString().slice(0, 10);
-const pic = src => new URL('../../assets/' + src, import.meta.url).href;
-const barn = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 20 24 6l19 14v22H5z" fill="#c8452f" stroke="#6d1d12" stroke-width="2"/><path d="M3 21 24 5l21 16-3 4L24 11 6 25z" fill="#ffe2a6" stroke="#8a4b18" stroke-width="1.6"/><path d="M15 27h18v15H15z" fill="#7a2415" stroke="#ffe2a6" stroke-width="2"/><path d="m15 27 18 15m0-15L15 42" stroke="#ffe2a6" stroke-width="2"/><circle cx="24" cy="19" r="3.4" fill="#ffd257" stroke="#8a4b18" stroke-width="1.4"/></svg>';
-const sack = '<svg class="gpIco" viewBox="0 0 48 48" aria-hidden="true"><path d="M14 13c-6 7-9 15-7 24 1 4 5 6 17 6s16-2 17-6c2-9-1-17-7-24z" fill="#d9a35c" stroke="#6b3f14" stroke-width="2"/><path d="M13 6c4 2 18 2 22 0l-2 8H15z" fill="#f0c485" stroke="#6b3f14" stroke-width="2"/><path d="M14 14h20" stroke="#2f7a2a" stroke-width="3.4" stroke-linecap="round"/><path d="M24 37V27m0 2c-1-5-5-6-9-6 0 5 4 7 9 6zm0-2c0-4 4-6 9-6 0 5-4 7-9 6z" fill="#5fd35a" stroke="#1f5a1c" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+const art = name => `<img alt="" draggable="false" src="${new URL('../../assets/kedai/' + name + '.webp', import.meta.url).href}">`;
 
 const UPS = {
-  gudang: { n: ['Gudang', 'Barn'], img: barn, d: h => L(`Kebun simpan coin sehingga ${h} jam semasa anda tiada`, `The garden keeps coins for up to ${h} hours while you are away`), base: 8, u: ['jam', 'hours'] },
-  beliung: { n: ['Beliung', 'Pickaxe'], img: `<img alt="" src="${pic('cangkul.webp')}">`, d: x => L(`${x} batu setiap hari di Gua Kristal`, `${x} rocks a day in the Crystal Cave`), base: 30, u: ['batu', 'rocks'] },
-  kaunter: { n: ['Kaunter Gerai', 'Stall Counter'], img: `<img alt="" src="${pic('gerai/ikon.webp')}">`, d: x => L(`${x} pelanggan setiap hari di Gerai`, `${x} customers a day at the Stall`), base: 6, u: ['pelanggan', 'customers'] },
+  gudang: { n: ['Gudang', 'Barn'], d: h => L(`Kebun simpan coin sehingga ${h} jam semasa anda tiada`, `The garden keeps coins for up to ${h} hours while you are away`), base: 8, u: ['jam', 'hours'] },
+  beliung: { n: ['Beliung', 'Pickaxe'], d: x => L(`${x} batu setiap hari di Gua Kristal`, `${x} rocks a day in the Crystal Cave`), base: 30, u: ['batu', 'rocks'] },
+  kaunter: { n: ['Kaunter Gerai', 'Stall Counter'], d: x => L(`${x} pelanggan setiap hari di Gerai`, `${x} customers a day at the Stall`), base: 6, u: ['pelanggan', 'customers'] },
 };
 
 function itemView(g, it, s) {
@@ -30,14 +28,14 @@ function itemView(g, it, s) {
     const f = fruitInfo(it.fruit), have = g.state.seeds.get(it.fruit + '|normal')?.count || 0;
     return { img: fruitImg(it.fruit, 'normal'), rarity: f.rarity, name: `${L('Benih', 'Seed')} ${f.name}${it.n > 1 ? ' x' + it.n : ''}`, d: L(`Untuk resipi Gerai atau ditanam. Anda ada ${have}.`, `For Stall recipes or planting. You have ${have}.`) };
   }
-  if (it.kind === 'feed') return { img: sack, name: `${L('Baja', 'Fertiliser')}${it.n > 1 ? ' x' + it.n : ''}`, d: L(`Satu pokok masak ${s.feedMin} minit lebih awal. Anda ada ${s.feed}.`, `One plant is ripe ${s.feedMin} minutes sooner. You have ${s.feed}.`) };
+  if (it.kind === 'feed') return { img: art(it.n > 1 ? 'baja-4' : 'baja-1'), name: `${L('Baja', 'Fertiliser')}${it.n > 1 ? ' x' + it.n : ''}`, d: L(`Satu pokok masak ${s.feedMin} minit lebih awal. Anda ada ${s.feed}.`, `One plant is ripe ${s.feedMin} minutes sooner. You have ${s.feed}.`) };
   const r = RARITIES[it.rarity];
-  return { img: icon('seeds'), rarity: it.rarity, name: `${L('Pek Benih', 'Seed Pack')} ${r.label}`, d: L(`${it.n} benih ${r.label} rawak, dengan peluang mutasi biasa.`, `${it.n} random ${r.label} seeds, with the normal mutation chance.`) };
+  return { img: art('pek-' + it.rarity), rarity: it.rarity, name: `${L('Pek Benih', 'Seed Pack')} ${r.label}`, d: L(`${it.n} benih ${r.label} rawak, dengan peluang mutasi biasa.`, `${it.n} random ${r.label} seeds, with the normal mutation chance.`) };
 }
 const price = (g, coins, attr) => `<button class="pbtn ${g.state.coins >= coins ? 'gold' : 'alt'}" ${attr} data-price="${coins}" ${g.state.coins >= coins ? '' : 'disabled'}>${icon('coin')} ${fmtCoins(coins)}</button>`;
 
 function daily(g, s) {
-  return `<p class="lead">${L('Barang bertukar dalam', 'New items in')} <b id="shClock"></b></p><div class="list">${s.items.map((it, i) => {
+  return `<p class="lead shTime">${L('Barang bertukar dalam', 'New items in')} <b id="shClock"></b></p><div class="list">${s.items.map((it, i) => {
     const v = itemView(g, it, s), left = it.max - (s.bought[i] || 0);
     return `<div class="row shRow"${v.rarity ? ` style="--rc:${RARITIES[v.rarity].ui}"` : ''}><span class="shPic">${v.img}</span><span class="grow"><b>${v.name}</b><small>${v.d}</small><small class="shLeft">${left > 0 ? L(`Boleh beli ${left} kali lagi hari ini`, `${left} more today`) : L('Habis untuk hari ini', 'Sold out for today')}</small></span>${
       left > 0 ? price(g, it.price, `data-item="${i}"`) : `<button class="pbtn alt" disabled>${L('Habis', 'Sold out')}</button>`}</div>`;
@@ -46,13 +44,20 @@ function daily(g, s) {
 function upgrades(g, s) {
   return `<p class="lead">${L('Beli sekali, kekal selamanya.', 'Buy once, keep for ever.')}</p><div class="list">${Object.entries(UPS).map(([k, u]) => {
     const lv = s.up[k] || 0, cfg = s.upgrades[k], max = cfg.price.length, at = l => u.base + (l ? cfg.add[l - 1] : 0);
-    return `<div class="row shRow"><span class="shPic">${u.img}</span><span class="grow"><b>${L(...u.n)}</b><span class="shDots" role="img" aria-label="${L('Tahap', 'Level')} ${lv}/${max}">${cfg.price.map((_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</span><small>${u.d(at(lv))}</small>${
+    return `<div class="row shRow shUp${lv ? ' own' : ''}" data-k="${k}"><span class="shPic">${art(k + '-' + Math.max(1, lv))}</span><span class="grow"><b>${L(...u.n)}</b><span class="shDots" role="img" aria-label="${L('Tahap', 'Level')} ${lv}/${max}">${cfg.price.map((_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</span><small>${u.d(at(lv))}</small>${
       lv < max ? `<small class="shLeft">${L('Seterusnya', 'Next')}: ${at(lv)} → ${at(lv + 1)} ${L(...u.u)}</small>` : ''}</span>${
       lv < max ? price(g, cfg.price[lv], `data-up="${k}"`) : `<button class="pbtn alt" disabled>${L('Penuh', 'Max')}</button>`}</div>`;
   }).join('')}</div>`;
 }
 
 let tab = 'daily', asked = 0;
+const HI = [['Selamat datang! Hari ini nak cari apa?', 'Welcome! What are you looking for today?'], ['Barang baharu sampai setiap malam!', 'New goods arrive every night!'], ['Naik taraf sikit, kebun makin hebat!', 'A small upgrade, a better garden!']];
+/** Title of the Kedai panel: the shopkeeper's banner, or '' while the shop is closed. */
+export function shopHead(g) {
+  if (!shopOf(g)) return '';
+  for (const k in UPS) for (const n of [1, 2, 3]) new Image().src = art(k + '-' + n).match(/src="([^"]+)/)[1];  // ready before the tab is opened
+  return `<div class="shHero">${art('banner')}<div><h2>${L('Kedai', 'Shop')}</h2><p>${L(...HI[Math.floor(Math.random() * HI.length)])}</p></div></div>`;
+}
 /** The new part on top of the Kedai panel ('' while the shop is closed). */
 export function shopHtml(g) {
   const s = shopOf(g);
@@ -81,13 +86,13 @@ export function bindShop(hud, el) {
         return;
       }
       armed = Infinity; box.inert = true;
-      const s = shopOf(g), k = b.dataset.up;
+      const s = shopOf(g), k = b.dataset.up, items = s.items;
       const r = k ? await g.act('shopUpgrade', { key: k, level: (s.up[k] || 0) + 1 })
         : await g.act('shopBuy', { day: s.day, slot: Number(b.dataset.item), price: Number(b.dataset.price) });
       if (r) {
         sfx.ui?.('saved'); haptics.buzz([20, 40, 60]);
-        if (k) hud.toast(`${L(...UPS[k].n)} ${L('tahap', 'level')} ${r.level}!`);
-        else if (r.shop.kind === 'pack') { redraw(); return packOpen(hud, r.shop.seeds); }
+        if (k) { hud.toast(`${L(...UPS[k].n)} ${L('tahap', 'level')} ${r.level}!`); redraw(); el.querySelector(`.shUp[data-k=${k}]`)?.classList.add('new'); return; }
+        else if (r.shop.kind === 'pack') { redraw(); return packOpen(hud, r.shop.seeds, items[Number(b.dataset.item)].rarity); }
         else hud.toast(L('Dibeli!', 'Bought!') + (r.shop.kind === 'feed' ? ' ' + L('Tekan petak yang sedang tumbuh untuk guna Baja.', 'Tap a growing plot to use it.') : ''));
       }
       redraw();
@@ -107,19 +112,30 @@ export function bindShop(hud, el) {
   };
   const timer = setInterval(tick, 1000); tick();
 }
-/** What came out of a seed pack. */
-function packOpen(hud, seeds) {
+/** The pack shakes, bursts, and shows its seeds (they are already in the bag). A tap skips the shaking. */
+function packOpen(hud, seeds, rarity) {
   const by = new Map();
   for (const x of seeds) { const k = x.fruit + '|' + x.mutation; by.set(k, { ...x, n: (by.get(k)?.n || 0) + x.n }); }
-  hud.openSheet(`<h2>${icon('seeds')} ${L('Pek Benih dibuka!', 'Seed Pack opened!')}</h2><div class="shPack">${[...by.values()].map(x => `<div style="--mc:${mutColor(x.mutation)}">${fruitImg(x.fruit, x.mutation)}<b>${fruitInfo(x.fruit).name}</b><small>${x.mutation === 'normal' ? '' : x.mutation[0].toUpperCase() + x.mutation.slice(1)}</small><em>x${x.n}</em></div>`).join('')}</div>
-    <div class="btnrow"><button class="pbtn gold" id="shOk">${L('Ambil', 'Take')}</button></div>`, el => { el.querySelector('#shOk').onclick = () => hud.goBack(); }, 'shoppack');
+  hud.openSheet(`<h2>${icon('seeds')} ${L('Pek Benih', 'Seed Pack')} ${RARITIES[rarity].label}</h2><button type="button" class="shBurst" style="--rc:${RARITIES[rarity].ui}" aria-label="${L('Buka pek', 'Open the pack')}">${art('pek-' + rarity)}</button>
+    <div class="shPack" hidden>${[...by.values()].map((x, i) => `<div style="--mc:${mutColor(x.mutation)};--i:${i}">${fruitImg(x.fruit, x.mutation)}<b>${fruitInfo(x.fruit).name}</b><small>${x.mutation === 'normal' ? '' : x.mutation[0].toUpperCase() + x.mutation.slice(1)}</small><em>x${x.n}</em></div>`).join('')}</div>
+    <div class="btnrow shTake" hidden><button class="pbtn gold" id="shOk">${L('Ambil', 'Take')}</button></div>`, el => {
+    const pack = el.querySelector('.shBurst');
+    const open = () => {
+      if (pack.hidden || !pack.isConnected) return;
+      pack.hidden = true; el.querySelector('.shPack').hidden = false; el.querySelector('.shTake').hidden = false;
+      sfx.ui?.('shine'); haptics.buzz([20, 40, 60]);
+    };
+    pack.onclick = open;
+    if (document.body.classList.contains('lowfx') || matchMedia('(prefers-reduced-motion:reduce)').matches) open(); else setTimeout(open, 1150);
+    el.querySelector('#shOk').onclick = () => hud.goBack();
+  }, 'shoppack');
 }
 
 /** Plot card: use one Baja on a growing plant (hidden without Baja, or with under a minute left). */
 export function feedRow(g, d, st) {
   const s = shopOf(g);
   if (!s?.feed || st.state !== 'growing' || st.remainingSec < 60) return '';
-  return `<div class="gpRow">${sack}<span class="grow"><b>${L('Baja', 'Fertiliser')}</b><small>${L(`Masak ${s.feedMin} minit lebih awal · anda ada ${s.feed}`, `Ripe ${s.feedMin} minutes sooner · you have ${s.feed}`)}</small></span><button class="pbtn" id="shFeed">${L('Guna', 'Use')}</button></div>`;
+  return `<div class="gpRow shFeedRow">${art('baja-1')}<span class="grow"><b>${L('Baja', 'Fertiliser')}</b><small>${L(`Masak ${s.feedMin} minit lebih awal · anda ada ${s.feed}`, `Ripe ${s.feedMin} minutes sooner · you have ${s.feed}`)}</small></span><button class="pbtn" id="shFeed">${L('Guna', 'Use')}</button></div>`;
 }
 export function bindFeed(hud, el, n, d) {
   el.querySelector('#shFeed')?.addEventListener('click', async e => {
