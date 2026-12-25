@@ -1744,6 +1744,8 @@ dialog.cave{margin:0;padding:0;border:0;inset:0;width:100vw;height:100dvh;max-wi
 .cave .idle .cvPick{display:none}
 .cave .cvOk{color:#ffe15a;font-size:24px}.cave .cvNo{color:#cfe0ea}
 .cave .fdrCine{bottom:31%}
+/* Phone held sideways: the label goes under the title, not over the prize name. */
+@media(max-height:480px){.cave .fdrCine{bottom:auto;top:66px;padding:3px 12px;font-size:13px;z-index:3}}
 .cave .cvNote{position:absolute;z-index:4;left:50%;bottom:9%;translate:-50%;padding:11px 20px;border-radius:14px;font-weight:700;font-size:16px;background:#0a3a46;border:2px solid #e8c36a;box-shadow:0 4px 14px #000a}
 .cave .cvStone{inset:0;width:100%;height:100%;object-fit:contain}
 .cave .cvPick{right:-8%;top:-12%;width:46%;transform-origin:15% 85%}

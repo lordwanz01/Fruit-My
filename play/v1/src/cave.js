@@ -243,7 +243,8 @@ export function start(g) {
     $('#cvBag').textContent = L('Koleksi', 'Collection'); $('.cvStone').src = art('batu-1'); $('.cvStage').classList.remove('found'); $('.cvStage').classList.add('idle');
     d.showModal(); document.body.classList.add('jettyOpen');  // the garden rests behind it
     if (g.online && g.social) Promise.resolve(g.isAdmin ??= g.social.admin('whoami').then(r => !!r?.admin, () => false)).then(ok => { admin = !!ok; });
-    ['batu-2', 'batu-3'].forEach(n => { new Image().src = art(n); });
+    // Also the reveal backgrounds (small), so a rare find on a slow connection never opens on an empty one.
+    ['batu-2', 'batu-3', 'cave-fx/legendary', 'cave-fx/mythic', 'cave-fx/secret'].forEach(n => { new Image().src = art(n); });
     read();
   };
   d.addEventListener('close', () => { clearReveal(); visit++; cancelAnimationFrame(frame); document.body.classList.remove('jettyOpen'); });
