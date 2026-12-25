@@ -1772,6 +1772,8 @@ dialog.cave{margin:0;padding:0;border:0;inset:0;width:100vw;height:100dvh;max-wi
 .cave figure img{width:78%;aspect-ratio:1;object-fit:contain}
 .cave figure b{font-size:13px;line-height:1.2}.cave figure small{font-size:12px;color:#bcd8e6}
 .cave #cvAll{display:block;margin:0 auto 12px}
+.cave .cvOwner{margin:0 0 10px;padding:8px 10px;border-radius:10px;font-size:13px;text-align:center;color:#3b2400;background:#ffe08a}
+.cave .cvOwner~.cvGrid figure img{cursor:pointer}
 .cave section button{min-height:44px;padding:0 14px;border-radius:12px;border:2px solid #fff1b8;background:linear-gradient(#ffd95c,#f09a12);color:#4a2200;font-family:inherit;font-weight:800;font-size:14px}
 .cave section button:disabled{background:#23405c;border-color:#48647c;color:#a9c0cf}
 .cave figure button{width:100%;padding:0 4px;margin-top:auto}

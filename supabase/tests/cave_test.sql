@@ -67,8 +67,8 @@ begin
   -- chances and double crystals over 20,000 rocks
   for i in 1..20000 loop
     if i % 50 = 1 then delete from private.rate_limits where user_id = u; end if;
-    update private.cave_player set used = 0, rock_at = now() - interval '1 minute' where uid = u;
     if i = 1 or r->'rock' is null then r := public.cave('load', a); end if;
+    update private.cave_player set used = 0, rock_at = now() - interval '1 minute' where uid = u;
     r := public.cave('finish', a || jsonb_build_object('request', gen_random_uuid(), 'rock', r->'rock'->'id', 'hits', pg_temp.hits(r, i % 2 = 0)));
     n := (r->'find'->>'item')::int; seen[n + 1] := seen[n + 1] + 1;
     if (r->'find'->>'qty')::int <> (case when i % 2 = 0 and n < 5 then 2 else 1 end) then doubled := doubled + 1; end if;
