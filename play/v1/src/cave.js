@@ -61,6 +61,9 @@ export function start(g) {
 
   // phase: 'load' (reading), 'down' (no answer), 'hit', 'wait' (server draws), 'found', 'done' (none left today)
   let admin = false, s = null, phase = 'load', shown = 0, times = [], good = [], from = 0, last = 0, visit = 0, frame = 0, pending = null, local = null;
+  // Owner trial: a pretend rock that ends in the chosen find. Never sent to the server.
+  let trial = null, direct = false;
+  const stone = () => trial?.rock || s.rock;
   const api = async (action, args = {}) => g.online ? (await import('./online/backend.js')).cave(action, args) : (local ||= practice())(action, args);
 
   function build() {
@@ -89,7 +92,7 @@ export function start(g) {
   // The marker sweeps while a hit is awaited; it starts again at the left for every hit.
   function sweep() {
     cancelAnimationFrame(frame);
-    const r = s.rock, mark = $('.cvMark'), zone = $('.cvZone');
+    const r = stone(), mark = $('.cvMark'), zone = $('.cvZone');
     zone.style.left = r.zones[shown] - r.window + '%'; zone.style.width = r.window * 2 + '%';
     const step = () => {
       if (phase !== 'hit' || !d.open) return;
@@ -103,19 +106,19 @@ export function start(g) {
     stopReveal?.();
     stopReveal = undefined;
   }
-  function rock() {
-    clearReveal();
+  function rock(pretend) {
+    clearReveal(); trial = pretend || null;
     const st = $('.cvStage'); delete st.dataset.rarity; st.classList.remove('found'); $('.fdrCine')?.remove();
     shown = 0; times = []; good = []; pending = null; left(); dots();
     $('.cvStone').src = art('batu-1');
-    if (!s.rock) {
+    if (!stone()) {
       phase = 'done'; st.classList.add('idle');
       out(L('Batu hari ini sudah habis!', 'No rocks left today!')); $('#cvHit').textContent = L('Kembali ke kebun', 'Back to the garden');
       return say(L('30 batu baharu setiap hari, 12 tengah malam.', '30 new rocks every day at midnight, Malaysia time.'));
     }
     phase = 'hit'; st.classList.remove('idle');
     out(L('Ketuk semasa penanda di zon emas', 'Hit while the marker is in the gold zone')); $('#cvHit').textContent = L('KETUK!', 'HIT!');
-    say(L('3 ketukan tepat = kristal 2x ganda', '3 good hits = double crystals'));
+    say(trial ? L('Cubaan pemilik · tiada ganjaran', 'Owner trial · no reward') : L('3 ketukan tepat = kristal 2x ganda', '3 good hits = double crystals'));
     sweep();
   }
   function find(f, isNew) {
@@ -155,7 +158,8 @@ export function start(g) {
       <div class="cvGrid">${ITEMS.slice(0, 5).map(card).join('')}</div>
       <h3>${L('Eksklusif Gua', 'Cave exclusives')} · ${s.counts.slice(5).filter(n => n > 0).length}/6</h3><div class="cvGrid">${ITEMS.slice(5).map((x, i) => card(x, i + 5)).join('')}</div>`;
     // Owner only: tap any card to see its find screen (nothing is given, no rock is used).
-    if (admin) sec.insertAdjacentHTML('afterbegin', `<p class="cvOwner">${L('Pemilik: tekan mana-mana gambar untuk pratonton kesan (tiada ganjaran).', 'Owner: tap any picture to preview its effect (no reward).')}</p>`);
+    if (admin) sec.insertAdjacentHTML('afterbegin', `<p class="cvOwner">${L('Pemilik: pilih cara, kemudian tekan mana-mana gambar (tiada ganjaran).', 'Owner: choose how, then tap any picture (no reward).')}<span>${[L('Dari pecah batu', 'Break the rock'), L('Terus ke kesan', 'Effect only')].map((x, i) => `<button type="button" data-how="${i}" aria-pressed="${!!i === direct}">${x}</button>`).join('')}</span></p>`);
+    sec.querySelectorAll('[data-how]').forEach(b => { b.onclick = () => { sfx.ui('tap'); direct = b.dataset.how === '1'; sec.querySelectorAll('[data-how]').forEach(x => x.setAttribute('aria-pressed', x === b)); }; });
     sec.hidden = false; $('#cvBag').textContent = L('Tutup', 'Close');
     if (admin) sec.querySelectorAll('figure').forEach((x, i) => { x.querySelector('img').onclick = () => preview(i); });
     sec.querySelectorAll('[data-sell]').forEach(b => { b.onclick = () => sell([+b.dataset.sell]); });
@@ -163,9 +167,14 @@ export function start(g) {
   }
   function preview(i) {
     if (phase === 'wait' || phase === 'load') return;
+    if (pending) return note(L('Batu tadi belum selesai. Tekan Cuba lagi dahulu.', 'The last rock is not finished. Tap Try again first.'));
     $('section').hidden = true; $('#cvBag').textContent = L('Koleksi', 'Collection'); cancelAnimationFrame(frame);
+    if (direct) return show(i);
+    rock({item: i, rock: {zones: [0, 0, 0].map(() => 20 + Math.floor(Math.random() * 61)), window: 10, periods: [1700, 1450, 1200]}});
+  }
+  function show(i, twice = true) {
     const it = ITEMS[i]; $('.fdrCine')?.remove();
-    find({item: i, qty: i < 5 ? 2 : 1, preview: true, seed: it.key?.startsWith('fruit') ? {mutation: 'normal'} : null, pet: it.key?.startsWith('pet') ? {} : null}, false);
+    find({item: i, qty: i < 5 && twice ? 2 : 1, preview: true, seed: it.key?.startsWith('fruit') ? {mutation: 'normal'} : null, pet: it.key?.startsWith('pet') ? {} : null}, false);
     if (finders.RANKED(it.rarity)) finders.showOn($('.cvStage'), it.rarity === 'secret' ? 1 : 2);
   }
   let selling = false;
@@ -217,8 +226,8 @@ export function start(g) {
     if (phase === 'found') { if (now - last > SHOW_MS) { last = now; sfx.ui('tap'); rock(); } return; }
     if (now - last < HIT_MS && shown) return;
     last = now;
-    const ms = Math.max(0, Math.round(when - from)), ok = Math.abs(place(ms, s.rock.periods[shown]) - s.rock.zones[shown]) <= s.rock.window;
-    cancelAnimationFrame(frame); $('.cvMark').style.left = place(ms, s.rock.periods[shown]) + '%';
+    const r = stone(), ms = Math.max(0, Math.round(when - from)), ok = Math.abs(place(ms, r.periods[shown]) - r.zones[shown]) <= r.window;
+    cancelAnimationFrame(frame); $('.cvMark').style.left = place(ms, r.periods[shown]) + '%';
     times.push(ms); good.push(ok); shown++; dots();
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
       $('.cvPick').animate([{transform: 'rotate(30deg)'}, {transform: 'rotate(-55deg)', easing: 'ease-out'}, {transform: 'none'}], 230);
@@ -226,6 +235,10 @@ export function start(g) {
     }
     sfx.mine(shown, ok); haptics.buzz(ok ? [18, 30, 30] : 14);
     out(`<span class="${ok ? 'cvOk' : 'cvNo'}">${ok ? L('TEPAT!', 'PERFECT!') : L('Hampir!', 'Close!')}</span>`);
+    if (shown === 3 && trial) {
+      const id = visit, {item} = trial; phase = 'wait';
+      return void setTimeout(() => { if (id === visit) show(item, good.every(Boolean)); }, 320);  // same pause as a real rock
+    }
     if (shown === 3) { pending = {rock: s.rock.id, hits: times, request: uuid()}; return finish(); }
     $('.cvStone').src = art('batu-' + (shown + 1));
     // Short stop to show where it landed, then the next sweep.
