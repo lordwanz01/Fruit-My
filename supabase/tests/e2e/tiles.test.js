@@ -13,8 +13,8 @@ let bad=0;
 for(const [w,h] of [[320,568],[360,640],[375,667],[360,740],[390,760],[412,870],[430,932],[600,960],[820,1180],[1280,720],[844,390]]){
  await p.setViewportSize({width:w,height:h});await p.waitForTimeout(700);
  const r=await p.evaluate(()=>{const R=e=>e&&e.getBoundingClientRect().width>2&&e.getBoundingClientRect(),hit=(a,b)=>a&&b&&Math.min(a.right,b.right)-Math.max(a.left,b.left)>2&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>2;
-  const T={gerai:'#fmStall',gua:'#fmCave',mancing:'.jEnter',harian:'.dlTile',akuarium:'.jAqua',tanam:'.gPlantAll',plus:'.gZoom',coin:'#coins'};const o=[];
+  const T={gerai:'#fmStall',gua:'#fmCave',mancing:'.jEnter',harian:'.dlTile',akuarium:'.jAqua',tanam:'.gPlantAll',matlamat:'.goalCard',plus:'.gZoom',coin:'#coins'};const o=[];
   const t=Object.entries(T).map(([k,s])=>[k,R(document.querySelector(s))]).filter(x=>x[1]),L=[...document.querySelectorAll('.terrace .plotBtn b')].map((e,i)=>['P'+(i+1),R(e)]);
   t.forEach(([k,a],i)=>{L.forEach(([n,b])=>hit(a,b)&&o.push(k+'×'+n));t.slice(i+1).forEach(([n,b])=>hit(a,b)&&o.push(k+'×'+n))});return o.join(' ')||'clear'});
- if(/×P[1-4]\b/.test(r)&&r.split(' ').some(x=>/^(gerai|gua|mancing|harian|akuarium)×P[1-4]$/.test(x)))bad++;console.log(w+'x'+h,r);await p.screenshot({path:`${out}/sz-${w}x${h}.png`})}
+ if(/matlamat×(?!P)|(?:gerai|gua|mancing|harian|akuarium|tanam|plus|coin)×matlamat/.test(r)||/×P[1-4]\b/.test(r)&&r.split(' ').some(x=>/^(gerai|gua|mancing|harian|akuarium|matlamat)×P[1-4]$/.test(x)))bad++;console.log(w+'x'+h,r);await p.screenshot({path:`${out}/sz-${w}x${h}.png`})}
 console.log('free plot labels covered on',bad,'sizes');if(bad)throw Error('a tile covers a free plot');await b.close()})().catch(e=>{console.log('TEST ERROR',e.message);process.exit(1)});

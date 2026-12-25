@@ -131,6 +131,8 @@ delete from public.player_seeds where user_id = auth.uid() and (fruit_id, mutati
 update public.player_seeds set count = 1 where user_id = auth.uid();
 
 -- ------------------------------------------------------------ plant + growth
+-- The one coin that waits on a player's very first fruit is tested in easy_start_test.sql; here the normal pace.
+update public.player_state set plants_total = 1 where user_id = auth.uid();
 select pg_temp.ok((select pg_temp.act('plant', '{"plot":5,"key":"pisang|normal"}')->>'error') = 'Select an empty plot and an unlocked seed.', 'plant: locked plot refused');
 select pg_temp.ok((select pg_temp.act('plant', '{"plot":1,"key":"durian|void"}')->>'code') = 'rejected', 'plant: seed you do not own refused');
 select pg_temp.ok((select pg_temp.act('plant', '{"plot":"1 or 1=1","key":"pisang|normal"}')->>'code') = 'rejected', 'plant: malformed arguments refused');

@@ -361,7 +361,10 @@ function act(s,a,now){
  }
  case 'plant':
   check(p?.unlocked&&!p.fruit&&e?.count>0&&!e.locked,'Select an empty plot and an unlocked seed.');
-  e.count--;Object.assign(p,{fruit:e.fruit,mutation:e.mutation,plantedAt:now,collectedAt:null,watered:false,capMs:capMsFor(activeBonus(s))});setPlotAbility(p,now,activeBonus(s));break;
+  e.count--;Object.assign(p,{fruit:e.fruit,mutation:e.mutation,plantedAt:now,collectedAt:null,watered:false,capMs:capMsFor(activeBonus(s))});setPlotAbility(p,now,activeBonus(s));
+  // The very first fruit carries one whole coin, there as soon as it is ripe (same as the server).
+  if(!s.rolls&&!s.coins&&s.plots.filter(x=>x.fruit).length===1){p.cycle??={};p.cycle.earned=unit}
+  break;
  case 'removePlant':{
   check(p?.unlocked && p.fruit && p.plantedAt===a.plantedAt && a.key===p.fruit+'|'+p.mutation,'This plot has changed. Open it again.');
   check(e && e.count<SEED_INVENTORY.maxStack,'Seed stack full. Make room before removing this plant.');

@@ -28,13 +28,14 @@ import {patchHtml} from './patch.js';
 import * as finders from './finders.js';
 import { lowfx } from '../lowfx.js';
 import { mood } from './ambience.js';
+import { hasHelp } from './help.js';
 import { shopHead, shopHtml, bindShop } from './shop.js';
 import { applyOwn, openStyleShop, nameHtml as styledName, frameCls } from './cosmetics.js';
 
 const $ = (id) => document.getElementById(id);
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const rchip = (r) => `<span class="chip r" style="--rc:${RARITIES[r].ui}">${RARITIES[r].label}</span>`;
-const mchip = (m) => `<span class="chip r" style="--rc:${mutColor(m)}">${cap(m)} ×${MUTATIONS[m].income}</span>`;
+const mchip = (m) => `<span class="chip r" style="--rc:${mutColor(m)}">${cap(m)}${m === 'normal' ? '' : ` · coin ×${MUTATIONS[m].income}`}</span>`;
 const SOON = (phase = 'Phase 2') => `<span class="soon">COMING IN ${phase.toUpperCase()}</span>`;
 const tog = (id, label, desc, on) => `<button class="tog" role="switch" id="${id}" aria-checked="${on}"><span class="grow"><b>${label}</b><small>${desc}</small></span><i class="sw-t"></i></button>`;
 const sellText = (r) => { const s = SEED_SELL[r]; return s.batch > 1 ? `${s.batch} seeds = ${s.coins} coin` : `${s.coins} coin${s.coins > 1 ? 's' : ''} each`; };
@@ -224,7 +225,11 @@ export class Hud {
     this._syncBack();
     onMount?.($('sheetBody'));
   }
-  _syncBack() { const b = $('sheetBack'); if (b) b.hidden = !(this.sheetOpen && this._back?.length); }
+  _syncBack() {
+    const q = $('sheetHelp'), k = this.sheetKey;
+    if (q) { q.hidden = !(this.sheetOpen && hasHelp(k)); if (!q.hidden) q.dataset.help = k; }
+    const b = $('sheetBack'); if (b) b.hidden = !(this.sheetOpen && this._back?.length);
+  }
   goBack() {
     const last = this._back?.pop();
     if (!last) return this.closeSheet();
@@ -357,6 +362,7 @@ export class Hud {
         <h4>Fruit rarity</h4>
         <div class="list">${RARITY_ORDER.map((r) => `<div class="row">${rchip(r)}<span class="grow"><small>${CATALOG.filter((f) => f.rarity === r).length} fruits · grows ${fmtTime(growSeconds(r,bonus))} · ${fmtRate(petRate(r,'normal',bonus)/2)}/5s</small></span><b>${fmtPct(odds.fruit[r])}</b></div>`).join('')}</div>
         <h4>Mutations</h4>
+        <p class="lead">${L('Mutasi ialah bonus: buah yang sama beri lebih banyak coin. Di kanan ialah peluang setiap roll.', 'A mutation is a bonus: the same fruit makes more coins. On the right are the odds of each roll.')}</p>
         <div class="list">${MUTATION_ORDER.map((m) => `<div class="row">${mchip(m)}<span class="grow"></span><b>${fmtPct(odds.mutation[m])}</b></div>`).join('')}</div>`,
       visit: () => `
         <h2>${icon('visit')} Visit Gardens ${SOON('Phase 3')}</h2>

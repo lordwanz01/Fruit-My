@@ -215,6 +215,7 @@ export const social = {
   status,
   stallVisible: () => call('stall_visible'),
   stats: () => call('player_stats'),
+  firsts: () => call('my_firsts'),
   coinHistory: before => call('coin_history', {p_before: before ?? null}),
   pushSubscribe: sub => call('push_subscribe', {p_sub: sub}),
   pushUnsubscribe: endpoint => call('push_unsubscribe', {p_endpoint: endpoint}),

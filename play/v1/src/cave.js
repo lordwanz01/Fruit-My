@@ -7,6 +7,7 @@ import {lang, t} from './i18n.js';
 import {sfx} from './audio/sfx.js';
 import {haptics} from './haptics.js';
 import * as finders from './ui/finders.js';
+import {helpButton} from './ui/help.js';
 
 const L = (ms, en) => lang === 'en' ? en : ms;
 const art = n => './v1/assets/' + n + '.webp';
@@ -68,7 +69,7 @@ export function start(g) {
 
   function build() {
     if (d.firstChild) return;
-    d.innerHTML = `<div class="cvStage"><div class="cvScene" aria-hidden="true"><i class="cvBack"></i><i class="cvNear"></i><i class="cvBeyond"></i></div><header><button type="button" id="cvBack" aria-label="${L('Kembali ke kebun', 'Back to the garden')}">←</button><h2>Gua Kristal</h2><button type="button" id="cvBag">${L('Koleksi', 'Collection')}</button></header>
+    d.innerHTML = `<div class="cvStage"><div class="cvScene" aria-hidden="true"><i class="cvBack"></i><i class="cvNear"></i><i class="cvBeyond"></i></div><header><button type="button" id="cvBack" aria-label="${L('Kembali ke kebun', 'Back to the garden')}">←</button><h2>Gua Kristal ${helpButton('cave')}</h2><button type="button" id="cvBag">${L('Koleksi', 'Collection')}</button></header>
       <div class="cvLeft"></div>
       <button type="button" id="cvRock" aria-label="${L('Ketuk batu', 'Hit the rock')}"><i class="cvGlow"></i><img class="cvStone" alt=""><img class="cvPick" alt="" src="${art('cangkul')}"></button>
       <footer><output aria-live="polite"></output><div class="cvBar"><i class="cvZone"></i><i class="cvMark"></i></div><div class="cvDots"><i></i><i></i><i></i></div>

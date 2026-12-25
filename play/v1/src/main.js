@@ -1,7 +1,8 @@
 import {bindSounds} from './audio/touch.js';
 import {connect,GardenError,useBackend} from './cloud.js';
 import {onlineWanted} from './online/config.js';
-import {tutorial,chooseFarmer} from './ui/tutorial.js';
+import {tutorial,chooseFarmer,firstGuides} from './ui/tutorial.js';
+import {startGoals} from './ui/goals.js';
 import {startI18n,lang} from './i18n.js';
 import {illustrated} from './illustrated.js';
 import {injectIconSprite} from './ui/icons.js';
@@ -34,6 +35,8 @@ class Game {
     illustrated(this);
     await chooseFarmer(this);
     tutorial(this);
+    firstGuides(this);
+    startGoals(this);
     import('./cave.js').then(m=>m.start(this)).catch(console.error);
     if(this.online) import('./stall.js').then(m=>m.start(this)).catch(console.error);
     if(this.online) import('../jeti/game.js').then(m=>m.start(this)).catch(console.error);
