@@ -8,25 +8,15 @@ const clips = {
   'buah-mythic': 3.68, 'pet-mythic': 3.68,
   'buah-secret': 6.34, 'pet-secret': 6.34
 };
-const LOAD_MS = 6000;    // a slower download than this: the still effect instead (the file is kept for next time)
-const START_MS = 3000;   // the phone did not start the film
-const STALL_MS = 2800;   // it stopped in the middle
+const START_MS = 6500;
+const STALL_MS = 3500;
 
 const calm = () => document.body.classList.contains('lowfx') ||
   !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-// The whole file (1.2 MB) is read first, so a film never stops half way on a weak signal.
-const files = new Map();
-function load(item) {
-  if (!files.has(item)) {
-    const file = fetch('./v1/assets/cave-fx/' + item + '.mp4')
-      .then(r => r.ok ? r.blob() : Promise.reject(new Error('film ' + r.status)))
-      .then(b => URL.createObjectURL(new Blob([b], {type: 'video/mp4'})));
-    file.catch(() => files.delete(item));
-    files.set(item, file);
-  }
-  return files.get(item);
-}
+// Fast-start MP4s: let the browser stream ranges instead of holding seven HD blobs.
+// Version the source so cached mobile copies cannot be reused for the new films.
+const filmUrl = item => './v1/assets/cave-fx/' + item + '.mp4?hd=1080p60-v1';
 
 // One <video> for every film. iPhones only allow sound in a video that was loaded during a tap,
 // so primeFilm() is called by the tap that opens the cave.
@@ -45,7 +35,9 @@ export function primeFilm() {
 /** Reads the most common film ahead of time, except where data is dear. */
 export function warmFilm() {
   const net = navigator.connection;
-  if (!calm() && !net?.saveData && !/2g|3g/.test(net?.effectiveType || '')) load('kristal-legendary').catch(() => {});
+  if (film && !film.hasAttribute('src') && !calm() && !net?.saveData && !/2g|3g/.test(net?.effectiveType || '')) {
+    film.src = filmUrl('kristal-legendary');
+  }
 }
 
 /**
@@ -95,14 +87,13 @@ export function playReveal(stage, rarity, item, {prize, shown, plain, over = () 
   }
   stage.classList.add('cvSoon');  // the cracked rock trembles until the film is ready
   document.addEventListener('visibilitychange', onVisibility);
-  watchdog(LOAD_MS);
-  load(item).then(async url => {
-    await new Promise(r => setTimeout(r, Math.max(0, after - performance.now())));
+  timer = setTimeout(() => {
+    const url = filmUrl(item);
     if (!active) return;
     film.classList.remove('cvBye');
     film.onended = () => finish(false, true);
     film.onerror = () => finish(true);
-    film.onwaiting = () => watchdog(STALL_MS);
+    film.onwaiting = () => watchdog(stage.classList.contains('cvCinema') ? STALL_MS : START_MS);
     film.onplaying = () => {
       watchdog((film.duration || 8) * 1000 + 2500);
       if (stage.classList.contains('cvCinema')) return;
@@ -116,7 +107,8 @@ export function playReveal(stage, rarity, item, {prize, shown, plain, over = () 
     };
     film.muted = !sfx.enabled;
     film.volume = .85;
-    if (film.src !== url) film.src = url; else film.currentTime = 0;
+    if (film.getAttribute('src') !== url || film.error) film.src = url;
+    else film.currentTime = 0;
     stage.prepend(film);
     sfx.film(true);
     watchdog(START_MS);
@@ -126,7 +118,7 @@ export function playReveal(stage, rarity, item, {prize, shown, plain, over = () 
       film.muted = true;  // this phone refuses sound: the picture alone
       film.play().catch(() => finish(true));
     });
-  }).catch(() => finish(true));
+  }, Math.max(0, after - performance.now()));
   return stop;
 }
 
