@@ -119,7 +119,7 @@ export function startGardenPlus(g) {
       b.querySelector('.gUp').hidden = tut || !upgradeFor(g, p);
     });
     const empty = emptyPlots(g).length, seeds = plantable(g).length;
-    const show = !tut && empty >= 2 && seeds > 0;
+    const show = (!tut || document.body.dataset.tut === 'more') && empty > (tut ? 0 : 1) && seeds > 0;
     pill.hidden = !show;
     if (show) { const n = Math.min(empty, plantable(g).reduce((t, x) => t + x.count, 0)); const txt = `${seedIcon} Tanam semua (${n})`; if (pill.dataset.t !== txt) { pill.dataset.t = txt; pill.innerHTML = txt; } }
   }

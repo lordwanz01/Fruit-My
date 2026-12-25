@@ -108,7 +108,7 @@ export function illustrated(g){
      b.innerHTML=(high?'<i class="pf"></i>':'')+(m||t?auraLayer(p.mutation)+(t?growArt(stage,fruit(p.fruit),p.fruit):'<img src="'+fruit(p.fruit)+'" alt="'+p.fruit+'">'):'')+'<b></b>';
      if(grew){b.classList.remove('grew');void b.offsetWidth;b.classList.add('grew')}
     }
-    const label=m?'+'+s.pending:t?left(s.remainingSec):tr(p.unlocked?'+ Plant':'Plot '+p.plot+' 🔒');
+    const label=m?s.pending||!isFinite(g.nextCoin(p))?'+'+s.pending:'coin '+Math.ceil(g.nextCoin(p))+'s':t?left(s.remainingSec):tr(p.unlocked?'+ Plant':'Plot '+p.plot+' 🔒');
     if(b.lastChild.textContent!==label)b.lastChild.textContent=label;
   });
   if(ripened){sfx.mature();haptics.buzz([15,50,25]);ripeNow.forEach(b=>{pop(b);ripeSparks(b);b.classList.remove('justRipe');void b.offsetWidth;b.classList.add('justRipe')})}

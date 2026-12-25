@@ -3,6 +3,7 @@
 // are the tip and the customer's hearts.
 // The server (public.stall) chooses the orders, takes the seeds, judges the steps and pays.
 // This file shows it. Online only. Players see it once cfg 'stall' is open; until then the owner.
+import {sideTiles} from './ui/sideTiles.js';
 import {lang, t} from './i18n.js';
 import {sfx} from './audio/sfx.js';
 import {haptics} from './haptics.js';
@@ -76,7 +77,7 @@ export async function start(g) {
   tile.id = 'fmStall'; tile.className = 'stallEnter raw'; tile.type = 'button';
   tile.innerHTML = `<img alt="" src="${file('ikon')}"><span>${L('Gerai', 'Stall')}</span>`;
   tile.setAttribute('aria-label', L('Resipi dan Gerai', 'Recipes and Stall'));
-  bar.append(tile);
+  sideTiles().append(tile);
   const d = document.createElement('dialog'); d.className = 'stall raw'; document.body.append(d);
   const $ = s => d.querySelector(s);
 

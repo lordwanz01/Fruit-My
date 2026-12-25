@@ -5,7 +5,7 @@ import {tutorial,chooseFarmer} from './ui/tutorial.js';
 import {startI18n,lang} from './i18n.js';
 import {illustrated} from './illustrated.js';
 import {injectIconSprite} from './ui/icons.js';
-import {plotStatus} from './dev/localSim.js';
+import {plotStatus,nextCoinSec} from './dev/localSim.js';
 
 const EMOTES=['wave','jump','spin','cheer'];
 const loadBar = (p, text) => { window.__ldSet?.(p); if (text) document.getElementById('loadText').textContent = text; };
@@ -44,6 +44,8 @@ class Game {
     this.roll.readyAt=performance.now()+Math.max(0,this.state.nextRoll-Date.now()-this.clock)-(this.rollLead?.()||0);
     this.flatLoad();
   }
+  /** Seconds until this plot's next whole coin. */
+  nextCoin(d){return nextCoinSec(this.statusOf(d),d.capMs)}
   statusOf(d){return d.unlocked?plotStatus(d,Date.now()+this.clock):{state:'locked'}}
   emote() { this._em = ((this._em ?? -1) + 1) % EMOTES.length; this.character.emote(EMOTES[this._em]); }
 

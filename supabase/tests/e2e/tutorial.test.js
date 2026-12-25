@@ -26,7 +26,7 @@ async function play(b,url,name){
  // a tap outside the pointed button does nothing
  await p.mouse.click(40,560);await p.waitForTimeout(300);
  log(name,'tap elsewhere blocked:',!await p.evaluate(()=>document.querySelector('#sheet.on')),'| auto off',await p.$eval('#btnAuto',e=>e.getAttribute('aria-pressed')));
- let seen=new Set(),shots=0,last='',firstRoll=null,waitChecked=false;
+ let seen=new Set(),shots=0,last='',firstRoll=null,waitChecked=false,coinChecked=false,tour=0;
  for(let i=0;i<400;i++){
   const c=await card();
   if(c!==last){last=c;log(' ',name,'>',c.slice(0,150));
@@ -37,13 +37,20 @@ async function play(b,url,name){
    for(const sel of ['#btnRoll','.medal[data-panel="seeds"]','#btnProfile']){const bx=await (await p.$(sel)).boundingBox();await p.mouse.click(bx.x+bx.width/2,bx.y+bx.height/2);await p.waitForTimeout(250)}
    log(name,'locked while growing:',await p.evaluate(()=>document.body.dataset.roll!=='expanded'&&!document.querySelector('#sheet.on')));}
   if(await p.$('.fruitCinema')){await p.waitForTimeout(2500);await p.mouse.click(206,435);await p.waitForTimeout(600);continue}
+  // waiting for the first coin: the seconds count down on the card and the plot, and a tap on the plot does nothing
+  if(/Coin pertama masuk/.test(c)&&!coinChecked){coinChecked=true;
+   const sec=async()=>+(await card()).match(/dalam (\d+)/)?.[1],a=await sec(),tag=await p.$$eval('.terrace .plotBtn b',b=>b.map(x=>x.textContent).find(x=>/^coin/.test(x)));
+   const bx=await (await p.$('.tutRing')).boundingBox();await p.mouse.click(bx.x+bx.width/2,bx.y+bx.height/2);await p.waitForTimeout(2100);
+   log(name,'first coin countdown:',a>0&&a<=10,'goes down',await sec()<a,'| plot shows',tag.replace(/\d+/,'N'),'| plot stays closed',!await p.evaluate(()=>document.querySelector('#sheet.on')));}
+  const next=await p.$('.tutBtns [data-next]');if(next){tour++;await next.click();await p.waitForTimeout(400);continue}
   const skip=await p.$('.tutBtns [data-s]');
-  if(skip){await p.waitForTimeout(500);await p.screenshot({path:`${out}/tut-${name}-install.png`});log(name,'install card buttons:',await p.$$eval('.tutBtns button',b=>b.map(x=>x.textContent).join(' / ')));await skip.click();continue}
+  if(skip){await p.waitForTimeout(500);await p.screenshot({path:`${out}/tut-${name}-install.png`});log(name,'tour cards:',tour,'| install card buttons:',await p.$$eval('.tutBtns button',b=>b.map(x=>x.textContent).join(' / ')));await skip.click();continue}
   if(/Tulis nama|Type your farmer name/.test(c)){await p.fill('#farmerName','Tutor'+Math.floor(Math.random()*9e4));await p.waitForTimeout(500);continue}
-  if(/Simpan nama|Save name/.test(c)&&await p.$('#rename')){await p.click('#rename');await p.waitForTimeout(900);continue}
+  if(/Simpan nama|Save name/.test(c)&&await p.$('#rename')){log(name,'suggested name fits:',/^[A-Za-z0-9]{3,16}$/.test(await p.inputValue('#farmerName')));await p.click('#rename');await p.waitForTimeout(900);continue}
   const ring=await p.$('.tutRing.on:not(.wait)'),hand=await p.$('.tutHand.on');
   if(ring&&hand){
-   const bx=await ring.boundingBox(),x=bx.x+bx.width/2,y=bx.y+bx.height/2;
+   const bx=await ring.boundingBox();if(!bx){await p.waitForTimeout(300);continue}   // the guide stepped aside meanwhile (a find is playing)
+   const x=bx.x+bx.width/2,y=bx.y+bx.height/2;
    if(await p.$('dialog.jetty[open] #jPull')){
     await p.evaluate(()=>{let held=false;const key=t=>document.querySelector('#jPull')?.dispatchEvent(new KeyboardEvent(t,{key:' ',bubbles:true}));
      window.__bot=setInterval(()=>{const m=document.querySelector('.jBar b'),z=document.querySelector('.jBar i');
@@ -69,10 +76,11 @@ async function play(b,url,name){
 (async()=>{
  const b=await chromium.launch();
  if(only!=='local'){
+  await q('select private.stall_open()');
   const p=await play(b,'http://127.0.0.1:'+(process.env.PORT||8080)+'/play/?online=1','online');
   const r=await q(`select (select string_agg(step,',' order by c.sort) from public.player_tutorial t join public.cfg_tutorial_steps c using(step) where t.user_id=s.user_id) steps,
      s.coins,(select string_agg(f.rarity||':'||sd.fruit_id,',') from public.player_seeds sd join public.cfg_fruits f on f.id=sd.fruit_id where sd.user_id=s.user_id and sd.fruit_id<>'pisang') rolled,
-     (select count(*) from public.player_pets x where x.user_id=s.user_id) pets,(select sum(qty) from private.jetty_bag j where j.uid=s.user_id) fish
+     (select count(*) from public.player_plots x where x.user_id=s.user_id and x.fruit_id is not null) planted,(select count(*) from public.player_pets x where x.user_id=s.user_id) pets,(select sum(qty) from private.jetty_bag j where j.uid=s.user_id) fish
      from public.player_state s order by s.updated_at desc limit 1`);
   log('online server record:',JSON.stringify(r[0]));
   await p.reload();await p.waitForSelector('#loading.done',{timeout:20000});await p.waitForTimeout(1500);
