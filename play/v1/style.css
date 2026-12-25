@@ -1703,7 +1703,7 @@ dialog.fruitCinema.hush{background:#020208!important}
 #hud .bottom:has(.chat.open) .caveEnter,body.chat-typing #hud .caveEnter{display:none}
 @media(max-height:540px) and (orientation:landscape) and (min-aspect-ratio:4/3){#hud .caveEnter{bottom:auto;top:-92px;width:58px}}
 dialog.cave{margin:0;padding:0;border:0;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#050a22;color:#fff;font-family:inherit;overflow:hidden;-webkit-user-select:none;user-select:none}
-.cave .cvStage{position:relative;height:100%;width:100%;max-width:62dvh;margin:auto;background:url(./assets/gua-latar.webp) center/cover no-repeat;--tone:#7ff7ef}
+.cave .cvStage{position:relative;height:100%;width:100%;max-width:62dvh;margin:auto;overflow:hidden;isolation:isolate;--tone:#7ff7ef}
 .cave header{position:absolute;z-index:3;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 10px}
 .cave h2{margin:0;font-size:22px;font-weight:700;color:#ffe9a8;text-shadow:0 2px 0 #3a2200,0 0 12px #000}
 .cave header button{min-width:46px;height:44px;padding:0 14px;border-radius:14px;border:2px solid #e8c36a;background:linear-gradient(#0f5560,#082f3c);color:#fff;font-family:inherit;font-weight:700;font-size:15px;line-height:1;box-shadow:0 3px 8px #0008}
@@ -1771,12 +1771,11 @@ body.lowfx .cave .cvGlow{animation:none!important}
 .cave .cvReveal,.cave .cvReveal *{pointer-events:none}
 .cave .cvReveal{
   position:absolute;inset:0;z-index:-1;overflow:hidden;contain:strict;
-  background:linear-gradient(#03071499,transparent 28%,transparent 51%,#030714ed 82%),var(--scene) center/cover no-repeat,#080916;
   color:var(--edge)
 }
-.cave [data-rarity=legendary] .cvReveal{--scene:url(./assets/cave-fx/legendary.webp);--edge:#ffe293;--aura:#f9ac32}
-.cave [data-rarity=mythic] .cvReveal{--scene:url(./assets/cave-fx/mythic.webp);--edge:#ffbeb2;--aura:#ff1438}
-.cave [data-rarity=secret] .cvReveal{--scene:url(./assets/cave-fx/secret.webp);--edge:#fff;--aura:#bebec9}
+.cave [data-rarity=legendary] .cvReveal{--edge:#ffe293;--aura:#f9ac32}
+.cave [data-rarity=mythic] .cvReveal{--edge:#ffbeb2;--aura:#ff1438}
+.cave [data-rarity=secret] .cvReveal{--edge:#fff;--aura:#bebec9}
 /* Match #cvRock even on narrow screens. */
 .cave .cvField{position:absolute;left:12%;top:25%;width:76%;aspect-ratio:1}
 .cave .cvHalo,.cave .cvOrbit{position:absolute;inset:0;border-radius:50%}
@@ -1972,22 +1971,55 @@ dialog.stall{margin:0;padding:0;border:0;inset:0;width:100vw;height:100dvh;max-w
 @media(prefers-reduced-motion:reduce){.stall .stGuest img,.stall .best .stFlash,.stall .stBits span,.stall .stTool{animation:none!important}}
 body.lowfx .stall .stGuest img,body.lowfx .stall .best .stFlash,body.lowfx .stall .stBits span,body.lowfx .stall .stTool{animation:none!important}
 
-/* Cinematic: the film fills the stage behind the title and the buttons. cvSoon: the cracked
-   rock waits for the film. cvCinema: the film plays. cvCaption: the real prize name shows. */
-.cave .cvSoon,.cave .cvCinema{isolation:isolate}
-.cave .cvCinema{background:#050916}
-.cave .cvFilm{
-  position:absolute;inset:0;margin:auto;width:min(100%,56.25dvh);height:auto;aspect-ratio:9/16;object-fit:contain;
-  pointer-events:none;user-select:none;opacity:0;
-  mask-image:linear-gradient(transparent,#000 5% 62%,transparent 66.5%);-webkit-mask-image:linear-gradient(transparent,#000 5% 62%,transparent 66.5%)
+/* The cave behind everything. Film, cave picture and prize scene share one place: the rock of the
+   film lies exactly on #cvRock (25% down, 76% wide), at 110% width, the most that never cuts the
+   rock or a prize. Margins in % follow the width. Below them the floor goes on to the bottom:
+   cvNear is the cave floor in front, cvBeyond the prize scene mirrored in its wet floor. */
+.cave .cvScene{position:absolute;inset:0;z-index:-1;overflow:hidden;contain:strict;pointer-events:none;background:#030a20}
+.cave .cvScene i{position:absolute;top:25%;background:center/100% 100% no-repeat}
+.cave .cvBack{
+  left:-17.45%;width:134.9%;margin-top:-64.4%;aspect-ratio:2/3;
+  -webkit-mask-image:linear-gradient(#000 72%,transparent 86%);mask-image:linear-gradient(#000 72%,transparent 86%)
 }
+.cave .cvScene .cvBack,.cave .cvScene .cvNear{background-image:url(./assets/gua-latar.webp)}
+.cave .cvNear{
+  left:-43%;width:186%;margin-top:-55%;aspect-ratio:2/3;
+  -webkit-mask-image:linear-gradient(transparent 45%,#000 51%);mask-image:linear-gradient(transparent 45%,#000 51%)
+}
+.cave .cvBeyond{
+  --line:66.5%;left:-7.75%;width:115.5%;margin-top:-65.45%;aspect-ratio:9/16;opacity:0;transform:scaleY(-1);transform-origin:50% var(--line);
+  -webkit-mask-image:linear-gradient(#0008 10%,#000c 45%,#000 calc(var(--line) - 5%),transparent var(--line));mask-image:linear-gradient(#0008 10%,#000c 45%,#000 calc(var(--line) - 5%),transparent var(--line))
+}
+.cave [data-rarity=legendary] .cvBeyond{background-image:url(./assets/cave-fx/legendary.webp)}
+.cave [data-rarity=mythic] .cvBeyond{--line:69%;background-image:url(./assets/cave-fx/mythic.webp)}
+/* the clouds only, twice as large (no second eclipse behind the button), in the blue of the film */
+.cave [data-rarity=secret] .cvBeyond{
+  background:url(./assets/cave-fx/secret.webp) 50% 66.5%/200% 200% no-repeat;filter:sepia(1) hue-rotate(185deg) saturate(1.5) brightness(.8);
+  -webkit-mask-image:linear-gradient(transparent 21%,#000a 27%,#000 42%,#000 calc(var(--line) - 6%),transparent var(--line));mask-image:linear-gradient(transparent 21%,#000a 27%,#000 42%,#000 calc(var(--line) - 6%),transparent var(--line))
+}
+/* cvFar: the still effect shows the prize scene without a film. */
+.cave .cvFar .cvBack{left:-7.75%;width:115.5%;margin-top:-65.45%;aspect-ratio:9/16}
+.cave .cvFar[data-rarity=legendary] .cvBack{background-image:url(./assets/cave-fx/legendary.webp)}
+.cave .cvFar[data-rarity=mythic] .cvBack{background-image:url(./assets/cave-fx/mythic.webp)}
+.cave .cvFar[data-rarity=secret] .cvBack{background-image:url(./assets/cave-fx/secret.webp)}
+.cave .cvFar[data-rarity=legendary] .cvScene{background:#001b1c}.cave .cvFar[data-rarity=mythic] .cvScene{background:#020000}.cave .cvFar[data-rarity=secret] .cvScene{background:#00030f}
+.cave .cvFar .cvNear{opacity:0}.cave .cvFar .cvBeyond{opacity:1}
+/* cvSoon: the cracked rock waits for the film. cvCinema: the film plays. cvCaption: the real prize
+   name shows. cvHeld: the last frame stays. */
+.cave .cvFilm{position:absolute;left:-5%;top:25%;width:110%;margin-top:-60.6%;height:auto;aspect-ratio:9/16;object-fit:contain;user-select:none;opacity:0;transition:opacity .12s;-webkit-mask-image:linear-gradient(#000 88%,transparent);mask-image:linear-gradient(#000 88%,transparent)}
 .cave .cvCinema .cvFilm{opacity:1}
-.cave .cvFilm.cvBye{opacity:0;transition:opacity .35s}
-.cave .cvSoon .cvStone{inset:0;width:100%;height:100%;animation:cvShake .5s linear infinite}
+.cave .cvStage .cvFilm.cvBye{opacity:0;transition:opacity .24s}
+.cave .cvSoon .cvStone{inset:0;width:100%;height:100%;scale:.943;transition:scale .3s;animation:cvShake .5s linear infinite}
+.cave .cvSoon .cvGlow{--tone:#4ff2dc;opacity:.5}
 @keyframes cvShake{25%{transform:translate(-1%,.4%)}75%{transform:translate(1%,-.4%)}}
-.cave .cvCinema #cvRock{opacity:0}
+/* the film is under the rock: its first picture first, then the rock melts into it */
+.cave .cvCinema #cvRock{opacity:0;transition:opacity .45s .12s}
+.cave .cvCinema .cvStone{animation:none;inset:0;width:100%;height:100%;scale:.943}
 .cave .cvSeen .cvStone{animation:none}
-.cave .cvCinema footer{z-index:1}
+.cave .cvLeft{transition:opacity .3s}
+.cave .cvSoon .cvLeft,.cave .cvCinema .cvLeft{opacity:0}
+.cave .cvHeld .cvField{margin-top:-29.4%}.cave .cvHeld .cvGem{scale:.7}
+.cave .found footer{z-index:1;text-shadow:0 2px 5px #000}
 .cave .cvSoon output,.cave .cvSoon footer small,
 .cave .cvCinema:not(.cvCaption) output,
 .cave .cvCinema:not(.cvCaption) footer small{opacity:0}

@@ -88,6 +88,10 @@ http.createServer((req,res)=>{
  let f=path.join(ROOT,decodeURIComponent(u.pathname));if(f.endsWith('/'))f+='index.html';
  fs.readFile(f,(e,d)=>{if(e){res.writeHead(404);return res.end()}
   const t={'.js':'text/javascript','.css':'text/css','.html':'text/html','.webp':'image/webp','.svg':'image/svg+xml','.json':'application/json','.mp3':'audio/mpeg','.ogg':'audio/ogg','.png':'image/png','.webmanifest':'application/manifest+json'}[path.extname(f)]||'application/octet-stream';
-  res.writeHead(200,{'content-type':t});res.end(d)});
+  // Part requests, like GitHub Pages: films are streamed and can be sought.
+  const r=/^bytes=(\d+)-(\d*)$/.exec(req.headers.range||'');
+  if(r){const from=+r[1],to=Math.min(d.length-1,r[2]?+r[2]:d.length-1);if(from>to){res.writeHead(416,{'content-range':'bytes */'+d.length});return res.end()}
+   res.writeHead(206,{'content-type':t,'accept-ranges':'bytes','content-range':`bytes ${from}-${to}/${d.length}`,'content-length':to-from+1});return res.end(d.subarray(from,to+1))}
+  res.writeHead(200,{'content-type':t,'accept-ranges':'bytes','content-length':d.length});res.end(d)});
 }).listen(PORT);
 console.log('mock up');
