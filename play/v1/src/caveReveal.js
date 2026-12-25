@@ -128,6 +128,7 @@ export function playReveal(stage, rarity, item, {prize, shown, plain, over = () 
 
   const follow = () => {  // the scene below the film keeps the film's time
     const ms = film.currentTime * 1000;
+    if (film.currentTime >= plan.out) caption();
     for (const x of tracks) { if (Math.abs((x.currentTime || 0) - ms) > 25) x.currentTime = ms; if (x.playState !== 'running' && !film.paused) x.play(); }
   };
   const rest = () => { for (const x of tracks) x.pause(); };
@@ -170,11 +171,7 @@ export function playReveal(stage, rarity, item, {prize, shown, plain, over = () 
     if (state === 'film') follow();
     else if (film.requestVideoFrameCallback) film.requestVideoFrameCallback(show); else show();  // a picture is there, never a blank
   };
-  film.ontimeupdate = () => {
-    if (state !== 'film') return;
-    follow();
-    if (film.currentTime >= plan.out) caption();
-  };
+  film.ontimeupdate = () => { if (state === 'film') follow(); };
   film.oncanplaythrough = go;
   film.muted = !sfx.enabled;
   film.volume = .85;
