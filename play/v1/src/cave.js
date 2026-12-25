@@ -59,7 +59,7 @@ export function start(g) {
   const $ = s => d.querySelector(s);
 
   // phase: 'load' (reading), 'down' (no answer), 'hit', 'wait' (server draws), 'found', 'done' (none left today)
-  let s = null, phase = 'load', shown = 0, times = [], good = [], from = 0, last = 0, visit = 0, frame = 0, pending = null, local = null;
+  let admin = false, s = null, phase = 'load', shown = 0, times = [], good = [], from = 0, last = 0, visit = 0, frame = 0, pending = null, local = null;
   const api = async (action, args = {}) => g.online ? (await import('./online/backend.js')).cave(action, args) : (local ||= practice())(action, args);
 
   function build() {
@@ -112,14 +112,14 @@ export function start(g) {
     sweep();
   }
   function find(f, isNew) {
-    const it = ITEMS[f.item], st = $('.cvStage'), rank = ORDER.indexOf(it.rarity), got = f.seed || f.pet;
+    const it = ITEMS[f.item], st = $('.cvStage'), rank = ORDER.indexOf(it.rarity), got = !f.preview && (f.seed || f.pet);
     phase = 'found'; last = performance.now();
     st.dataset.rarity = it.rarity; st.classList.add('found'); left();
     $('.cvStone').src = art(it.img);
     const mut = f.seed?.mutation && f.seed.mutation !== 'normal' ? f.seed.mutation[0].toUpperCase() + f.seed.mutation.slice(1) + ' ' : '';
     out(`<b class="cvTier">${it.rarity}</b>${isNew ? `<b class="cvNew">${L('BAHARU', 'NEW')}</b>` : ''}<span>+${f.qty} ${mut}${it.name}</span>`);
     $('#cvHit').textContent = L('Batu seterusnya', 'Next rock');
-    say(got?.full ? (f.seed ? L('Stok benih penuh (999)', 'Seed stack full (999)') : L('Senarai pet penuh', 'Pet list full'))
+    say(f.preview ? L('Pratonton pemilik · tiada ganjaran', 'Owner preview · no reward') : got?.full ? (f.seed ? L('Stok benih penuh (999)', 'Seed stack full (999)') : L('Senarai pet penuh', 'Pet list full'))
       : f.seed ? L('Masuk ke Benih. Boleh ditanam!', 'Added to Seeds. Plant it!') : f.pet ? L('Masuk ke Pet saya. Boleh dipakai!', 'Added to My pets. Equip it!') + (f.pet.shiny ? ' ✦ Shiny' : '')
       : f.qty > 1 ? L('3 ketukan tepat! Kristal berganda!', '3 good hits! Double crystals!') : L('Jual kristal dalam Koleksi', 'Sell crystals in Collection'));
     sfx.fishing('catch', rank); haptics.buzz(rank >= 4 ? [40, 40, 60, 40, 120] : [25, 30, 40]);
@@ -143,9 +143,19 @@ export function start(g) {
     sec.innerHTML = `<h3>${L('Kristal', 'Crystals')}</h3><button type="button" id="cvAll"${worth ? '' : ' disabled'}>${L('Jual semua', 'Sell all')} · ${num(worth)} coin</button>
       <div class="cvGrid">${ITEMS.slice(0, 5).map(card).join('')}</div>
       <h3>${L('Eksklusif Gua', 'Cave exclusives')} · ${s.counts.slice(5).filter(n => n > 0).length}/6</h3><div class="cvGrid">${ITEMS.slice(5).map((x, i) => card(x, i + 5)).join('')}</div>`;
+    // Owner only: tap any card to see its find screen (nothing is given, no rock is used).
+    if (admin) sec.insertAdjacentHTML('afterbegin', `<p class="cvOwner">${L('Pemilik: tekan mana-mana gambar untuk pratonton kesan (tiada ganjaran).', 'Owner: tap any picture to preview its effect (no reward).')}</p>`);
     sec.hidden = false; $('#cvBag').textContent = L('Tutup', 'Close');
+    if (admin) sec.querySelectorAll('figure').forEach((x, i) => { x.querySelector('img').onclick = () => preview(i); });
     sec.querySelectorAll('[data-sell]').forEach(b => { b.onclick = () => sell([+b.dataset.sell]); });
     $('#cvAll').onclick = () => sell(s.stock.flatMap((n, i) => n ? [i] : []));
+  }
+  function preview(i) {
+    if (phase === 'wait' || phase === 'load') return;
+    $('section').hidden = true; $('#cvBag').textContent = L('Koleksi', 'Collection'); cancelAnimationFrame(frame);
+    const it = ITEMS[i]; $('.fdrCine')?.remove();
+    find({item: i, qty: i < 5 ? 2 : 1, preview: true, seed: it.key?.startsWith('fruit') ? {mutation: 'normal'} : null, pet: it.key?.startsWith('pet') ? {} : null}, false);
+    if (finders.RANKED(it.rarity)) finders.showOn($('.cvStage'), it.rarity === 'secret' ? 1 : 2);
   }
   let selling = false;
   async function sell(items) {
@@ -221,6 +231,7 @@ export function start(g) {
     visit++; s = null; good = []; pending = null; dots(); left(); out(''); $('section').hidden = true; $('section').inert = false;
     $('#cvBag').textContent = L('Koleksi', 'Collection'); $('.cvStone').src = art('batu-1'); $('.cvStage').classList.remove('found'); $('.cvStage').classList.add('idle');
     d.showModal(); document.body.classList.add('jettyOpen');  // the garden rests behind it
+    if (g.online && g.social) Promise.resolve(g.isAdmin ??= g.social.admin('whoami').then(r => !!r?.admin, () => false)).then(ok => { admin = !!ok; });
     ['batu-2', 'batu-3'].forEach(n => { new Image().src = art(n); });
     read();
   };

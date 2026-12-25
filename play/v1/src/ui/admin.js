@@ -360,7 +360,9 @@ ${esc(x.ua || '')}</pre></details>` : ''}
       <div class="ad-acts"><select id="gFish" class="ad-input">${JETTY_NAMES.map((n, i) => `<option value="${i}">${esc(JETTY_TIERS[jettyTier(i)])} · ${esc(n)}</option>`).join('')}</select>
         <button class="pbtn gold" id="gFishGo">Dapatkan tangkapan</button></div>
       <h4>Latihan memancing</h4>
-      <p class="lead">Di Jeti Rimba, butang <b>Latihan</b> hanya muncul untuk akaun anda: cuba pergaduhan Legendary, Mythic atau Secret tanpa ganjaran.</p>`;
+      <p class="lead">Di Jeti Rimba, butang <b>Latihan</b> hanya muncul untuk akaun anda: cuba pergaduhan Legendary, Mythic atau Secret tanpa ganjaran.</p>
+      <h4>Pratonton Gua Kristal</h4>
+      <p class="lead">Di Gua Kristal, buka <b>Koleksi</b> dan tekan mana-mana gambar: kesan hadiah itu dimainkan tanpa ganjaran dan tanpa menggunakan batu.</p>`;
     // Random mutation with the real odds (fruit picked at random from the roll fruits of that rarity).
     const MUT_ODDS = [['normal', 70], ['gold', 15], ['rainbow', 7], ['diamond', 4], ['toxic', 2], ['galaxy', 1.5], ['void', 0.5]];
     const randomMut = () => { let x = Math.random() * 100; for (const [m, o] of MUT_ODDS) { if ((x -= o) < 0) return m; } return 'normal'; };
