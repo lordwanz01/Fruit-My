@@ -1894,11 +1894,20 @@ body.lowfx .stall .stPan img{animation:none!important}
 /* Cinematic: the film fills the stage behind the title and the buttons. cvSoon: the cracked
    rock waits for the film. cvCinema: the film plays. cvCaption: the real prize name shows. */
 .cave .cvSoon,.cave .cvCinema{isolation:isolate}
-.cave .cvCinema{background:#050916}
+.cave .cvCinema{background-color:#050916}
+.cave .cvCinema::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(#05091688,transparent 25% 69%,#050916c9);
+}
+.cave .cvCinema.cvCaption[data-rarity=legendary]{background-image:url(./assets/cave-fx/legendary.webp)}
+.cave .cvCinema.cvCaption[data-rarity=mythic]{background-image:url(./assets/cave-fx/mythic.webp)}
+.cave .cvCinema.cvCaption[data-rarity=secret]{background-image:url(./assets/cave-fx/secret.webp)}
 .cave .cvFilm{
   position:absolute;inset:0;margin:auto;width:min(100%,56.25dvh);height:auto;aspect-ratio:9/16;object-fit:contain;
   pointer-events:none;user-select:none;opacity:0;
-  mask-image:linear-gradient(transparent,#000 5% 62%,transparent 66.5%);-webkit-mask-image:linear-gradient(transparent,#000 5% 62%,transparent 66.5%)
+  /* Blend just the edges into the extended background on tall phones. */
+  -webkit-mask-image:linear-gradient(transparent,#000 9% 88%,transparent);
+  mask-image:linear-gradient(transparent,#000 9% 88%,transparent)
 }
 .cave .cvCinema .cvFilm{opacity:1}
 .cave .cvFilm.cvBye{opacity:0;transition:opacity .35s}
@@ -1906,7 +1915,11 @@ body.lowfx .stall .stPan img{animation:none!important}
 @keyframes cvShake{25%{transform:translate(-1%,.4%)}75%{transform:translate(1%,-.4%)}}
 .cave .cvCinema #cvRock{opacity:0}
 .cave .cvSeen .cvStone{animation:none}
-.cave .cvCinema footer{z-index:1}
+.cave .cvCinema footer{z-index:1;text-shadow:0 2px 5px #000}
+.cave .cvCinema footer::before{
+  content:"";position:absolute;inset:-35px 0 -12dvh;z-index:-1;pointer-events:none;
+  background:linear-gradient(transparent,#03081899 38%,#030818bb)
+}
 .cave .cvSoon output,.cave .cvSoon footer small,
 .cave .cvCinema:not(.cvCaption) output,
 .cave .cvCinema:not(.cvCaption) footer small{opacity:0}
