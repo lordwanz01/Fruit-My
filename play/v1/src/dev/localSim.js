@@ -28,12 +28,12 @@ export function plotStatus(plot,now){
  return {state:'mature',rarity,rate,matureAt,duration,from,at,earned,partial,ticks,pending:Math.floor(earned/unit)};
 }
 /** Seconds until a ripe plot's next whole coin (Infinity once the offline cap is full). */
-export function nextCoinSec(s,capAt=Infinity){
+export function nextCoinSec(s,capAt=capMs){
  if(s.state!=='mature')return Infinity;
  const perMs=Math.round(s.rate*1000),wait=s.from+(s.ticks+1)*tickMs-s.at;
  const short=unit-s.earned%unit-s.partial-wait*perMs;     // still missing after the next payment
  const ms=wait+(short>0?Math.ceil(short/(tickMs*perMs))*tickMs:0);
- return s.at+ms-s.from>Math.min(capMs,capAt)?Infinity:ms/1000;
+ return s.at+ms-s.from>capAt?Infinity:ms/1000;
 }
 export function setPlotAbility(plot,now,a){
  if(!plot.fruit)return;

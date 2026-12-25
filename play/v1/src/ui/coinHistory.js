@@ -12,7 +12,7 @@ const NAMES = {
   boss: ['Ganjaran Bos Ikan', 'Boss Fish reward'], jetty_mission: ['Misi Jeti', 'Jeti mission'], garden_mission: ['Misi kebun', 'Garden mission'], visitor: ['Pelawat kebun', 'Garden visitor'],
   pet_sale: ['Jual pet', 'Sold a pet'], decor: ['Hiasan kebun', 'Garden decoration'], decor_refund: ['Pulangan hiasan', 'Decoration refund'],
   admin_grant: ['Hadiah pemilik game', 'Gift from the game owner'], test_grant: ['Hadiah pemilik game', 'Gift from the game owner'],
-  admin_restore: ['Pemulihan akaun', 'Account restore'], cosmetic: ['Gaya pemain', 'Player style'],
+  admin_restore: ['Pemulihan akaun', 'Account restore'], cosmetic: ['Gaya pemain', 'Player style'], shop_item: ['Barang harian Kedai', 'Daily shop item'], shop_upgrade: ['Naik taraf Kedai', 'Shop upgrade'],
 };
 const name = r => (NAMES[r] || [r, r])[EN ? 1 : 0];
 const num = v => Number(v).toLocaleString('en-US');

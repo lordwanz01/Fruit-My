@@ -139,6 +139,8 @@ export async function start(g) {
 
   function queue() {
     $('.stQueue').innerHTML = s.orders.map((o, i) => `<button type="button" data-i="${i}" class="${i === slot ? 'on' : ''}${o.done ? ' done' : enough(o) ? ' ready' : ''}" aria-label="${esc(L(...GUESTS[o.guest].n) + ', ' + dishName(o.recipe) + (o.done ? L(', siap', ', served') : ''))}"><img alt="" src="${guestArt(o.guest)}">${o.done ? `<i>${TICK}</i>` : ''}</button>`).join('');
+    const q = $('.stQueue'), on = q.children[slot]; q.classList.toggle('many', s.orders.length > 6);
+    if (on) q.scrollLeft = on.offsetLeft - (q.clientWidth - on.offsetWidth) / 2;
   }
   // The customer walks in from the side; the same customer just stays.
   function seat(o, move) {

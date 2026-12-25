@@ -28,7 +28,7 @@ export function startAway(g){
   if(!total)return;
   // Wait for the daily reward, tutorial or any other sheet to close first (up to 30 s).
   if(g.hud.sheetOpen||g.roll?.stage?.cinematicPlaying){if(tries++<15)setTimeout(()=>report(away),2000);return}
-  const capped=rows.some(x=>now-x.s.from>=(x.p.capMs||CAP_MS));
+  const full=rows.filter(x=>now-x.s.from>=(x.p.capMs||CAP_MS)).map(x=>x.p.capMs||CAP_MS),capped=full.length>0,hrs=+(Math.max(0,...full)/36e5).toFixed(1);
   const list=rows.map(({p,s})=>{
    const f=fruitInfo(p.fruit),m=p.mutation||'normal';
    return '<div class="awayRow"><img alt="" src="'+g.icons.fruit(p.fruit)+'"><span><b>'+esc(f?.name||p.fruit)+'</b>'+
@@ -38,7 +38,7 @@ export function startAway(g){
    '<p class="lead">'+L('Anda tiada selama ','You were away for ')+'<b>'+span(away)+'</b>. '+L('Kebun anda menghasilkan:','Your garden made:')+'</p>'+
    '<div class="awayTotal">'+icon('coin')+'<span>+'+fmtCoins(total)+'</span></div>'+
    '<div class="awayList">'+list+'</div>'+
-   (capped?'<p class="note">'+L('Sebahagian buah sudah mencapai had 8 jam. Kutip lebih kerap supaya tiada pendapatan terbuang.','Some fruit reached the 8-hour limit. Collect more often so no income is lost.')+'</p>':'')+
+   (capped?'<p class="note">'+L('Sebahagian buah sudah mencapai had '+hrs+' jam. Kutip lebih kerap supaya tiada pendapatan terbuang.','Some fruit reached the '+hrs+'-hour limit. Collect more often so no income is lost.')+'</p>':'')+
    '<div class="btnrow"><button class="pbtn alt" id="awayLater">'+L('Nanti','Later')+'</button><button class="pbtn gold" id="awayCollect">'+icon('coin')+' '+L('Kutip Semua','Collect All')+'</button></div></div>',el=>{
     el.querySelector('#awayLater').onclick=()=>g.hud.closeSheet();
     el.querySelector('#awayCollect').onclick=()=>{g.hud.closeSheet();setTimeout(()=>g.collectAll(),180)};
