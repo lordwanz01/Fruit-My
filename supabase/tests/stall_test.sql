@@ -1,10 +1,11 @@
 -- Gerai: closed until opened, daily orders, cooking, tip, swap, seeds never misused, levels, backup.
 create or replace function pg_temp.ok(c boolean, m text) returns void language plpgsql as $$ begin if c is not true then raise exception 'FAIL %', m; end if; raise notice 'ok - %', m; end $$;
--- press time for order i: centre of its zone, or as far away as possible
-create or replace function pg_temp.at(r jsonb, i int, good boolean) returns int language sql as $$
-  select ((case when good then z else case when z > 50 then 0 else 100 end end) * (r->>'period')::numeric / 200)::int from (select (r->'orders'->i->>'zone')::numeric z) q $$;
-create or replace function pg_temp.cook(a jsonb, r jsonb, i int, good boolean, q uuid default gen_random_uuid()) returns jsonb language sql as $$
-  select public.stall('cook', a || jsonb_build_object('request', q, 'day', r->'day', 'slot', i, 'recipe', r->'orders'->i->'recipe', 'at', pg_temp.at(r, i, good))) $$;
+-- press times for order i: the first n steps in the centre of their zone, the others as far away as possible
+create or replace function pg_temp.at(r jsonb, i int, n int) returns jsonb language sql as $$
+  select jsonb_agg(round((case when k <= n then z else case when z > 50 then 0 else 100 end end) * (s->>'period')::numeric / case when s->>'mode' = 'hold' then 100 else 200 end)::int order by k)
+    from (select e.k, e.s, (r->'orders'->i->'zones'->>(e.k - 1)::int)::numeric z from jsonb_array_elements(r->'steps') with ordinality e(s, k)) q $$;
+create or replace function pg_temp.cook(a jsonb, r jsonb, i int, n int, q uuid default gen_random_uuid()) returns jsonb language sql as $$
+  select public.stall('cook', a || jsonb_build_object('request', q, 'day', r->'day', 'slot', i, 'recipe', r->'orders'->i->'recipe', 'at', pg_temp.at(r, i, n))) $$;
 do $$
 declare u uuid := gen_random_uuid(); v uuid := gen_random_uuid(); s uuid := gen_random_uuid(); r jsonb; r2 jsonb; a jsonb; q uuid; i int; b bigint; bad int := 0; seeds0 bigint; bk bigint; z jsonb;
 begin
@@ -26,20 +27,36 @@ begin
   perform pg_temp.ok(public.stall('load', a)->'orders' = r->'orders', 'stall: opening again keeps the same orders');
   -- cooking, tip, resend
   select coins into b from public.player_state where user_id = u; q := gen_random_uuid();
-  r2 := pg_temp.cook(a, r, 0, true, q);
+  r2 := pg_temp.cook(a, r, 0, 3, q);
   perform pg_temp.ok((r2->'dish'->>'tip')::int = 8 and (select coins from public.player_state where user_id = u) = b + 88 and (select count from public.player_seeds where user_id = u) = 2, 'stall: a perfect dish takes 5 seeds and pays 80 + 8');
-  perform pg_temp.ok(pg_temp.cook(a, r, 0, true, q) = r2 and (select coins from public.player_state where user_id = u) = b + 88, 'stall: a resent request never pays twice');
-  perform pg_temp.ok(pg_temp.cook(a, r, 0, true)->>'code' = 'stale' and (select coins from public.player_state where user_id = u) = b + 88, 'stall: a served order is refused');
-  perform pg_temp.ok(pg_temp.cook(a, r, 1, true)->>'code' = 'short' and (select count from public.player_seeds where user_id = u) = 2, 'stall: too few seeds, nothing is taken');
+  perform pg_temp.ok(pg_temp.cook(a, r, 0, 3, q) = r2 and (select coins from public.player_state where user_id = u) = b + 88, 'stall: a resent request never pays twice');
+  perform pg_temp.ok(pg_temp.cook(a, r, 0, 3)->>'code' = 'stale' and (select coins from public.player_state where user_id = u) = b + 88, 'stall: a served order is refused');
+  perform pg_temp.ok(pg_temp.cook(a, r, 1, 3)->>'code' = 'short' and (select count from public.player_seeds where user_id = u) = 2, 'stall: too few seeds, nothing is taken');
   update public.player_seeds set count = 50, locked = true where user_id = u;
   insert into public.player_seeds(user_id, fruit_id, mutation, count) values (u, 'pisang', 'gold', 50);
-  perform pg_temp.ok(pg_temp.cook(a, r, 1, true)->>'code' = 'short' and (select sum(count) from public.player_seeds where user_id = u) = 100, 'stall: locked and mutated seeds are never used');
+  perform pg_temp.ok(pg_temp.cook(a, r, 1, 3)->>'code' = 'short' and (select sum(count) from public.player_seeds where user_id = u) = 100, 'stall: locked and mutated seeds are never used');
   update public.player_seeds set locked = false where user_id = u;
-  r2 := pg_temp.cook(a, r, 1, false);
+  r2 := pg_temp.cook(a, r, 1, 0);
   perform pg_temp.ok((r2->'dish'->>'tip')::int = 0 and (r2->'dish'->>'pay')::int = 80 and (select coins from public.player_state where user_id = u) = b + 168, 'stall: a missed moment still pays the full price');
-  perform pg_temp.ok(pg_temp.cook(a, jsonb_set(r, '{orders,2,recipe}', '"aiskrim-cempedak"'), 2, true)->>'code' = 'stale', 'stall: the client cannot choose the recipe');
-  perform pg_temp.ok(pg_temp.cook(a, jsonb_set(r, '{day}', '"2020-01-01"'), 2, true)->>'code' = 'stale', 'stall: yesterday''s order is refused');
+  perform pg_temp.ok(pg_temp.cook(a, jsonb_set(r, '{orders,2,recipe}', '"aiskrim-cempedak"'), 2, 3)->>'code' = 'stale', 'stall: the client cannot choose the recipe');
+  perform pg_temp.ok(pg_temp.cook(a, jsonb_set(r, '{day}', '"2020-01-01"'), 2, 3)->>'code' = 'stale', 'stall: yesterday''s order is refused');
   perform pg_temp.ok(public.stall('load', jsonb_build_object('session', gen_random_uuid()))->>'code' = 'session_moved', 'stall: another session is refused');
+  -- one and two stars, hearts, bad input
+  select coins into b from public.player_state where user_id = u;
+  r2 := pg_temp.cook(a, r, 2, 1); z := pg_temp.cook(a, r, 3, 2);
+  perform pg_temp.ok((r2->'dish' @> '{"stars":1,"tip":2,"hearts":2}') and (z->'dish' @> '{"stars":2,"tip":5,"hearts":3}')
+    and (select coins from public.player_state where user_id = u) = b + 82 + 85, 'stall: one star tips 3 %, two stars 6 %');
+  perform pg_temp.ok((select (select sum(h.value::int) from jsonb_each_text(friends) h) = 4 + 1 + 2 + 3 from private.stall_player where uid = u)
+    and (select count(distinct o->>'guest') from jsonb_array_elements(r->'orders') o) = 5, 'stall: five different customers, 1 heart and 1 more per star');
+  for i in 1..5 loop
+    begin
+      perform public.stall('cook', a || jsonb_build_object('request', gen_random_uuid(), 'day', r->'day', 'slot', 4, 'recipe', r->'orders'->4->'recipe') || ('[{}, {"at":5}, {"at":[1,2]}, {"at":[1,2,"x"]}, {"at":[1,null,3]}]'::jsonb->(i - 1)));
+      raise exception 'FAIL bad times accepted %', i;
+    exception when others then if sqlerrm not like '%invalid_request%' then raise; end if; end;
+  end loop;
+  perform pg_temp.ok((select not (orders->4->>'done')::boolean from private.stall_player where uid = u), 'stall: missing or wrong press times are refused');
+  update private.stall_player set served = 2, orders = jsonb_set(jsonb_set(orders, '{2,done}', 'false'), '{3,done}', 'false') where uid = u;
+  delete from public.coin_transactions where user_id = u and reason = 'stall_order' and delta in (82, 85);
   -- renew is for the owner only
   r2 := public.stall('renew', a || jsonb_build_object('request', gen_random_uuid()));
   perform pg_temp.ok((select count(*) from jsonb_array_elements(r2->'orders') o where (o->>'done')::boolean) = 2, 'stall: players cannot renew their orders');
@@ -61,12 +78,12 @@ begin
   perform pg_temp.ok(r ? 'error' and r->'orders' = r2->'orders', 'stall: only one swap a day');
   -- the whole day, all perfect
   select coins into b from public.player_state where user_id = u;
-  for i in 0..5 loop r := pg_temp.cook(a, r, i, true); end loop;
+  for i in 0..5 loop r := pg_temp.cook(a, r, i, 3); end loop;
   perform pg_temp.ok((select coins from public.player_state where user_id = u) = b + 1100, 'stall: a perfect day pays 1,100 coins and no more');
   perform pg_temp.ok((select count(*) from public.coin_transactions where user_id = u and reason = 'stall_order') = 8 and (private.ach_stats(u)->>'stall_served')::int = 8, 'stall: every order is in the coin history, customers are counted');
   -- levels unlock recipes, not pay
   update private.stall_player set served = 9, day = day - 1 where uid = u; r := public.stall('load', a);
-  r := pg_temp.cook(a, r, 0, true);
+  r := pg_temp.cook(a, r, 0, 3);
   perform pg_temp.ok((r->'dish'->>'levelUp')::boolean and (r->>'level')::int = 2 and (r->>'next')::int = 25 and (r->'dish'->>'pay')::int = 80, 'stall: customer 10 brings level 2, same pay');
   update private.stall_player set served = 250 where uid = u; r := public.stall('load', a);
   perform pg_temp.ok((r->>'level')::int = 7 and jsonb_typeof(r->'next') is distinct from 'number', 'stall: level 7 is the highest');
@@ -75,9 +92,9 @@ begin
   perform pg_temp.ok((z->'stall'->>'served')::int = 250, 'stall: the backup has the stall');
   insert into private.backups(kind) values ('manual') returning id into bk;
   insert into private.backup_rows(backup_id, user_id, data) values (bk, u, z);
-  update private.stall_player set served = 1, made = '{}' where uid = u;
+  update private.stall_player set served = 1, made = '{}', friends = '{}' where uid = u;
   perform private.restore_player(u, bk, u);
-  perform pg_temp.ok((select served = 250 and made = z->'stall'->'made' and orders->0->>'done' = 'true' from private.stall_player where uid = u), 'stall: restored, today''s served orders stay served');
+  perform pg_temp.ok((select served = 250 and made = z->'stall'->'made' and friends = z->'stall'->'friends' and friends <> '{}' and orders->0->>'done' = 'true' from private.stall_player where uid = u), 'stall: restored, today''s served orders stay served');
   -- the owner sees a closed stall and can ask for new orders
   update public.cfg_game set value = value || '{"open":false}' where key = 'stall';
   perform pg_temp.ok(public.stall('load', a) = '{"closed":true}', 'stall: closing it again works');

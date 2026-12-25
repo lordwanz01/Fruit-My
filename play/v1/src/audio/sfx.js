@@ -187,6 +187,7 @@ function hatch(shiny,instant){
  if(shiny)[90,93,98].forEach((m,i)=>bell(N(m),{t:d+.32+i*.09,dur:1.1,vol:.08}));
 }
 
+let stallTicks = 0;
 export const sfx = {
   // Start the audio graph during a real gesture, including on mobile Safari.
   fishing(event, value=0) {
@@ -302,6 +303,20 @@ export const sfx = {
     if (!ctx || !prefs.sfx) return;
     const n = ctx.currentTime, g = musicDuck.gain;
     g.cancelScheduledValues(n); g.setTargetAtTime(on ? 0 : 1, n, on ? .08 : .4);
+  },
+  // Gerai: knife, mixing (ticks while the button is held), serving; a good step rings.
+  stall(event, good) {
+    clearInterval(stallTicks);
+    if (hidden || !prefs.sfx || event === 'stop') return;
+    if (event === 'hold') {
+      let n = 0;
+      stallTicks = setInterval(() => { if (hidden || !prefs.sfx) return; noise({ dur: .09, vol: .07, from: 700 + n * 130, to: 1500 + n * 170, attackFrac: .3 }); tone(190 + n++ * 16, { dur: .08, vol: .07, type: 'triangle', slide: 1.15 }); }, 125);
+      return;
+    }
+    if (event === 'chop') { noise({ dur: .07, vol: .22, from: 3400, to: 700, attackFrac: .04 }); tone(300, { dur: .08, vol: .2, slide: .5, type: 'triangle' }); }
+    else if (event === 'mix') { noise({ dur: .16, vol: .13, from: 2200, to: 500, attackFrac: .1 }); tone(260, { dur: .12, vol: .14, slide: .7, type: 'triangle' }); }
+    else { noise({ dur: .22, vol: .09, from: 900, to: 4200, attackFrac: .3 }); tone(420, { dur: .12, vol: .14, slide: 1.3, type: 'triangle' }); }
+    if (good) [81, 88].forEach((m, i) => bell(N(m), { t: .04 + i * .06, dur: .5, vol: .13 }));
   },
   // Pickaxe on rock: 1 and 2 crack it, 3 breaks it open; a well-timed hit rings.
   mine(n, good) {

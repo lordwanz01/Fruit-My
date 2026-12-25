@@ -72,6 +72,9 @@ begin
   update public.player_plots set planted_at = planted_at - interval '1 second' where user_id = u and plot = 4;
   perform pg_temp.ok(not (select watered from public.player_plots where user_id = u and plot = 4), 'water: a new planting resets watered');
 
+  -- the visitor is switched off (0 a day); its rules still hold if it is ever switched on
+  perform pg_temp.ok((select value from public.cfg_game where key = 'visitor_daily') = '0' and not exists (select 1 from public.cfg_game, jsonb_array_elements(value) e where key = 'garden_missions' and e->>'id' = 'visitor'), 'visitor: switched off, and no mission asks for it');
+  update public.cfg_game set value = '40' where key = 'visitor_daily';
   -- visitor: not before its time, reward, next time 4-8 min later, daily limit
   rev := (select revision from public.player_state where user_id = u);
   r := public.game_action('visitor', rev, '{}', gen_random_uuid());
@@ -92,6 +95,7 @@ begin
   rev := (select revision from public.player_state where user_id = u);
   r := public.game_action('visitor', rev, '{}', gen_random_uuid());
   perform pg_temp.ok(r->>'error' like 'Pelawat sudah habis%', 'visitor: daily limit');
+  update public.cfg_game set value = '0' where key = 'visitor_daily';
 
   -- decorations
   update public.player_state set coins = 20000 where user_id = u;

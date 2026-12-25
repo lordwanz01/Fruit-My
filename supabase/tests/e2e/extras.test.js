@@ -38,15 +38,7 @@ try{
  console.log('missions claimed, coins gained:',c1-c0,'(expected',1000+today.reduce((t,x)=>t+x.reward,0)+')');
  console.log('all claimed shown:',await p.$$eval('.gm-row.taken',e=>e.length),'of 4');
  await closeSheets();
- // ---- the "visitor" mission is done with a Check button, now that no animals come
- const [{value:pool}]=await q("select value from public.cfg_game where key='garden_missions'");
- await q("update public.cfg_game set value=(select jsonb_agg(e) from jsonb_array_elements(value) e where e->>'id' in ('visitor','roll','plant')) where key='garden_missions'");
- await q("update private.garden_mission set counts='{}',claimed=0 where uid=$1",[me]);await q("update public.player_state set visitor_at=now()+interval '10 seconds' where user_id=$1",[me]);
- await p.reload();await p.waitForSelector('#loading.done',{timeout:20000});await p.waitForSelector('.dlTile:not([hidden])');await closeSheets();await p.click('.dlTile',{force:true});await p.waitForSelector('[data-check]',{timeout:5000});
- const look=()=>p.$eval('[data-check]',e=>e.textContent+(e.disabled?' (waiting)':' (ready)'));const l0=await look();await p.waitForSelector('[data-check]:not(:disabled)',{timeout:15000});const l1=await look();
- await p.$eval('[data-check]',e=>e.scrollIntoView({block:'center'}));await p.screenshot({path:out+'/extras-check.png'});await p.click('[data-check]');await p.waitForTimeout(1200);
- console.log('check the garden:',l0,'>',l1,'>',await look(),'|',await p.$eval('.toast',e=>e.textContent),'| counted',JSON.stringify((await q('select counts from private.garden_mission where uid=$1',[me]))[0].counts));
- await q("update public.cfg_game set value=$1 where key='garden_missions'",[JSON.stringify(pool)]);await closeSheets();
+ console.log('visitor mission in the pool:',(await q("select count(*)::int n from public.cfg_game, jsonb_array_elements(value) e where key='garden_missions' and e->>'id'='visitor'"))[0].n,'(expected 0)');
  // ---- AFK: the server asks after the limit; the game shows "Masih di sana?"
  await q("update public.player_state set afk_rolls=(select value::int from public.cfg_game where key='afk_roll_limit'), next_roll_at=now()-interval '1 minute' where user_id=$1",[me]);
  await p.reload();await p.waitForSelector('#loading.done',{timeout:20000});await p.waitForTimeout(2000);await closeSheets();
