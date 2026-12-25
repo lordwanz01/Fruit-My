@@ -1782,3 +1782,45 @@ dialog.cave{margin:0;padding:0;border:0;inset:0;width:100vw;height:100dvh;max-wi
 .cave .cvLocked img{filter:brightness(0) opacity(.55)}
 @media(prefers-reduced-motion:reduce){.cave .found .cvGlow,.cave .found .cvStone{animation:none}}
 body.lowfx .cave .cvGlow{animation:none!important}
+
+/* Cave rewards: the artwork, badges and controls paint above the decoration. */
+.cave .cvRevealing{isolation:isolate}
+.cave .cvRevealing .cvGlow{display:none;animation:none}
+.cave .cvQuiet .cvStone{animation:none}
+.cave .cvReveal,.cave .cvReveal *{pointer-events:none}
+.cave .cvReveal{
+  position:absolute;inset:0;z-index:-1;overflow:hidden;contain:strict;
+  background:linear-gradient(#03071499,transparent 28%,transparent 51%,#030714ed 82%),var(--scene) center/cover no-repeat,#080916;
+  color:var(--edge)
+}
+.cave [data-rarity=legendary] .cvReveal{--scene:url(./assets/cave-fx/legendary.webp);--edge:#ffe293;--aura:#f9ac32}
+.cave [data-rarity=mythic] .cvReveal{--scene:url(./assets/cave-fx/mythic.webp);--edge:#ffbeb2;--aura:#ff1438}
+.cave [data-rarity=secret] .cvReveal{--scene:url(./assets/cave-fx/secret.webp);--edge:#fff;--aura:#bebec9}
+/* Match #cvRock even on narrow screens. */
+.cave .cvField{position:absolute;left:12%;top:25%;width:76%;aspect-ratio:1}
+.cave .cvHalo,.cave .cvOrbit{position:absolute;inset:0;border-radius:50%}
+.cave .cvHalo{
+  inset:2%;border:2px solid currentColor;
+  box-shadow:0 0 18px var(--aura),inset 0 0 32px var(--aura);
+  background:radial-gradient(#090517bb 34%,transparent 75%)
+}
+.cave [data-rarity=legendary] .cvHalo{
+  outline:1px solid #ffdb7a;outline-offset:5px;
+  background:radial-gradient(#251307 12%,transparent 85%),repeating-conic-gradient(#ffd66b55 0deg 3deg,transparent 4deg 15deg)
+}
+.cave [data-rarity=secret] .cvHalo{overflow:hidden;background:white}
+.cave .cvMoon{position:absolute;inset:1% 0 0 1%;background:#060609;border-radius:50%}
+.cave .cvQuiet .cvHalo{background:#080811da}
+.cave .cvArc{
+  position:absolute;left:1%;top:6%;width:30%;height:53%;opacity:0;background:#fff6dc;
+  filter:drop-shadow(0 0 5px #ff163a);
+  clip-path:polygon(80% 0,31% 33%,58% 28%,8% 70%,34% 63%,0 100%,46% 58%,20% 65%,68% 24%,40% 30%)
+}
+.cave .cvArc:nth-child(odd){left:auto;right:1%;transform:scaleX(-1)}
+.cave .cvRay{position:absolute;inset:-5% 0 50%;transform-origin:50% 100%}
+.cave .cvGem{width:4%;aspect-ratio:1;margin:auto;opacity:0}
+.cave .cvGem:before{
+  content:"";display:block;width:100%;height:100%;transform:rotate(45deg);
+  background:linear-gradient(135deg,white,currentColor 49%,var(--aura) 50%);box-shadow:0 0 9px var(--aura)
+}
+.cave [data-rarity=secret] .cvRay:nth-child(even) .cvGem:before{background:#070709;border:1px solid white}
