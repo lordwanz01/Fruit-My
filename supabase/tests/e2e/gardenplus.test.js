@@ -18,12 +18,11 @@ await q("insert into public.player_decor(user_id,decor_id,slot) values ($1,'wau'
 await p.reload();await p.waitForSelector('#loading.done',{timeout:20000});await p.waitForTimeout(2000);
 for(let i=0;i<3;i++){if(await p.$('#sheet.on')){await p.click('#sheetClose');await p.waitForTimeout(400)}}
 await p.waitForTimeout(1200);
-console.log('loaded gp',await p.evaluate(()=>!!document.querySelector('.gBadge')), 'errs',errs);console.log('pill',await p.$eval('.gPlantAll',e=>e.hidden?'hidden':e.textContent),'visitor',await p.$eval('.gVisitor',e=>e.hidden),'decor',await p.$$eval('.gDecor',e=>e.length),'dots',await p.$$eval('.mDot',e=>e.map(x=>x.parentElement.dataset.panel).join()));
+console.log('loaded gp',await p.evaluate(()=>!!document.querySelector('.gBadge')), 'errs',errs);console.log('pill',await p.$eval('.gPlantAll',e=>e.hidden?'hidden':e.textContent),'visitors',await p.$$eval('.gVisitor',e=>e.length),'decor',await p.$$eval('.gDecor',e=>e.length),'dots',await p.$$eval('.mDot',e=>e.map(x=>x.parentElement.dataset.panel).join()));
 await p.screenshot({path:out+'/garden-plus-1.png'});
 const top=await p.evaluate(()=>{const r=document.querySelector('.gPlantAll').getBoundingClientRect();const e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return e.className+'|'+e.tagName+' rect '+[r.left,r.top,r.width,r.height].map(Math.round)});console.log('top at pill',top);await p.click('.gPlantAll',{force:true});await p.waitForTimeout(1500);console.log('toast1',await p.$eval('.toast',e=>e.textContent).catch(()=>'?'));
 console.log('after plantAll plots',(await q('select plot,fruit_id,mutation from public.player_plots where user_id=$1 and fruit_id is not null order by plot',[me])).map(r=>r.plot+':'+r.fruit_id+'/'+r.mutation).join(' '));
 await p.screenshot({path:out+'/garden-plus-2.png'});
-await p.click('.gVisitor',{force:true});await p.waitForTimeout(1500);console.log('toast',await p.$eval('#toast, .toast',e=>e.textContent).catch(()=>'?'));
 // water plot 1 via badge
 const w=await p.$$('.gBadge .gWater:not([hidden])');console.log('water badges',w.length);
 if(w[0]){await w[0].click({force:true});await p.waitForTimeout(1200)}

@@ -24,7 +24,6 @@ const NEWS = [{
     { ic: 'index', t: L('Sejarah Coin dan Statistik', 'Coin History and Statistics'), d: L('Lihat dari mana coin anda datang, masa bermain dan rekod terbaik anda dalam profil.', 'See where your coins came from, your time played and your best finds in your profile.'), go: 'history' },
     { ic: 'settings', t: L('Grafik rendah', 'Low graphics'), d: L('Untuk telefon lama: kurang animasi, lebih lancar dan jimat bateri.', 'For older phones: fewer animations, smoother and kinder to the battery.'), go: 'settings' },
     { ic: 'send', t: L('Notifikasi telefon', 'Phone notifications'), d: L('Dapatkan pemberitahuan bila buah anda masak. Hidupkan di Tetapan.', 'Get told when your fruit is ripe. Turn it on in Settings.'), go: 'settings' },
-    { ic: 'sparkle', t: L('Sambutan Tahun Baru', 'New Year celebration'), d: L('Bunga api di langit kebun anda sehingga 4 Januari!', 'Fireworks over your garden until 4 January!'), event: 'tahunbaru' },
   ],
 }];
 

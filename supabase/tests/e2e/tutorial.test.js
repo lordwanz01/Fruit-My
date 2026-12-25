@@ -7,6 +7,13 @@ async function q(sql,v){const c=new Client({database:process.env.TEST_DB||'fruit
 async function play(b,url,name){
  const ctx=await b.newContext({viewport:{width:412,height:870},isMobile:true,hasTouch:true});
  await ctx.route(/supabase\.(co|com)/,r=>r.abort());
+ if(process.env.FAULT&&url.includes('online')){
+  // weak signal: every action answers late, the 'grow' step never arrives, the first name is refused
+  let grow=0,named=0;
+  await ctx.route('**/rpc/game_action',async r=>{const a=r.request().postDataJSON();await new Promise(f=>setTimeout(f,900));
+   if(a.p_type==='name'&&!named++)return r.fulfill({json:{error:'That name is already taken.',code:'rejected'}});await r.continue()});
+  await ctx.route('**/rpc/complete_tutorial_step',r=>r.request().postDataJSON().p_step==='grow'&&grow++<3?r.fulfill({status:503,json:{message:'busy'}}):r.continue());
+ }
  const p=await ctx.newPage();const errors=[];
  p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
  await p.goto(url);
@@ -23,7 +30,7 @@ async function play(b,url,name){
  for(let i=0;i<400;i++){
   const c=await card();
   if(c!==last){last=c;log(' ',name,'>',c.slice(0,150));
-   if(shots<14&&!seen.has(c.slice(0,30))){seen.add(c.slice(0,30));await p.screenshot({path:`${out}/tut-${name}-${String(shots++).padStart(2,'0')}.png`})}}
+   if(shots<26&&!seen.has(c.slice(0,30))){seen.add(c.slice(0,30));await p.screenshot({path:`${out}/tut-${name}-${String(shots++).padStart(2,'0')}.png`})}}
   if(/Tutorial selesai|Tutorial complete/i.test(c))break;
   // while waiting (fruit growing), ROLL and the dock stay locked
   if(/tumbuh/.test(c)&&!waitChecked){waitChecked=true;
@@ -70,6 +77,13 @@ async function play(b,url,name){
   log('online server record:',JSON.stringify(r[0]));
   await p.reload();await p.waitForSelector('#loading.done',{timeout:20000});await p.waitForTimeout(1500);
   log('online after reload, guide shown:',!!await p.$('.tutGuide'));
+  if(process.env.FAULT){
+   // left the game right after the first fish: the guide must go on, not freeze on the fishing step
+   await q("delete from public.player_tutorial where step='fish'");
+   await p.evaluate(()=>{for(const k of Object.keys(localStorage))if(/^guest_play_tutorial\.\d/.test(k)){const v=JSON.parse(localStorage[k]);delete v.end;delete v.cave;localStorage[k]=JSON.stringify(v)}});
+   await p.reload();await p.waitForSelector('#loading.done',{timeout:20000});await p.waitForTimeout(3000);
+   log('fish caught earlier:',(await p.$eval('.tutCard',e=>e.innerText.replace(/\n+/g,' | ')).catch(()=>'(none)')).slice(0,90),'| pointing at',await p.evaluate(()=>{const a=document.querySelector('.tutRing.on')?.getBoundingClientRect(),b=document.querySelector('#fmCave').getBoundingClientRect();return a&&Math.abs(a.left+a.width/2-b.left-b.width/2)<4?'Gua':'?'}));
+  }
  }
  if(only!=='online'){
   const p=await play(b,'http://127.0.0.1:'+(process.env.PORT||8080)+'/play/?local=1','local');

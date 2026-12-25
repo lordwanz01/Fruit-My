@@ -70,11 +70,22 @@ async function fetchList(g) {
   last = r; g.state.title = r.title || null;
   return r;
 }
+const queue = [];
+let telling = false;
 function announce(g, ids) {
-  ids.filter(id => A[id]).forEach((id, i) => setTimeout(() => {
+  // One at a time, and never over a cave film (which has its own sound).
+  queue.push(...ids.filter(id => A[id]));
+  if (telling) return;
+  telling = true;
+  const next = () => {
+    if (document.querySelector('.cvSoon,.cvCinema')) return void setTimeout(next, 700);
+    const id = queue.shift();
+    if (!id) { telling = false; return; }
     sfx.ui('shine'); haptics.buzz([30, 50, 60]);
     g.hud.toast(L('Pencapaian baharu: ', 'New achievement: ') + name(id) + (A[id][4] ? L(' · gelaran dibuka', ' · title unlocked') : ''), 3600);
-  }, i * 3800));
+    setTimeout(next, 3800);
+  };
+  next();
 }
 /** Checks for newly reached achievements now and then while the game is open. */
 export function watchAchievements(g) {

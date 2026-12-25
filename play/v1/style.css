@@ -1343,6 +1343,8 @@ i.ttl{display:inline-block;font-style:normal;font-size:.72em;font-weight:700;let
 @keyframes tutIn{from{opacity:0;translate:0 -8px}}
 @media (prefers-reduced-motion:reduce){.tutHand,.tutRing{animation:none}}
 body:has(.tutGuide) .toast{z-index:9100}
+/* below the tutorial card while the card is at the top */
+body:has(.tutCard:not(.low):not(.mid)) .toast{top:calc(152px + var(--sat,0px))}
 /* The server announcement never covers a panel's close button, the roll panel or the tutorial:
    it steps aside while one is open and comes back afterwards. */
 .svn{transition:opacity .25s}
@@ -1527,17 +1529,6 @@ body:has(.svn) #hud .gZoom{top:calc(var(--sat,0px) + 128px)}body:has(.svn) #hud 
 @keyframes gPill{50%{translate:-50% -12px}}
 .gPlantAll .gpIco{width:20px;height:20px}
 .gPlantAll[hidden]{display:none}
-.gVisitor{position:absolute;width:15%;aspect-ratio:100/120;translate:-50% -80%;z-index:6;background:none;border:0;padding:0}
-.gVisitor img{width:100%;height:100%;animation:gHover 1.4s ease-in-out infinite;filter:drop-shadow(0 6px 4px #0005)}
-.gVisitor[data-kind="1"] img{animation:gHop 1.1s ease-in-out infinite}
-.gVisitor .gTapMe{position:absolute;left:50%;top:-14px;translate:-50% 0;font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:#fff8d6;color:#5a3a00;border:1.5px solid #e0a020;white-space:nowrap}
-.gVisitor.arrive{animation:gArrive .9s cubic-bezier(.2,.8,.3,1)}
-.gVisitor.leave{animation:gLeave .7s ease-in forwards;pointer-events:none}
-.gVisitor[hidden]{display:none}
-@keyframes gHover{50%{translate:0 -7px;rotate:3deg}}
-@keyframes gHop{0%,60%,100%{translate:0 0}30%{translate:0 -9px}}
-@keyframes gArrive{from{translate:60% -260%;opacity:0;scale:.6}to{translate:-50% -80%;opacity:1;scale:1}}
-@keyframes gLeave{to{translate:120% -320%;opacity:0;scale:.5}}
 .side .medal{position:relative}
 .mDot{position:absolute;right:4px;top:3px;width:11px;height:11px;border-radius:50%;background:#ff3b4e;border:2px solid #fff;box-shadow:0 0 6px #ff3b4e;pointer-events:none}
 .gpRow{display:flex;align-items:center;gap:10px;margin:10px 0;padding:9px 10px;border-radius:14px;background:#ffffff0d;border:1px solid #ffffff1f}
@@ -1556,14 +1547,14 @@ body:has(.svn) #hud .gZoom{top:calc(var(--sat,0px) + 128px)}body:has(.svn) #hud 
 .gpVisitDecor{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
 .gpVisitDecor span{display:flex;flex-direction:column;align-items:center;width:62px}
 .gpVisitDecor img{width:48px;height:58px}.gpVisitDecor small{font-size:10.5px;text-align:center;color:var(--muted)}
-body.calm .gDecor,body.calm .gBadge *,body.calm .gPlantAll,body.calm .gVisitor img{animation:none!important}
+body.calm .gDecor,body.calm .gBadge *,body.calm .gPlantAll{animation:none!important}
 /* One active game per account (owner request 2026-12-23) */
 .sessionMoved{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:20px;background:#021820e6;backdrop-filter:blur(6px)}
 .smCard{max-width:340px;width:100%;text-align:center;padding:22px 20px;border-radius:22px;background:linear-gradient(#174f5f,#06303c);border:2px solid #ffd56a;box-shadow:0 10px 30px #000a;color:#fff}
 .smCard h2{margin:8px 0 6px;font-size:20px}.smCard p{margin:6px 0;color:#d5eef2;font-size:14px;line-height:1.4}
 .smCard .smNote{color:#ffe7a6;font-size:13px}.smCard .pbtn{width:100%;margin-top:12px}
 .smIco{width:64px;height:64px}
-body.sessionMoved .gVisitor,body.sessionMoved .gPlantAll{display:none}
+body.sessionMoved .gPlantAll{display:none}
 /* Auto Roll AFK check (owner request 2026-12-23) */
 .afkAsk{position:fixed;inset:0;z-index:2147482000;display:grid;place-items:center;padding:20px;background:#021820cc}
 .afkCard{max-width:330px;width:100%;text-align:center;padding:20px;border-radius:22px;background:linear-gradient(#174f5f,#06303c);border:2px solid #ffd56a;color:#fff;box-shadow:0 10px 30px #000a}
@@ -1586,23 +1577,7 @@ body.sessionMoved .gVisitor,body.sessionMoved .gPlantAll{display:none}
 .gm-row .pbtn{min-width:76px;padding:8px 10px}.gm-row>span{color:#7ef0a2;font-weight:700;font-size:13px}
 .gm-row.ready{border-color:#ffd56a;box-shadow:0 0 12px #ffd56a55}.gm-row.taken{opacity:.6}
 .gm-row.bonus{background:linear-gradient(90deg,#3c2a0a,#173f4c)}
-/* Seasonal events (cosmetic, owner request 2026-12-23) */
-.gEvent{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
-.gEvent i{position:absolute;display:block;left:calc(var(--i) * 10.5% + 4%)}
-.ev-tahunbaru i{top:calc(4% + var(--y) * 1%);width:70px;height:70px;margin-left:-35px;border-radius:50%;opacity:0;
-  background:radial-gradient(circle,#fff 0 3px,transparent 4px),conic-gradient(from 0deg,#ffd23f 0 4%,transparent 4% 12.5%,#ff5aa8 12.5% 16.5%,transparent 16.5% 25%,#5fe0ff 25% 29%,transparent 29% 37.5%,#ffd23f 37.5% 41.5%,transparent 41.5% 50%,#ff5aa8 50% 54%,transparent 54% 62.5%,#5fe0ff 62.5% 66.5%,transparent 66.5% 75%,#ffd23f 75% 79%,transparent 79% 87.5%,#ff5aa8 87.5% 91.5%,transparent 91.5%);
-  -webkit-mask:radial-gradient(circle,transparent 30%,#000 32% 60%,transparent 66%);mask:radial-gradient(circle,transparent 30%,#000 32% 60%,transparent 66%);
-  animation:evBurst 4.2s calc(var(--i) * -.47s) infinite ease-out}
-@keyframes evBurst{0%{transform:scale(.2);opacity:0}8%{opacity:1}55%{transform:scale(1.15);opacity:.9}75%,100%{transform:scale(1.3);opacity:0}}
-.ev-cny i,.ev-merdeka i{top:-6%;width:9px;height:12px;border-radius:2px 6px;background:#e8434b;animation:evFall 7s calc(var(--i) * -.8s) infinite linear}
-.ev-cny i:nth-child(3n){background:#ffd23f}
-.ev-merdeka i:nth-child(4n+1){background:#10288a}.ev-merdeka i:nth-child(4n+2){background:#ffd23f}.ev-merdeka i:nth-child(4n+3){background:#fff}
-@keyframes evFall{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(18px,55vh) rotate(200deg)}100%{transform:translate(-10px,110vh) rotate(420deg)}}
-.ev-raya i{bottom:calc(24% + var(--y) * .6%);width:10px;height:10px;border-radius:50%;background:radial-gradient(circle,#fff6c0,#ffb02a 55%,transparent 70%);
-  box-shadow:0 0 14px 6px #ffb02a66;animation:evGlow 2.4s calc(var(--i) * -.3s) infinite ease-in-out}
-@keyframes evGlow{0%,100%{opacity:.45;transform:scale(.85)}50%{opacity:1;transform:scale(1.1)}}
 .gpEvH{color:#ffd56a}
-body.calm .gEvent{display:none}
 /* Phone notifications: one-time question */
 .pushAsk{position:fixed;left:0;right:0;bottom:calc(96px + env(safe-area-inset-bottom));z-index:60;display:flex;justify-content:center;padding:0 14px;animation:pushIn .35s ease-out}
 .pushCard{max-width:360px;width:100%;padding:14px;border-radius:18px;border:2px solid #ffd56a;background:linear-gradient(#174f5f,#06303c);color:#fff;box-shadow:0 8px 24px #000a}
@@ -1619,8 +1594,8 @@ body.lowfx .terrace *, body.lowfx .terrace *::before, body.lowfx .terrace *::aft
 body.lowfx .plotBtn *, body.lowfx #farmer *, body.lowfx #hud .side *, body.lowfx #hud .side *::before, body.lowfx #hud .side *::after,
 body.lowfx .sideTiles *, body.lowfx .sideTiles *::before, body.lowfx .sideTiles *::after,
 body.lowfx #hud .jEnter *, body.lowfx #hud .jEnter::before, body.lowfx #hud .jEnter::after,
-body.lowfx .gBadge *, body.lowfx .gPlantAll, body.lowfx .gVisitor img { animation-play-state: paused !important; }
-body.lowfx .gEvent, body.lowfx .palFx, body.lowfx .palSpark { display: none !important; }
+body.lowfx .gBadge *, body.lowfx .gPlantAll { animation-play-state: paused !important; }
+body.lowfx .palFx, body.lowfx .palSpark { display: none !important; }
 body.lowfx .terrace img, body.lowfx .plotBtn img, body.lowfx #pal img, body.lowfx #farmer img, body.lowfx .flat #pal.radiant img { filter: none !important; }
 body.lowfx #pal:before, body.lowfx #farmer:before { filter: none; }
 body.lowfx * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
@@ -1915,3 +1890,28 @@ dialog.stall{margin:0;padding:0;border:0;inset:0;width:100vw;height:100dvh;max-w
 @media(prefers-reduced-motion:reduce){.stall .stPan img{animation:none!important}}
 body.lowfx .stall .stPan img{animation:none!important}
 .stall figure small span{white-space:nowrap}
+
+/* Cinematic: the film fills the stage behind the title and the buttons. cvSoon: the cracked
+   rock waits for the film. cvCinema: the film plays. cvCaption: the real prize name shows. */
+.cave .cvSoon,.cave .cvCinema{isolation:isolate}
+.cave .cvCinema{background:#050916}
+.cave .cvFilm{
+  position:absolute;inset:0;margin:auto;width:min(100%,56.25dvh);height:auto;aspect-ratio:9/16;object-fit:contain;
+  pointer-events:none;user-select:none;opacity:0;
+  mask-image:linear-gradient(transparent,#000 5% 62%,transparent 66.5%);-webkit-mask-image:linear-gradient(transparent,#000 5% 62%,transparent 66.5%)
+}
+.cave .cvCinema .cvFilm{opacity:1}
+.cave .cvFilm.cvBye{opacity:0;transition:opacity .35s}
+.cave .cvSoon .cvStone{inset:0;width:100%;height:100%;animation:cvShake .5s linear infinite}
+@keyframes cvShake{25%{transform:translate(-1%,.4%)}75%{transform:translate(1%,-.4%)}}
+.cave .cvCinema #cvRock{opacity:0}
+.cave .cvSeen .cvStone{animation:none}
+.cave .cvCinema footer{z-index:1}
+.cave .cvSoon output,.cave .cvSoon footer small,
+.cave .cvCinema:not(.cvCaption) output,
+.cave .cvCinema:not(.cvCaption) footer small{opacity:0}
+/* not opacity: the label's own entry animation would show it, and give the prize away */
+.cvStage.cvSoon .fdrCine,.cvStage.cvCinema:not(.cvCaption) .fdrCine{display:none}
+/* Pet name box: the same look as the farmer name box. */
+.petNick{display:flex;gap:8px;margin:8px 0}
+.petNick input{flex:1;min-width:0;box-sizing:border-box;padding:10px 12px;font:inherit;color:#fff;background:#102a42;border:1px solid #479798;border-radius:12px}

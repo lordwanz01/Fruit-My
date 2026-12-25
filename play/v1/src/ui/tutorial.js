@@ -12,12 +12,13 @@ import {firstEggFree} from '../config/gameConfig.js';
 // really did it; online, every step is checked again by the server, which pays
 // the approved reward once. Safety: if no target can be found for 12 s (an
 // unexpected screen), taps are let through so a player is never stuck.
-// The last card (install the app) can be skipped.
+// After the steps the server checks come two parts kept on this device only: one rock
+// in Gua Kristal, and the last card (install the app), which can be skipped.
 const L = (ms, en) => (lang === 'en' ? en : ms);
 export const STEPS = [
   ['plant', L('Tanam benih Pisang percuma anda.', 'Plant your free Pisang seed.')],
   ['grow', L('Tunggu buah masak.', 'Wait for the fruit to ripen.')],
-  ['collect', L('Kutip syiling.', 'Collect coins.')],
+  ['collect', L('Kutip coin.', 'Collect coins.')],
   ['roll', L('Roll benih baharu.', 'Roll a new seed.')],
   ['auto', L('Cuba Auto Roll.', 'Try Auto Roll.')],
   ['inventory', L('Buka beg benih.', 'Open your seeds.')],
@@ -65,7 +66,8 @@ export function tutorial(g) {
   const q = c => root.querySelector(c), card = q('.tutCard'), ring = q('.tutRing'), hand = q('.tutHand');
   const dims = {t: q('.t'), b: q('.b'), l: q('.l'), r: q('.r'), all: q('.all')};
 
-  let phase = 'steps';          // steps → home (back from the jetty) → install → end
+  let phase = 'steps';          // steps → home (back from the jetty) → cave → install → end
+  let caveDone = !!saved.cave, badName = null;
   const current = () => steps.find(([k]) => !done.has(k))?.[0];
   let busy = Promise.resolve();
   function finish(k) {
@@ -73,16 +75,34 @@ export function tutorial(g) {
     done.add(k); sfx.ui?.('sell');
     if (!g.online) {
       writePrefs(KEY, {...readPrefs(KEY), done: [...done]});
-      if (k === 'eggs') g.act('tutorialReward').then(d => d?.gain && g.hud.toast(L('Ganjaran tutorial +', 'Tutorial reward +') + d.gain + L(' syiling · tetaskan pet pertama anda!', ' coins · hatch your first pet!')));
+      if (k === 'eggs') g.act('tutorialReward').then(d => reward(d?.gain));
     } else {
       // The server re-checks the step; if it disagrees, the step is shown again.
-      busy = busy.then(() => g.account.tutorial(k)).then(d => {
-        if (d?.code === 'not_done' || d?.code === 'order') done.delete(k);
-        else if (d?.reward > 0) { g.hud.toast(L('Ganjaran tutorial +', 'Tutorial reward +') + d.reward + L(' syiling · tetaskan pet pertama anda!', ' coins · hatch your first pet!')); return g.act('load'); }
-      }, () => {});
+      busy = busy.then(() => record(k)).catch(() => {});
     }
     if (k === 'fish') phase = 'home';
     setTimeout(tick);
+  }
+
+  function reward(coins) {
+    if (coins > 0) g.hud.toast(L('Ganjaran tutorial +', 'Tutorial reward +') + coins + L(' coin · tetaskan pet pertama anda!', ' coins · hatch your first pet!'));
+  }
+  async function send(k) {
+    const d = await g.account.tutorial(k);
+    if (d?.code === 'not_done') done.delete(k);
+    else if (d?.reward > 0) { reward(d.reward); await g.act('load'); }
+    return d;
+  }
+  // 'order' = the server never got an earlier step (weak signal). Send those again first,
+  // otherwise the player would be asked for the same step for ever.
+  async function record(k) {
+    if ((await send(k))?.code !== 'order') return;
+    for (const [x] of steps) {
+      if (x === k) break;
+      const d = await send(x);
+      if (d?.error) { done.delete(x); done.delete(k); return; }
+    }
+    if ((await send(k))?.error) done.delete(k);
   }
 
   // Successful actions move the tutorial forward.
@@ -102,14 +122,17 @@ export function tutorial(g) {
       }
       if (type === 'name') finish('rename');
       if (type === 'hatch' && d.hatched) finish('hatch');
+      if (type === 'equip') finish('equip');   // after the server has it, however slow the network
     }
+    // A name the game refuses (taken, not allowed): ask for another one.
+    if (type === 'name') badName = d && !d.error ? null : String(args?.name || '').trim();
     return d;
   };
   const wrap = (name, step) => { const f = g.hud[name].bind(g.hud); g.hud[name] = (...a) => { const r = f(...a); finish(step); return r; }; };
   wrap('openSeeds', 'inventory');
   wrap('kennel', 'eggs');
-  // Equip (or, for the pet already worn, "call pet") in the pet card finishes the equip step.
-  const onEquip = e => { if (e.target.closest?.('[data-equip]')) setTimeout(() => finish('equip'), 300); };
+  // "Call pet" (the pet is already worn, so nothing is sent) also finishes the equip step.
+  const onEquip = e => { if (e.target.closest?.('[data-equip]') && g.state.pet) setTimeout(() => finish('equip'), 300); };
   document.addEventListener('click', onEquip, true);
   const onCatch = () => finish('fish');
   document.addEventListener('fm:catch', onCatch);
@@ -117,7 +140,7 @@ export function tutorial(g) {
   if (current() === 'hatch' && s.pals.length) finish('hatch');
   const defaultName = v => /^(Farmer\d+|Fruit Farmer)$/i.test(v || '');
   if (current() === 'rename' && !defaultName(s.player.username)) finish('rename');
-  if (current() === 'fish') g.account?.tutorial('fish').then(d => { if (d && !d.error) { done.add('fish'); phase = 'end'; tick(); } }, () => {});
+  if (current() === 'fish') g.account?.tutorial('fish').then(d => { if (d && !d.error) { done.add('fish'); phase = 'home'; tick(); } }, () => {});
 
   // ------------------------------------------------------------------ what to point at
   const sheetOpen = () => g.hud.sheetOpen;
@@ -129,14 +152,15 @@ export function tutorial(g) {
     const jet = $('dialog.jetty[open]');
     if ($('dialog.jLoad[open]')) return {text: L('Memuatkan Jeti Rimba…', 'Loading Jeti Rimba…'), pass: true};
     if (phase === 'home') {
-      if (!jet) { phase = $('dialog[open]') ? 'home' : 'install'; return plan(); }
+      if (!jet) { phase = caveDone ? 'install' : 'cave'; return plan(); }
       const go = jet.querySelector('.jGo');
       if (jet.querySelector('.jReveal')) return go && !go.disabled ? {el: go, text: L('Tahniah! Ikan pertama anda masuk ke Beg Ikan. Tekan untuk teruskan.', 'Your first fish is in your Fish Bag. Tap to continue.')} : {text: L('Tahniah! Ikan pertama anda!', 'Your first fish!'), wait: true};
-      return {el: jet.querySelector('#jBack'), text: L('Bagus! Ikan boleh dijual di Jeti untuk syiling. Tekan butang ini untuk kembali ke kebun.', 'Fish can be sold at the jetty for coins. Tap here to go back to your garden.')};
+      return {el: jet.querySelector('#jBack'), text: L('Bagus! Ikan boleh dijual di Jeti untuk coin. Tekan butang ini untuk kembali ke kebun.', 'Fish can be sold at the jetty for coins. Tap here to go back to your garden.')};
     }
+    if (phase === 'cave') return cavePlan();
     if (phase === 'install') return {install: true};
     const k = current();
-    if (!k) { phase = g.online ? 'home' : 'install'; return plan(); }
+    if (!k) { phase = 'home'; return plan(); }
     if (g.roll?.state === 'expanded' && k !== 'roll' && k !== 'auto') return {el: $('#rpClose'), text: L('Tutup panel roll untuk teruskan.', 'Close the roll panel to continue.')};
     if (k === 'plant') {
       if (sheetOpen() && g.hud.sheetKey === 'plot') {
@@ -151,11 +175,11 @@ export function tutorial(g) {
       if (sheetOpen()) return closeSheet();
       const i = plotIndex(st => st.state === 'growing' || st.state === 'mature');
       const st = i >= 0 && g.statusOf(g.state.plots[i]);
-      if (st && st.state === 'growing') { return {el: plotBtn(i), wait: true, text: L('Benih sedang tumbuh… ' + Math.ceil(st.remainingSec) + ' saat lagi. Buah jarang ambil masa lebih lama untuk masak.', 'Growing… ' + Math.ceil(st.remainingSec) + ' s left. Rarer fruits take longer to ripen.')}; }
+      if (st && st.state === 'growing') { return {el: plotBtn(i), wait: true, text: L('Benih sedang tumbuh… ' + Math.ceil(st.remainingSec) + ' saat lagi. Buah yang lebih rare ambil masa lebih lama untuk masak.', 'Growing… ' + Math.ceil(st.remainingSec) + ' s left. Rarer fruits take longer to ripen.')}; }
       if (st && st.state === 'mature') {
         if (k === 'grow') finish('grow');
-        if (st.pending < 1) return {el: plotBtn(i), wait: true, text: L('Buah sudah masak! Buah masak menghasilkan syiling setiap 5 saat. Tunggu syiling pertama…', 'Ripe! Ripe fruit makes coins every 10 seconds. Waiting for the first coin…')};
-        return {el: $('#btnCollect'), text: L('Syiling sudah terkumpul! Tekan Kutip Semua.', 'Coins are ready! Tap Collect All.')};
+        if (st.pending < 1) return {el: plotBtn(i), wait: true, text: L('Buah sudah masak! Buah masak menghasilkan coin setiap 5 saat. Tunggu coin pertama…', 'Ripe! Ripe fruit makes coins every 5 seconds. Waiting for the first coin…')};
+        return {el: $('#btnCollect'), text: L('Coin sudah terkumpul! Tekan Kutip Semua.', 'Coins are ready! Tap Collect All.')};
       }
       return {text: STEPS.find(x => x[0] === k)[1], pass: true};
     }
@@ -181,9 +205,10 @@ export function tutorial(g) {
     if (k === 'hatch') {
       if (sheetOpen() && g.hud.sheetKey === 'pets') {
         const h = $('#sheetBody [data-hatch]');
-        if (h) return (firstEggFree(g.state) || g.state.coins >= 5000)
+        if (h && !firstEggFree(g.state) && g.state.coins >= 5000) return {el: h, text: L('Ada 2 telur: Nature dan Celestial. Tekan untuk tetaskan pet pertama anda (5,000 coin).', 'There are 2 eggs: Nature and Celestial. Tap to hatch your first pet (5,000 coins).')};
+        if (h) return firstEggFree(g.state)
           ? {el: h, text: L('Ada 2 telur: Nature dan Celestial. Telur pertama anda PERCUMA! Tekan untuk tetaskan pet pertama.', 'There are 2 eggs: Nature and Celestial. Your first egg is FREE! Tap to hatch your first pet.')}
-          : {text: L('Anda perlukan 5,000 syiling untuk tetas telur. Kutip syiling dari kebun dahulu.', 'You need 5,000 coins to hatch an egg. Collect coins from your garden first.'), pass: true};
+          : {text: L('Anda perlukan 5,000 coin untuk menetas telur. Kutip coin dari kebun dahulu.', 'You need 5,000 coins to hatch an egg. Collect coins from your garden first.'), pass: true};
         const tab = $('#sheetBody [data-egg="nature"]');
         if (tab) return {el: tab, text: L('Pilih telur Nature.', 'Choose the Nature egg.')};
       }
@@ -193,6 +218,7 @@ export function tutorial(g) {
     if (k === 'equip') {
       if (sheetOpen() && g.hud.sheetKey === 'pet-preview') {
         const eq = $('#sheetBody [data-equip]');
+        if (eq && /Panggil|Call/.test(eq.textContent)) return {el: eq, text: L('Pet pertama anda sudah dipakai! Pet yang dipakai memberi bonus dan ikut anda di kebun. Hanya satu pet boleh dipakai. Tekan Panggil pet.', 'Your first pet is already equipped! It gives its bonus and follows you. Only one pet can be worn. Tap Call pet.')};
         if (eq) return {el: eq, text: L('Tekan butang ini untuk memakai (equip) pet. Hanya satu pet boleh dipakai; pet yang dipakai memberi bonus dan ikut anda di kebun.', 'Tap here to equip the pet. Only one pet can be worn; it gives its bonus and follows you around the garden.')};
         return closeSheet();
       }
@@ -209,7 +235,7 @@ export function tutorial(g) {
       if (sheetOpen() && g.hud.sheetKey === 'profile') {
         const input = $('#farmerName'), v = (input?.value || '').trim();
         // The ring covers the name box and the Save button together, so the name stays editable.
-        if (input && (v.length < 3 || defaultName(v))) return {el: input, also: $('#rename'), text: L('Tulis nama petani anda di kotak ini (3-16 huruf atau nombor). Nama ini dilihat oleh pemain lain.', 'Type your farmer name in this box (3-16 letters or numbers). Other players will see it.')};
+        if (input && (v.length < 3 || defaultName(v) || v === badName)) return {el: input, also: $('#rename'), text: v && v === badName ? L('Nama itu tidak boleh digunakan atau sudah diambil. Tulis nama lain di kotak ini.', 'That name is taken or not allowed. Type another name in this box.') : L('Tulis nama petani anda di kotak ini (3-16 huruf atau nombor). Nama ini dilihat oleh pemain lain.', 'Type your farmer name in this box (3-16 letters or numbers). Other players will see it.')};
         if (input) return {el: $('#rename'), also: input, text: L('Bagus! Tekan Simpan nama.', 'Nice! Tap Save name.')};
       }
       if (sheetOpen()) return closeSheet();
@@ -234,6 +260,30 @@ export function tutorial(g) {
     return null;
   }
 
+  // One rock in Gua Kristal: enter, three hits, the find, back to the garden.
+  function cavePlan() {
+    const cave = $('dialog.cave[open]');
+    if (!cave) {
+      if (caveDone) { phase = 'install'; return plan(); }
+      if (sheetOpen()) return closeSheet();
+      return {el: $('#fmCave'), text: L('Satu lagi tempat istimewa: Gua Kristal! Tekan Gua untuk memecahkan batu.', 'One more special place: the Crystal Cave! Tap Cave to break a rock.')};
+    }
+    const at = s => cave.querySelector(s), st = at('.cvStage').classList, back = at('#cvBack');
+    if (st.contains('cvSoon') || st.contains('cvCinema')) return null;   // let a rare find play
+    if (st.contains('found')) {
+      if (!caveDone) { caveDone = true; writePrefs(KEY, {...readPrefs(KEY), cave: true}); sfx.ui?.('sell'); }
+      return {el: back, text: L('Hadiah pertama anda! Jual kristal dalam Koleksi untuk coin. Buah dan pet Gua boleh ditanam dan dipakai. Anda dapat 30 batu setiap hari. Tekan ini untuk kembali ke kebun.', 'Your first find! Sell crystals in Collection for coins. Cave fruits can be planted and cave pets equipped. You get 30 rocks every day. Tap here to go back to your garden.')};
+    }
+    const hit = at('#cvHit'), bar = at('.cvBar'), n = cave.querySelectorAll('.cvDots .ok, .cvDots .no').length;
+    if (at('small.warn')) return {el: hit, text: L('Sambungan terganggu. Tekan Cuba lagi.', 'Connection lost. Tap Try again.')};
+    if (st.contains('idle')) {
+      if (!hit.textContent || !at('output').textContent) return {text: L('Membuka Gua Kristal…', 'Opening the Crystal Cave…')};
+      caveDone = true;                                                       // no rocks left today
+      return {el: back, text: L('Batu hari ini sudah habis. Datang semula esok! Tekan ini untuk kembali ke kebun.', 'No rocks left today. Come back tomorrow! Tap here to go back to your garden.')};
+    }
+    return {el: hit, also: seen(bar) ? bar : null, under: true, text: L('Penanda putih bergerak ke kiri dan kanan. Tekan KETUK! ketika penanda berada di zon emas. 3 ketukan tepat = kristal berganda! (', 'The white marker moves left and right. Tap HIT! while it is inside the gold zone. 3 good hits = double crystals! (') + Math.min(3, n + 1) + '/3)'};
+  }
+
   // ------------------------------------------------------------------ drawing
   const show = (el, on) => el.classList.toggle('on', !!on);
   let installShown = false;
@@ -243,7 +293,7 @@ export function tutorial(g) {
     if (sig === cardText) return;
     cardText = sig;
     q('.tutCard small').textContent = phase === 'install' ? L('Langkah terakhir', 'Last step') : 'Tutorial ' + Math.min(i + 1, total) + '/' + total;
-    q('.tutCard b').textContent = k ? steps[i][1] : L('Hampir siap!', 'Almost done!');
+    q('.tutCard b').textContent = k ? steps[i][1] : phase === 'cave' ? L('Cuba Gua Kristal.', 'Try the Crystal Cave.') : L('Hampir siap!', 'Almost done!');
     q('.tutCard p').textContent = text;
     card.classList.toggle('low', !top);
   }
@@ -274,10 +324,10 @@ export function tutorial(g) {
     sfx.ui?.('sell');
     setTimeout(stop, 3500);
   }
-  function place(r, holdHint) {
+  function place(r, holdHint, under) {
     const o = root.getBoundingClientRect(), W = o.width, H = o.height;
     const x = r.left + r.width / 2 - o.left, y = r.top + r.height / 2 - o.top;
-    const below = y < H * 0.55;                 // hand under the target, pointing up; else above, pointing down
+    const below = under || y < H * 0.55;                 // hand under the target, pointing up; else above, pointing down
     hand.style.left = x + 'px';
     hand.style.top = (below ? r.bottom - o.top - 6 : r.top - o.top + 6) + 'px';
     hand.classList.toggle('down', !below);
@@ -288,7 +338,7 @@ export function tutorial(g) {
   let last = '', lostSince = 0, cardText = '';
   function tick() {
     if (phase === 'end') return;
-    const host = $('dialog.jetty[open]') || $('dialog.jLoad[open]') || document.body;
+    const host = $('dialog.jetty[open]') || $('dialog.cave[open]') || $('dialog.jLoad[open]') || document.body;
     if (root.parentNode !== host) host.append(root);
     const p = plan();
     root.hidden = !p;
@@ -297,7 +347,7 @@ export function tutorial(g) {
       if (installed()) return end();
       return installCard();
     }
-    const total = steps.length;
+    const total = steps.length + 1;   // and the cave
     const el = p.el && seen(p.el) ? p.el : null;
     const o = root.getBoundingClientRect();
     if (!el) {
@@ -331,7 +381,7 @@ export function tutorial(g) {
     Object.assign(ring.style, {left: L1 + 'px', top: T1 + 'px', width: (R1 - L1) + 'px', height: (B1 - T1) + 'px'});
     show(ring, true);
     ring.classList.toggle('wait', !!p.wait);
-    if (p.wait) show(hand, false); else place(r0, p.hold);
+    if (p.wait) show(hand, false); else place(r0, p.hold, p.under);
     paintCard((r.top + r.height / 2 - o.top) > o.height * 0.42, p.text, total);
   }
   const timer = setInterval(tick, 250);

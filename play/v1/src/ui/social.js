@@ -53,6 +53,8 @@ function banner(m) {
   bannerQueue.push(m);
   if (bannerBusy) return;
   const next = () => {
+    // Never over a cave film: its own sound, and it may be this very find.
+    if (document.querySelector('.cvSoon,.cvCinema')) { bannerBusy = true; return void setTimeout(next, 700); }
     const x = bannerQueue.shift();
     if (!x) { bannerBusy = false; return; }
     bannerBusy = true;

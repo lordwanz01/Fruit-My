@@ -1,6 +1,6 @@
 // FRUIT MY · garden decorations and visiting animals (vector art, owner request 2026-12-23).
 // Each picture stands on the bottom centre of a 100 x 120 box. When HD art is ready,
-// put a file at assets/art/decor/<id>.webp (or visitor<n>.webp) and list its id in HD:
+// put a file at assets/art/decor/<id>.webp and list its id in HD:
 // the game then shows the picture instead of the drawing.
 export const HD = new Set([]);
 
@@ -134,34 +134,6 @@ const ART = {
     <path d="M32 16 h52 v44 h-52z" fill="none" ${O}/></g>`),
 };
 
-// Visiting animals: 0 butterfly, 1 bird, 2 dragonfly
-const VISITORS = [
-  svg(`<g class="flap"><path d="M50 60 C30 30 6 36 12 58 C16 72 36 70 50 62z" fill="url(#bf)" ${O}/><path d="M50 60 C70 30 94 36 88 58 C84 72 64 70 50 62z" fill="url(#bf)" ${O}/>
-    <path d="M50 64 C36 72 26 90 38 94 C46 96 50 80 50 66z M50 64 C64 72 74 90 62 94 C54 96 50 80 50 66z" fill="url(#bf2)" ${O}/>
-    <circle cx="26" cy="54" r="5" fill="#fff" opacity=".8"/><circle cx="74" cy="54" r="5" fill="#fff" opacity=".8"/></g>
-    <path d="M50 52 V84" stroke="#3b2414" stroke-width="5" stroke-linecap="round"/>
-    <path d="M50 52 q-6 -12 -12 -14 M50 52 q6 -12 12 -14" fill="none" stroke="#3b2414" stroke-width="1.8"/>`,
-    radial('bf', [[0, '#ffe36b'], [.6, '#ff9a2a'], [1, '#e0541a']]) + radial('bf2', [[0, '#ffd0e8'], [1, '#ff5aa8']])),
-  svg(`<ellipse cx="50" cy="112" rx="18" ry="4" fill="#2a1508" opacity=".3"/>
-    <path d="M42 98 l-4 12 M56 98 l2 12" stroke="#e08a2a" stroke-width="3" stroke-linecap="round"/>
-    <path d="M24 70 C24 50 40 40 56 44 C74 48 80 70 70 86 C62 100 36 102 28 90 C25 84 24 78 24 70z" fill="url(#bd)" ${O}/>
-    <path d="M70 76 L94 70 L88 82z" fill="#2b6fd1" ${O}/>
-    <g class="flap"><path d="M40 70 C44 58 62 58 66 72 C60 84 46 86 40 70z" fill="url(#bw2)" ${O}/></g>
-    <path d="M30 56 L10 52 L26 64z" fill="#ff8a1f" ${O}/>
-    <circle cx="36" cy="56" r="5" fill="#fff" ${O}/><circle cx="35" cy="56" r="2.4" fill="#1d1d1d"/>
-    <path d="M28 72 q12 10 30 8" fill="none" stroke="#ffd27a" stroke-width="3" opacity=".9"/>`,
-    radial('bd', [[0, '#7fd8ff'], [.7, '#1e8fe0'], [1, '#0f5aa8']]) + defs('bw2', [[0, '#3ad1c6'], [1, '#0f7f8f']])),
-  svg(`<g class="flap"><ellipse cx="34" cy="50" rx="22" ry="7" transform="rotate(-12 34 50)" fill="#c9f6ff" opacity=".85" stroke="#4aa8c0" stroke-width="1.4"/>
-    <ellipse cx="66" cy="50" rx="22" ry="7" transform="rotate(12 66 50)" fill="#c9f6ff" opacity=".85" stroke="#4aa8c0" stroke-width="1.4"/>
-    <ellipse cx="36" cy="62" rx="18" ry="6" transform="rotate(10 36 62)" fill="#c9f6ff" opacity=".8" stroke="#4aa8c0" stroke-width="1.4"/>
-    <ellipse cx="64" cy="62" rx="18" ry="6" transform="rotate(-10 64 62)" fill="#c9f6ff" opacity=".8" stroke="#4aa8c0" stroke-width="1.4"/></g>
-    <path d="M50 52 V100" stroke="#3b2414" stroke-width="7" stroke-linecap="round"/><path d="M50 52 V100" stroke="url(#df)" stroke-width="4" stroke-linecap="round"/>
-    <circle cx="50" cy="46" r="7" fill="url(#df)" ${O}/><circle cx="46" cy="44" r="2.2" fill="#fff"/><circle cx="54" cy="44" r="2.2" fill="#fff"/>`,
-    defs('df', [[0, '#5cf0a0'], [1, '#0fa36a']])),
-];
-
 const url = s => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
 export const decorSrc = id => HD.has(id) ? `./v1/assets/art/decor/${id}.webp` : url(ART[id] || '');
 export const decorSvg = id => ART[id] || '';
-export const visitorSrc = k => HD.has('visitor' + k) ? `./v1/assets/art/decor/visitor${k}.webp` : url(VISITORS[k % VISITORS.length]);
-export const visitorSvg = k => VISITORS[k % VISITORS.length];

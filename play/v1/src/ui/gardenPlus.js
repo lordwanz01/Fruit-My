@@ -1,9 +1,9 @@
 // FRUIT MY · garden extras on the garden screen (owner request 2026-12-23):
-// Plant all, better-seed swap, watering, visiting animals, decorations, red dots.
+// Plant all, better-seed swap, watering, decorations, red dots.
 // Every change is a server action (g.act); this file only draws and asks.
 import { DECOR, DECOR_SHOP_OPEN, DECOR_SLOTS, EGGS, petRate } from '../config/gameConfig.js';
 import { RARITIES } from '../../../fruitmy/src/core/rarity.js';
-import { decorSrc, visitorSrc } from './gardenArt.js';
+import { decorSrc } from './gardenArt.js';
 import { icon } from './icons.js';
 import { fmtCoins, fmtRate } from './format.js';
 import { sfx } from '../audio/sfx.js';
@@ -13,13 +13,10 @@ import { readPrefs, writePrefs } from '../preferences.js';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const PLOTS = [[130, 429], [290, 429], [61, 358], [358, 358], [56, 264], [364, 264], [105, 191], [314, 191], [210, 165]];
-const SPOTS = [[210, 392], [128, 312], [292, 312], [210, 228]];  // where a visitor lands (free floor)
 const WIDE = new Set(['buaian', 'pancut', 'gerbang']);
-const VISITOR_NAMES = ['Rama-rama', 'Burung Raja Udang', 'Pepatung'];
-const mytDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kuala_Lumpur' });
 const tutorialOn = () => !!document.querySelector('#hud .tutorial');
 
-const garden = g => g.state.garden || { waterUsed: 0, waterMax: 0, visitorLeft: 0, decor: [] };
+const garden = g => g.state.garden || { waterUsed: 0, waterMax: 0, decor: [] };
 const now = g => Date.now() + (g.clock || 0);
 const rateOf = (g, x) => petRate(x.rarity, x.mutation, g.state.pet?.ability);  // per 10 s
 const plantable = g => [...g.state.seeds.values()].filter(x => x.count > 0 && !x.locked);
@@ -91,43 +88,6 @@ export function startGardenPlus(g) {
   }
   hud.plantAll = plantAll;
 
-  // ------------------------------------------------------------ visitor
-  const vis = document.createElement('button'); vis.className = 'gVisitor'; vis.hidden = true; vis.setAttribute('aria-label', 'Pelawat');
-  terrace.append(vis);
-  let visKey = '', busy = false;
-  function drawVisitor() {
-    const gd = garden(g), due = gd.visitorLeft > 0 && gd.visitorAt && now(g) >= gd.visitorAt
-      && !tutorialOn() && !document.body.classList.contains('jettyOpen');
-    if (!due || busy) { if (!busy) vis.hidden = true; return; }
-    const key = gd.visitorAt + ':' + gd.visitorKind;
-    if (key !== visKey) {
-      visKey = key;
-      const [x, y] = SPOTS[Math.abs(gd.visitorAt / 1000 | 0) % SPOTS.length];
-      vis.style.left = x / 4.2 + '%'; vis.style.top = y / 6.3 + '%';
-      vis.dataset.kind = gd.visitorKind;
-      vis.innerHTML = `<img alt="" src="${visitorSrc(gd.visitorKind)}"><span class="gTapMe">Tekan!</span>`;
-      vis.classList.remove('leave'); vis.classList.add('arrive');
-    }
-    vis.hidden = false;
-  }
-  vis.onclick = async () => {
-    if (busy) return; busy = true;
-    const kind = Number(vis.dataset.kind) || 0, r = await g.act('visitor');
-    vis.classList.remove('arrive'); vis.classList.add('leave');
-    setTimeout(() => { vis.hidden = true; vis.classList.remove('leave'); busy = false; }, 700);
-    if (!r?.visitor) return;
-    haptics.buzz([15, 30, 15]);
-    if (r.visitor.coins) {
-      const b = vis.getBoundingClientRect();
-      hud.flyCoins?.({ x: b.left + b.width / 2, y: b.top + b.height / 2 }, r.visitor.coins, {});
-      sfx.collect?.();
-      hud.toast(`${VISITOR_NAMES[kind]} membawa +${fmtCoins(r.visitor.coins)} coin`);
-    } else if (r.visitor.seed) {
-      sfx.ui?.('saved');
-      hud.toast(`${VISITOR_NAMES[kind]} membawa 1 benih ${esc(g.state.seeds.get(r.visitor.seed + '|normal')?.name || r.visitor.seed)}`);
-    }
-  };
-
   // ------------------------------------------------------------ red dots on the dock
   const medal = p => document.querySelector(`.side .medal[data-panel="${p}"]`);
   const dot = (el, on) => { if (!el) return; let d = el.querySelector('.mDot'); if (on && !d) { d = document.createElement('i'); d.className = 'mDot'; el.append(d); } else if (!on && d) d.remove(); };
@@ -144,30 +104,14 @@ export function startGardenPlus(g) {
     dot(medal('shop'), DECOR_SHOP_OPEN && g.online !== false && ((!readPrefs('decor_seen').on && g.state.coins >= DECOR[0].price) || !!evNew));
   }
 
-  // ------------------------------------------------------------ seasonal event (cosmetic)
-  const evLayer = document.createElement('div'); evLayer.className = 'gEvent'; evLayer.setAttribute('aria-hidden', 'true');
-  terrace.append(evLayer);
-  let evKey = '';
-  function drawEvent() {
-    const ev = garden(g).event, id = ev?.id || '';
-    if (id === evKey) return; evKey = id;
-    evLayer.className = 'gEvent' + (id ? ' ev-' + id : '');
-    evLayer.innerHTML = id ? Array.from({ length: 9 }, (_, i) => `<i style="--i:${i};--y:${(i * 7) % 18}"></i>`).join('') : '';
-    if (id && !tutorialOn() && readPrefs('event_toast').id !== id + mytDay()) {
-      writePrefs('event_toast', { id: id + mytDay() });
-      setTimeout(() => hud.toast(DECOR_SHOP_OPEN ? `${ev.name}! Hiasan edisi terhad kini di Kedai.` : `Selamat menyambut ${ev.name}!`, 3600), 4000);
-    }
-  }
-
   // ------------------------------------------------------------ one loop for all of it
   let last;
   function tick() {
     if (document.hidden || !g.state) return;
-    drawVisitor();
     tick.n = (tick.n || 0) + 1;
     if (last === g.state && tick.n % 4) return;  // redraw at least every 2 s (growth, timers)
     last = g.state;
-    drawDecor(); drawDots(); drawEvent();
+    drawDecor(); drawDots();
     const tut = tutorialOn(), gd = garden(g), canWater = gd.waterUsed < gd.waterMax;
     g.state.plots.forEach((p, i) => {
       const st = p.fruit ? g.statusOf(p) : null, b = badges[i];

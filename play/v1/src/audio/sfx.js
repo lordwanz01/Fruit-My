@@ -297,6 +297,12 @@ export const sfx = {
   /** A plot's coins burst off the platform. */
   collect() { if (prefs.sfx) { noise({ dur: 0.18, vol: 0.06, from: 4000, to: 9000, q: 2 }); tone(N(84), { dur: 0.12, vol: 0.12, type: 'triangle' }); } },
   /** Collect All: golden fanfare. */
+  /** A film with its own sound plays (true) or is over (false): the music makes room. */
+  film(on) {
+    if (!ctx || !prefs.sfx) return;
+    const n = ctx.currentTime, g = musicDuck.gain;
+    g.cancelScheduledValues(n); g.setTargetAtTime(on ? 0 : 1, n, on ? .08 : .4);
+  },
   // Pickaxe on rock: 1 and 2 crack it, 3 breaks it open; a well-timed hit rings.
   mine(n, good) {
     if (hidden || !prefs.sfx) return;
