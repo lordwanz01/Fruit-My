@@ -41,6 +41,9 @@ const A = {
   friends_5: ['Ramai Kawan', 'Good Company', 'Ada 5 rakan', 'Have 5 friends'],
   likes_50: ['Kebun Popular', 'Popular Garden', 'Dapat 50 Suka Kebun', 'Get 50 garden likes', 'Kebun Popular', 'Popular Garden'],
   boss_champion: ['Penakluk Bos', 'Boss Conqueror', 'Tempat pertama dalam Bos Ikan mingguan', 'First place against the weekly Boss Fish', 'Penakluk Bos', 'Boss Conqueror'],
+  stall_10: ['Peniaga Baru', 'New Vendor', 'Layan 10 pelanggan di Gerai', 'Serve 10 customers at the Stall'],
+  stall_100: ['Tauke Gerai', 'Stall Boss', 'Layan 100 pelanggan di Gerai', 'Serve 100 customers at the Stall', 'Tauke Gerai', 'Stall Boss'],
+  recipes_20: ['Buku Resipi Lengkap', 'Full Recipe Book', 'Masak semua 20 resipi', 'Cook all 20 recipes', 'Chef Kampung', 'Village Chef'],
   streak_7: ['Setia', 'Loyal', 'Log masuk 7 hari berturut-turut', 'Log in 7 days in a row', 'Si Setia', 'The Loyal'],
   beta_pioneer: ['Perintis Beta', 'Beta Pioneer', 'Bermain semasa versi Beta. Gelaran ini kekal selepas launch rasmi.', 'Played during the Beta. This title stays after the official launch.', 'Perintis Beta', 'Beta Pioneer'],
 };
@@ -49,6 +52,7 @@ const GROUPS = [
   ['Koleksi buah', 'Fruit collection', /^(fruit|mutation)/],
   ['Pet', 'Pets', /^(hatch|pets?_|album)/],
   ['Jeti Rimba', 'Jeti Rimba', /^fish/],
+  ['Gerai', 'Stall', /^(stall|recipes)/],
   ['Sosial', 'Social', /^(friends|likes|streak)/],
   ['Istimewa', 'Special', /^beta/],
 ];

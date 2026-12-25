@@ -20,7 +20,7 @@ const ago = ms => {
 };
 const REASON = {
   harvest: 'Kutip kebun', sell_seeds: 'Jual benih', hatch_egg: 'Tetas telur', unlock_plot: 'Buka petak', tutorial: 'Tutorial',
-  daily_login: 'Ganjaran harian', admin_restore: 'Pulih dari sandaran', jetty_sale: 'Jual ikan', cave_sale: 'Jual kristal', jetty_combo: 'Bonus combo', jetty_mission: 'Misi Jeti', boss: 'Ganjaran Bos Ikan', admin_grant: 'Pemberian admin', visitor: 'Pelawat kebun', decor: 'Hiasan kebun', decor_refund: 'Pulangan hiasan', cosmetic: 'Gaya pemain', garden_mission: 'Misi kebun', pet_sale: 'Jual pet',
+  daily_login: 'Ganjaran harian', admin_restore: 'Pulih dari sandaran', jetty_sale: 'Jual ikan', cave_sale: 'Jual kristal', stall_order: 'Pesanan Gerai', jetty_combo: 'Bonus combo', jetty_mission: 'Misi Jeti', boss: 'Ganjaran Bos Ikan', admin_grant: 'Pemberian admin', visitor: 'Pelawat kebun', decor: 'Hiasan kebun', decor_refund: 'Pulangan hiasan', cosmetic: 'Gaya pemain', garden_mission: 'Misi kebun', pet_sale: 'Jual pet',
 };
 const reason = r => REASON[r] || r;
 const ACTION = {

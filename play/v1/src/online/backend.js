@@ -213,6 +213,7 @@ export const social = {
   ranking: board => call('leaderboard', {p_board: board}),
   daily: claim => call('daily_reward', {p_claim: !!claim, p_request: uuid()}),
   status,
+  stallVisible: () => call('stall_visible'),
   stats: () => call('player_stats'),
   coinHistory: before => call('coin_history', {p_before: before ?? null}),
   pushSubscribe: sub => call('push_subscribe', {p_sub: sub}),
@@ -243,5 +244,12 @@ export async function jetty(action, args={}) {
 export async function cave(action, args={}) {
   await claimed;
   const d = await call('cave', {p_action: action, p_args: {...args, session: SESSION}});
+  return d?.code === 'session_moved' ? sessionMoved() : d;
+}
+
+// Gerai (public.stall): 'load', 'cook', 'swap', 'renew' (owner). Same request-id rule as the cave.
+export async function stall(action, args={}) {
+  await claimed;
+  const d = await call('stall', {p_action: action, p_args: {...args, session: SESSION}});
   return d?.code === 'session_moved' ? sessionMoved() : d;
 }
