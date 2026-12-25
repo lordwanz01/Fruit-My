@@ -2,6 +2,7 @@
 // Three good hits double the crystals. 30 rocks a day.
 // Online the server (public.cave) picks the zones, works out from the hit times which hits
 // were good, draws the find and keeps crystals, seeds, pets and coins. This file shows it.
+import {playReveal} from './caveReveal.js';
 import {lang, t} from './i18n.js';
 import {sfx} from './audio/sfx.js';
 import {haptics} from './haptics.js';
@@ -97,7 +98,13 @@ export function start(g) {
     };
     from = performance.now(); step();
   }
+  let stopReveal;
+  function clearReveal() {
+    stopReveal?.();
+    stopReveal = undefined;
+  }
   function rock() {
+    clearReveal();
     const st = $('.cvStage'); delete st.dataset.rarity; st.classList.remove('found'); $('.fdrCine')?.remove();
     shown = 0; times = []; good = []; pending = null; left(); dots();
     $('.cvStone').src = art('batu-1');
@@ -112,10 +119,14 @@ export function start(g) {
     sweep();
   }
   function find(f, isNew) {
+    clearReveal();
     const it = ITEMS[f.item], st = $('.cvStage'), rank = ORDER.indexOf(it.rarity), got = !f.preview && (f.seed || f.pet);
     phase = 'found'; last = performance.now();
     st.dataset.rarity = it.rarity; st.classList.add('found'); left();
     $('.cvStone').src = art(it.img);
+    if (['legendary', 'mythic', 'secret'].includes(it.rarity)) {
+      stopReveal = playReveal(st, it.rarity);
+    }
     const mut = f.seed?.mutation && f.seed.mutation !== 'normal' ? f.seed.mutation[0].toUpperCase() + f.seed.mutation.slice(1) + ' ' : '';
     out(`<b class="cvTier">${it.rarity}</b>${isNew ? `<b class="cvNew">${L('BAHARU', 'NEW')}</b>` : ''}<span>+${f.qty} ${mut}${it.name}</span>`);
     $('#cvHit').textContent = L('Batu seterusnya', 'Next rock');
@@ -232,8 +243,9 @@ export function start(g) {
     $('#cvBag').textContent = L('Koleksi', 'Collection'); $('.cvStone').src = art('batu-1'); $('.cvStage').classList.remove('found'); $('.cvStage').classList.add('idle');
     d.showModal(); document.body.classList.add('jettyOpen');  // the garden rests behind it
     if (g.online && g.social) Promise.resolve(g.isAdmin ??= g.social.admin('whoami').then(r => !!r?.admin, () => false)).then(ok => { admin = !!ok; });
-    ['batu-2', 'batu-3'].forEach(n => { new Image().src = art(n); });
+    // Also the reveal backgrounds (small), so a rare find on a slow connection never opens on an empty one.
+    ['batu-2', 'batu-3', 'cave-fx/legendary', 'cave-fx/mythic', 'cave-fx/secret'].forEach(n => { new Image().src = art(n); });
     read();
   };
-  d.addEventListener('close', () => { visit++; cancelAnimationFrame(frame); document.body.classList.remove('jettyOpen'); });
+  d.addEventListener('close', () => { clearReveal(); visit++; cancelAnimationFrame(frame); document.body.classList.remove('jettyOpen'); });
 }
