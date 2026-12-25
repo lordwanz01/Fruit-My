@@ -35,6 +35,7 @@ class Game {
     await chooseFarmer(this);
     tutorial(this);
     import('./cave.js').then(m=>m.start(this)).catch(console.error);
+    if(this.online) import('./stall.js').then(m=>m.start(this)).catch(console.error);
     if(this.online) import('../jeti/game.js').then(m=>m.start(this)).catch(console.error);
     if(this.authNotice)this.hud.toast(this.authNotice,6000);
   }
