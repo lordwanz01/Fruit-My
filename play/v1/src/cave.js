@@ -2,7 +2,7 @@
 // Three good hits double the crystals. 30 rocks a day.
 // Online the server (public.cave) picks the zones, works out from the hit times which hits
 // were good, draws the find and keeps crystals, seeds, pets and coins. This file shows it.
-import {playReveal, primeFilm, warmFilm} from './caveReveal.js';
+import {playReveal, primeFilm, warmFilm, dropFilm} from './caveReveal.js';
 import {lang, t} from './i18n.js';
 import {sfx} from './audio/sfx.js';
 import {haptics} from './haptics.js';
@@ -68,7 +68,7 @@ export function start(g) {
 
   function build() {
     if (d.firstChild) return;
-    d.innerHTML = `<div class="cvStage"><header><button type="button" id="cvBack" aria-label="${L('Kembali ke kebun', 'Back to the garden')}">←</button><h2>Gua Kristal</h2><button type="button" id="cvBag">${L('Koleksi', 'Collection')}</button></header>
+    d.innerHTML = `<div class="cvStage"><div class="cvScene" aria-hidden="true"><i class="cvBack"></i><i class="cvNear"></i><i class="cvBeyond"></i></div><header><button type="button" id="cvBack" aria-label="${L('Kembali ke kebun', 'Back to the garden')}">←</button><h2>Gua Kristal</h2><button type="button" id="cvBag">${L('Koleksi', 'Collection')}</button></header>
       <div class="cvLeft"></div>
       <button type="button" id="cvRock" aria-label="${L('Ketuk batu', 'Hit the rock')}"><i class="cvGlow"></i><img class="cvStone" alt=""><img class="cvPick" alt="" src="${art('cangkul')}"></button>
       <footer><output aria-live="polite"></output><div class="cvBar"><i class="cvZone"></i><i class="cvMark"></i></div><div class="cvDots"><i></i><i></i><i></i></div>
@@ -264,5 +264,5 @@ export function start(g) {
     const id = visit; setTimeout(() => { if (id === visit && d.open) warmFilm(); }, 2500);
     read();
   };
-  d.addEventListener('close', () => { clearReveal(); visit++; cancelAnimationFrame(frame); document.body.classList.remove('jettyOpen'); });
+  d.addEventListener('close', () => { clearReveal(); dropFilm(); visit++; cancelAnimationFrame(frame); document.body.classList.remove('jettyOpen'); });
 }

@@ -1,43 +1,57 @@
 import {sfx} from './audio/sfx.js';
 
-// Films of the seven rare finds: the rock breaks open and the prize appears, with its own sound.
-// The number is the second the prize is out: the real name, amount and mutation show from there.
-// The confirmed item, never the rarity alone, selects the film.
-const clips = {
-  'kristal-legendary': 2.88, 'buah-legendary': 2.88, 'pet-legendary': 2.88,
-  'buah-mythic': 3.68, 'pet-mythic': 3.68,
-  'buah-secret': 6.34, 'pet-secret': 6.34
+// Films of the seven rare finds (1080 x 1920, 60 frames a second): the rock breaks open and the
+// prize appears, with its own sound. The confirmed item, never the rarity alone, selects the film.
+const ITEMS = ['kristal-legendary', 'buah-legendary', 'pet-legendary', 'buah-mythic', 'pet-mythic', 'buah-secret', 'pet-secret'];
+// The films, like the cave picture, are nearly plain at the bottom, and tall phones show more than
+// 9:16. So the scene goes on below them, in step with the film (seconds):
+//   out   the prize is out: the real name, amount and mutation show from here
+//   edge  colour of the film's lowest rows, measured from the film: the strip below it has the same,
+//         so flashes and the dark moment of the eclipse reach the bottom of the screen too
+//   near  how much of the cave floor in front shows; far: the same for the floor of the prize scene
+const FILMS = {
+  legendary: {out: 2.88, near: [[0, 1], [.9, 1], [1.5, .6], [1.8, .25], [1.92, 0]], far: [[1.95, 0], [2.5, .9], [3.2, 1]],
+    edge: '0 030a20 1.467 010a0d 1.633 0b1614 1.75 29312a 1.817 545846 1.867 8b8b6f 1.917 e6daa9 1.933 cfca9b 1.967 94987a 2.017 596856 2.083 2d433a 2.2 0c2725 2.517 001c1e 4.983 001b1c'},
+  mythic: {out: 3.68, near: [[0, 1], [1.3, .9], [1.9, .6], [2.2, .25], [2.3, 0]], far: [[2.33, 0], [2.9, .9], [3.6, 1]],
+    edge: '0 10081f 1.317 1a0412 1.4 2c131b 1.433 3d2225 1.483 250c14 1.65 1b010c 2.017 250a11 2.133 3c1f1f 2.2 593d36 2.25 856956 2.283 b7987a 2.3 dbb791 2.333 987e65 2.383 59483a 2.433 332921 2.517 16100b 2.7 020100 5.983 010000'},
+  secret: {out: 6.34, near: [[0, 1], [1.9, .9], [2.6, .5], [2.95, 0]], far: [[4.03, 0], [4.7, .9], [5.6, 1]],
+    edge: '0 020821 1.083 040b20 1.167 131a2d 1.217 293344 1.267 13172a 1.4 03061a 2.933 00040d 3.117 000102 3.933 000206 3.983 000310 4 e4f6fe 4.05 8897a1 4.1 525e69 4.167 29313e 4.283 0a121f 4.533 000412 7.983 00030f'},
 };
-const START_MS = 6500;
-const STALL_MS = 3500;
+const VERSION = 'hd1';   // new films: a new version, so no phone plays an older copy
+const READY_MS = 2500;   // iPhones may not read ahead: start anyway after this
+const START_MS = 9000;   // no picture by then: the still effect instead
+const STALL_MS = 4000;   // the film stopped in the middle
 
 const calm = () => document.body.classList.contains('lowfx') ||
   !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const filmUrl = item => './v1/assets/cave-fx/' + item + '.mp4?v=' + VERSION;
 
-// Fast-start MP4s: let the browser stream ranges instead of holding seven HD blobs.
-// Version the source so cached mobile copies cannot be reused for the new films.
-const filmUrl = item => './v1/assets/cave-fx/' + item + '.mp4?hd=1080p60-v1';
-
-// One <video> for every film. iPhones only allow sound in a video that was loaded during a tap,
-// so primeFilm() is called by the tap that opens the cave.
+// One <video> for every film: only one HD film is in memory. iPhones only allow sound in a video
+// that was loaded during a tap, so primeFilm() is called by the tap that opens the cave.
 let film;
 export function primeFilm() {
-  if (film || calm()) return;
-  film = document.createElement('video');
-  film.className = 'cvFilm';
-  film.setAttribute('aria-hidden', 'true');
-  film.playsInline = true;
-  film.disablePictureInPicture = true;
-  film.disableRemotePlayback = true;
-  film.preload = 'auto';
-  film.load();
-}
-/** Reads the most common film ahead of time, except where data is dear. */
-export function warmFilm() {
-  const net = navigator.connection;
-  if (film && !film.hasAttribute('src') && !calm() && !net?.saveData && !/2g|3g/.test(net?.effectiveType || '')) {
-    film.src = filmUrl('kristal-legendary');
+  if (calm()) return;
+  if (!film) {
+    film = document.createElement('video');
+    film.className = 'cvFilm';
+    film.setAttribute('aria-hidden', 'true');
+    film.playsInline = true;
+    film.disablePictureInPicture = true;
+    film.disableRemotePlayback = true;
+    film.preload = 'auto';
   }
+  if (!film.hasAttribute('src')) film.load();
+}
+/** Reads the most common film ahead of time, on Wi-Fi only (5.6 MB). */
+export function warmFilm() {
+  if (film && !film.hasAttribute('src') && !calm() && !navigator.connection?.saveData &&
+    /wifi|ethernet/.test(navigator.connection?.type || '')) film.src = filmUrl('kristal-legendary');
+}
+/** The cave closes: the film leaves the phone's memory. */
+export function dropFilm() {
+  if (!film) return;
+  film.pause(); film.remove();
+  if (film.hasAttribute('src')) { film.removeAttribute('src'); film.load(); }
 }
 
 /**
@@ -45,87 +59,138 @@ export function warmFilm() {
  * the prize comes out of the film, `plain()` instead of it when there is no film (its own sound).
  * `after`: the film starts no earlier than this time (the pickaxe sound is over). `over()` runs once,
  * when no film plays (any more): the moment for other news with a sound.
- * Returns stop(); stop.settle() ends a film early and leaves the still effect.
+ * After its last frame the film stays, so the picture never jumps.
+ * Returns stop(); stop.settle() ends a running film early and leaves the still effect.
  */
 export function playReveal(stage, rarity, item, {prize, shown, plain, over = () => {}, after = 0}) {
-  let active = true, stopAura, timer, gone;
-  const aura = () => { prize(); stopAura = showAura(stage, rarity); };
-  function release(fade) {
-    active = false;
+  const scene = stage.querySelector('.cvScene'), plan = FILMS[rarity];
+  // 'soon' (the film is read), 'film', 'held' (its last frame stays), 'still' (no film), 'off'
+  let state = 'soon', stopAura, timer, going = false, tracks = [];
+  const running = () => state === 'soon' || state === 'film';
+  const watchdog = ms => { clearTimeout(timer); timer = setTimeout(() => still(true), ms); };
+  function quiet() {  // the film makes no sound and asks for nothing any more
     clearTimeout(timer);
+    if (film) { film.onended = film.onerror = film.ontimeupdate = film.onplaying = film.onpause = film.onwaiting = film.oncanplaythrough = null; film.pause(); }
+    sfx.film(false);
+  }
+  function clean(fade) {
     document.removeEventListener('visibilitychange', onVisibility);
-    stage.classList.remove('cvSoon', 'cvCinema', 'cvCaption');
-    if (!film) return;
-    film.onended = film.onerror = film.ontimeupdate = film.onplaying = film.onwaiting = null;
-    film.pause();
-    sfx.film(false); over();
-    clearTimeout(gone);
-    if (fade) { film.classList.add('cvBye'); gone = setTimeout(() => film.remove(), 360); } else film.remove();
+    for (const x of tracks) x.cancel();
+    tracks = [];
+    stage.classList.remove('cvSoon', 'cvCinema', 'cvCaption', 'cvHeld');
+    const old = film;
+    if (!old?.isConnected) return;
+    if (!fade) return old.remove();
+    old.classList.add('cvBye');
+    setTimeout(() => { if (old.classList.contains('cvBye')) old.remove(); }, 260);
   }
-  // Film over (or cut short): the still effect takes its place. `loud`: the prize was never heard.
-  function finish(loud, fade) {
-    if (!active) return;
-    const out = stage.classList.contains('cvCaption');
-    release(fade);
+  // No film, or it was cut short: the still effect. `loud`: the prize was never heard.
+  function still(loud) {
+    if (state === 'still' || state === 'off') return;
+    const was = running(), out = stage.classList.contains('cvCaption');
+    state = 'still';
+    if (was) quiet();
+    clean(true);
     if (out) stage.classList.add('cvSeen');
-    aura();
-    if (!out && loud) plain();
+    prize(); stopAura?.(); stopAura = showAura(stage, rarity);
+    if (loud && !out) plain();
+    if (was) over();
   }
-  function onVisibility() { if (document.hidden) finish(false); }
-  const watchdog = ms => { clearTimeout(timer); timer = setTimeout(() => finish(true), ms); };
+  function caption() {
+    if (stage.classList.contains('cvCaption')) return;
+    stage.classList.add('cvCaption');
+    prize(); shown();  // not sooner: the rock is still melting into the film
+  }
+  function hold() {
+    if (state !== 'film') return;
+    caption(); quiet(); state = 'held';
+    for (const x of tracks) x.finish();
+    stage.classList.add('cvHeld');
+    stopAura = showAura(stage, rarity, true);
+    over();
+  }
+  // Another app may take the film's memory: the still effect needs none.
+  function onVisibility() { if (document.hidden) still(false); }
   const stop = () => {
-    if (active) release();
-    clearTimeout(gone); film?.remove();
-    stage.classList.remove('cvSeen');
+    const was = running();
+    if (was) quiet();
+    if (state !== 'still' && state !== 'off') clean(true);
+    state = 'off';
+    stage.classList.remove('cvSeen', 'cvFar');
     stopAura?.(); stopAura = undefined;
+    if (was) over();
   };
-  stop.settle = () => finish(false);
+  stop.settle = () => { if (running()) still(false); };
 
-  if (!Object.hasOwn(clips, item) || !item.endsWith('-' + rarity) || calm() || !film) {
-    active = false; aura(); plain(); over();
-    return stop;
-  }
+  if (!plan || !ITEMS.includes(item) || !item.endsWith('-' + rarity) || calm() || !film) { still(true); return stop; }
   stage.classList.add('cvSoon');  // the cracked rock trembles until the film is ready
   document.addEventListener('visibilitychange', onVisibility);
-  timer = setTimeout(() => {
-    const url = filmUrl(item);
-    if (!active) return;
-    film.classList.remove('cvBye');
-    film.onended = () => finish(false, true);
-    film.onerror = () => finish(true);
-    film.onwaiting = () => watchdog(stage.classList.contains('cvCinema') ? STALL_MS : START_MS);
-    film.onplaying = () => {
-      watchdog((film.duration || 8) * 1000 + 2500);
-      if (stage.classList.contains('cvCinema')) return;
-      stage.classList.replace('cvSoon', 'cvCinema');
-      prize();
+
+  const follow = () => {  // the scene below the film keeps the film's time
+    const ms = film.currentTime * 1000;
+    for (const x of tracks) { if (Math.abs((x.currentTime || 0) - ms) > 25) x.currentTime = ms; if (x.playState !== 'running' && !film.paused) x.play(); }
+  };
+  const rest = () => { for (const x of tracks) x.pause(); };
+  const each = () => { if (state === 'film') { follow(); film.requestVideoFrameCallback(each); } };
+  const show = () => {
+    if (state !== 'soon') return;
+    state = 'film';
+    const long = film.duration * 1000, at = (list, make) => {
+      const all = list[0][0] > 0 ? [[0, list[0][1]], ...list] : list, end = all[all.length - 1];
+      return [...all, [long / 1000, end[1]]].map(([sec, v]) => ({offset: Math.min(1, sec * 1000 / long), ...make(v)}));
     };
-    film.ontimeupdate = () => {
-      if (film.currentTime < clips[item] || stage.classList.contains('cvCaption')) return;
-      stage.classList.add('cvCaption');
-      shown();
-    };
-    film.muted = !sfx.enabled;
-    film.volume = .85;
-    if (film.getAttribute('src') !== url || film.error) film.src = url;
-    else film.currentTime = 0;
-    stage.prepend(film);
-    sfx.film(true);
-    watchdog(START_MS);
-    film.play().catch(error => {
-      if (!active) return;
-      if (film.muted || error.name !== 'NotAllowedError') return finish(true);
-      film.muted = true;  // this phone refuses sound: the picture alone
-      film.play().catch(() => finish(true));
-    });
-  }, Math.max(0, after - performance.now()));
+    const run = (node, frames) => tracks.push(node.animate(frames, {duration: long, fill: 'both'}));
+    run(scene, at(plan.edge.split(' ').reduce((a, x, i) => (i % 2 ? a[a.length - 1].push('#' + x) : a.push([+x]), a), []), v => ({backgroundColor: v})));
+    run(scene.querySelector('.cvNear'), at(plan.near, v => ({opacity: v})));
+    run(scene.querySelector('.cvBeyond'), at(plan.far, v => ({opacity: v})));
+    if (film.requestVideoFrameCallback) each(); else follow();
+    stage.classList.replace('cvSoon', 'cvCinema');
+  };
+  const go = () => {
+    if (going || state !== 'soon') return;
+    going = true;
+    setTimeout(() => {
+      if (state !== 'soon') return;
+      sfx.film(true);
+      film.play().catch(error => {
+        if (state !== 'soon' || error.name === 'AbortError') return;
+        if (film.muted || error.name !== 'NotAllowedError') return still(true);
+        film.muted = true;  // this phone refuses sound: the picture alone
+        film.play().catch(() => still(true));
+      });
+    }, Math.max(0, after - performance.now()));
+  };
+  film.classList.remove('cvBye');
+  film.onended = hold;
+  film.onerror = () => still(true);
+  film.onpause = rest;
+  film.onwaiting = () => { rest(); if (state === 'film') watchdog(STALL_MS); };
+  film.onplaying = () => {
+    watchdog((film.duration - film.currentTime || 8) * 1000 + 2500);
+    if (state === 'film') follow();
+    else if (film.requestVideoFrameCallback) film.requestVideoFrameCallback(show); else show();  // a picture is there, never a blank
+  };
+  film.ontimeupdate = () => {
+    if (state !== 'film') return;
+    follow();
+    if (film.currentTime >= plan.out) caption();
+  };
+  film.oncanplaythrough = go;
+  film.muted = !sfx.enabled;
+  film.volume = .85;
+  const url = filmUrl(item);
+  if (film.getAttribute('src') !== url || film.error) film.src = url; else film.currentTime = 0;
+  scene.querySelector('.cvBack').after(film);
+  if (film.readyState === 4) go(); else setTimeout(go, READY_MS);
+  watchdog(START_MS);
   return stop;
 }
 
 // Decorative layers only. The actual find and controls stay in the original DOM.
 // A short burst, then a slow calm motion that goes on until stop() (next rock, or the cave closes).
 // Only transform and opacity move, so the phone's graphics chip does the work.
-function showAura(stage, rarity) {
+// `held`: the film's last frame is the picture; only the slow lights go round it.
+function showAura(stage, rarity, held) {
   if (!['legendary', 'mythic', 'secret'].includes(rarity)) return () => {};
   const layer = document.createElement('div');
   layer.className = 'cvReveal';
@@ -135,7 +200,7 @@ function showAura(stage, rarity) {
     for (const motion of animations) motion.cancel();
     animations.length = 0;
     layer.remove();
-    stage.classList.remove('cvRevealing', 'cvQuiet');
+    stage.classList.remove('cvRevealing', 'cvQuiet', 'cvFar');
   }
   function part(parent, name) {
     const node = document.createElement('div');
@@ -151,26 +216,29 @@ function showAura(stage, rarity) {
     animations.push(node.animate(frames, {duration: ms, delay, easing, iterations: Infinity}));
   }
 
+  if (!held) stage.classList.add('cvFar');
   const quiet = document.body.classList.contains('lowfx') ||
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || !layer.animate;
   stage.classList.add('cvRevealing');
-  stage.prepend(layer);
+  stage.querySelector('.cvScene').after(layer);
   const field = part(layer, 'cvField');
-  const halo = part(field, 'cvHalo');
+  const halo = held ? null : part(field, 'cvHalo');
   if (quiet) {
     stage.classList.add('cvQuiet');
     return stop;
   }
 
   animate(layer, [{opacity: 0}, {opacity: 1}], 300);
-  animate(halo, [
-    {transform: 'scale(.46) rotate(-24deg)', opacity: 0},
-    {transform: 'scale(1.09) rotate(-5deg)', opacity: 1, offset: .58},
-    {transform: 'scale(1) rotate(0)', opacity: 1}
-  ], 900);
-  idle(halo, [{transform: 'scale(1)'}, {transform: 'scale(1.035)'}, {transform: 'scale(1)'}], 3800, 900);
+  if (halo) {
+    animate(halo, [
+      {transform: 'scale(.46) rotate(-24deg)', opacity: 0},
+      {transform: 'scale(1.09) rotate(-5deg)', opacity: 1, offset: .58},
+      {transform: 'scale(1) rotate(0)', opacity: 1}
+    ], 900);
+    idle(halo, [{transform: 'scale(1)'}, {transform: 'scale(1.035)'}, {transform: 'scale(1)'}], 3800, 900);
+  }
 
-  if (rarity === 'mythic') {
+  if (rarity === 'mythic' && !held) {
     for (let i = 0; i < 4; i++) {
       const arc = part(layer, 'cvArc');
       animate(arc, [{opacity: 0}, {opacity: .95}, {opacity: .2}, {opacity: .7}, {opacity: 0}],
@@ -180,7 +248,7 @@ function showAura(stage, rarity) {
         {opacity: .45, offset: .96}, {opacity: 0}], 9000, 1500 + i * 2300, 'linear');
     }
   }
-  if (rarity === 'secret') {
+  if (rarity === 'secret' && !held) {
     const moon = part(halo, 'cvMoon');
     animate(moon, [{transform: 'translateX(-55%)'}, {transform: 'translateX(0)'}], 1500);
     idle(moon, [{transform: 'translateX(0)'}, {transform: 'translateX(-3.5%)'}, {transform: 'translateX(0)'}], 7000, 1500);

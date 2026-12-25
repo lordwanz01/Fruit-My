@@ -3,7 +3,7 @@
 const {chromium}=require('playwright');const {Client}=require('pg');const out=process.argv[2]||'.';
 (async()=>{const c=new Client({database:process.env.TEST_DB||'fruitmy_phase2a_e2e'});await c.connect();const q=(s,a)=>c.query(s,a).then(r=>r.rows);
 const b=await chromium.launch();const errs=[],bad=[];
-const open=async(opt={},store)=>{const ctx=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,storageState:store,...opt});await ctx.route(/supabase\.(co|com)/,r=>r.abort());await ctx.route('**/cave-fx/*.mp4',r=>r.abort());
+const open=async(opt={},store)=>{const ctx=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,storageState:store,...opt});await ctx.route(/supabase\.(co|com)/,r=>r.abort());await ctx.route('**/cave-fx/*.mp4*',r=>r.abort());
  await ctx.addInitScript(()=>{for(const [k,v] of [['tutorial_off','{"on":true}'],['news_seen','{"off":true}'],['zoom_tip2','{"on":true}'],['push_ask','{"asked":1}']])localStorage.setItem('guest_play_'+k,v)});
  const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));p.on('response',r=>{if(r.status()>=400&&/webp|js|css/.test(r.url()))bad.push(r.url())});return p};
 const home=async p=>{await p.waitForSelector('#loading.done',{timeout:20000,state:'attached'});await p.waitForTimeout(2500);for(let i=0;i<3;i++)if(await p.$('#sheet.on')){await p.click('#sheetClose');await p.waitForTimeout(400)}};
