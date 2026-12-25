@@ -8,6 +8,7 @@ import {lang, t} from './i18n.js';
 import {sfx} from './audio/sfx.js';
 import {haptics} from './haptics.js';
 import {fruitArt, fruitInfo} from './fruitInfo.js';
+import {helpButton} from './ui/help.js';
 
 const L = (ms, en) => lang === 'en' ? en : ms;
 const num = v => Number(v).toLocaleString('en-US');
@@ -93,7 +94,7 @@ export async function start(g) {
         <div class="stWork" hidden><div class="stTool"></div><div class="stBits"></div><img class="stDish" alt=""><i class="stFlash"></i></div>
         <div class="stFx"></div></div>
       <header><button type="button" id="stBack" aria-label="${L('Kembali ke kebun', 'Back to the garden')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        <h2>${L('Gerai Buah', 'Fruit Stall')}</h2><button type="button" id="stBook">${L('Resipi', 'Recipes')}</button></header>
+        <h2>${L('Gerai Buah', 'Fruit Stall')} ${helpButton('stall')}</h2><button type="button" id="stBook">${L('Resipi', 'Recipes')}</button></header>
       <nav class="stQueue" aria-label="${L('Pelanggan hari ini', 'Today\'s customers')}"></nav>
       <div class="stPanel"><main></main>
         <div class="stCook" hidden><div class="stSteps"></div>

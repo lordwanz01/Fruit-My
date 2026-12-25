@@ -10,7 +10,7 @@ OUT=${1:-.}; DB=${TEST_DB:-fruitmy_phase2a_e2e}
 # port, so they run side by side: JOBS at a time (default 3). Longest tests first.
 # Logs: $OUT/<test>.log, printed in order at the end. Fails if any test script fails.
 JOBS=${JOBS:-3}
-TESTS=(${TESTS:-cavefilm sweep online finders tutorial grants local view layout multisell gardenplus session extras qol style news mood boss cave caverev cavefilm2 cavefilm3 tutorialweak stall tiles tutorialcave shop sea})
+TESTS=(${TESTS:-cavefilm sweep online finders tutorial grants local view layout multisell gardenplus session extras qol style news mood boss cave caverev cavefilm2 cavefilm3 tutorialweak stall tiles guides shop sea})
 mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd)
 psql -q -d postgres -c "drop database if exists $DB" 2>/dev/null; psql -q -d postgres -c "create database $DB"
 psql -q -d "$DB" -v ON_ERROR_STOP=1 -f ../supabase_stub.sql

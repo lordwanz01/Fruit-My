@@ -14,7 +14,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true);
   perform public.game_load();
   perform pg_temp.ok((select string_agg(step, ',' order by sort) from public.cfg_tutorial_steps)
-    = 'plant,grow,collect,roll,auto,inventory,eggs,hatch,equip,rename,fish', 'tutorial: 11 steps in order');
+    = 'plant,grow,collect,roll,eggs,hatch,inventory,equip,auto,rename,fish', 'tutorial: 11 steps, the six needed ones first');
   -- auto needs a second roll
   insert into public.player_tutorial (user_id, step) select u, step from public.cfg_tutorial_steps where sort < 5;
   update public.player_state set rolls = 1 where user_id = u;
@@ -23,8 +23,8 @@ begin
   update public.player_state set rolls = 2 where user_id = u;
   r := public.complete_tutorial_step('auto');
   perform pg_temp.ok(r->>'error' is null, 'tutorial: auto accepted after a second roll');
-  r := public.complete_tutorial_step('equip');
-  perform pg_temp.ok(r->>'code' = 'order', 'tutorial: equip refused before earlier steps');
+  r := public.complete_tutorial_step('hatch');
+  perform pg_temp.ok(r->>'code' = 'order', 'tutorial: hatch refused before earlier steps');
   insert into public.player_tutorial (user_id, step) values (u, 'inventory'), (u, 'eggs'), (u, 'hatch');
   r := public.complete_tutorial_step('equip');
   perform pg_temp.ok(r->>'code' = 'not_done', 'tutorial: equip refused with no pet worn');

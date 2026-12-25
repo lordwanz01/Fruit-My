@@ -6,6 +6,8 @@ import { fruitInfo as getFruitInfo } from '../fruitInfo.js';
 import { RARITIES } from '../../../fruitmy/src/core/rarity.js';
 import {playReveal,CINEMATIC} from './SpecialReveal.js';
 import { sfx } from '../audio/sfx.js';
+import { lang } from '../i18n.js';
+const en = lang === 'en';
 import { fmtPct } from '../ui/format.js';
 
 const PREF_KEY = 'fruitmy_v1_rollprefs'; // UI preferences only (not game data)
@@ -206,6 +208,7 @@ export class RollPanel {
     if(!special)sfx.reveal(res.rarity,0,false,quiet);
     if(RARITIES[res.rarity].order>=2)this.game.petReact?.('rare',RARITIES[res.rarity].ui);
     this._renderInfo();
+    if (!force) import('../ui/help.js').then(m => m.mutationOnce(this.game, res)).catch(() => {});
     return res;
   }
   present(seed,label) {
@@ -261,11 +264,12 @@ export class RollPanel {
     }
     const info = getFruitInfo(r.fruit), R = RARITIES[r.rarity];
     set('rpName', info.name);
-    set('rpChips', `<span class="chip r" style="--rc:${R.ui}">${R.label}</span><span class="chip r" style="--rc:${mutColor(r.mutation)}">${cap(r.mutation)} ×${MUTATIONS[r.mutation].income}</span>`);
+    set('rpChips', `<span class="chip r" style="--rc:${R.ui}">${R.label}</span><span class="chip r" style="--rc:${mutColor(r.mutation)}">${cap(r.mutation)}${r.mutation === 'normal' ? '' : ` · coin ×${MUTATIONS[r.mutation].income}`}</span>`);
     set('rpChance', `${oneIn(r.chance)}<small>${fmtPct(r.chance * 100)}</small>`);
     set('rpRarityPct', fmtPct(r.rarityPct??FRUIT_RARITY_ODDS[r.rarity]));
     set('rpMutPct', fmtPct(r.mutationPct??MUTATIONS[r.mutation].odds));
     set('rpAdded', r.preview ? '<b class="warn">PREVIEW</b> · reveal test only, no seed added'
+      : r.mutation !== 'normal' ? `<b class="mut" style="color:${mutColor(r.mutation)}">${en ? `${cap(r.mutation)} mutation!` : `Mutasi ${cap(r.mutation)}!`}</b> ${en ? `This fruit makes ${MUTATIONS[r.mutation].income}× the coins` : `Buah ini beri ${MUTATIONS[r.mutation].income}× ganda coin`}`
       : `<b>+1</b> ${info.name} seed → Seed Inventory <span class="cnt">×${r.count}</span>`);
     this.el.style.setProperty('--rc', R.ui);
     this.mini.style.setProperty('--rc', R.ui);

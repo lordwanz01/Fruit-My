@@ -671,3 +671,5 @@
 .jHit.big b{color:#ffe36b}.jHit small{font-size:5cqw;font-weight:800;color:#fff;text-shadow:0 2px 5px #000}
 @keyframes jHitPop{0%{transform:scale(.2);opacity:0}16%{transform:scale(1.15);opacity:1}26%,80%{transform:scale(1);opacity:1}100%{transform:translateY(-6cqh);opacity:0}}
 @media(prefers-reduced-motion:reduce){.jBossBar,.jBossHead img,.jBossBig img{animation:none!important}}
+/* "?" how to play */
+.jetty .jWorld>.helpQ{position:absolute;z-index:3;left:3.4cqw;top:34%;width:10.5cqw;height:10.5cqw;min-width:0;font:700 5.6cqw/1 var(--display);border:2px solid #ffe08a;border-radius:50%;background:linear-gradient(#1b7f86,#0a4450);padding:0}

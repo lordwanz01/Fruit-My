@@ -12,6 +12,7 @@ import {bossUi} from './boss.js';
 import {seaTile,seaReady} from './sea.js';
 import {petArt} from '../src/ui/pets.js';
 import * as finders from '../src/ui/finders.js';
+import {helpButton} from '../src/ui/help.js';
 const buzz=p=>haptics.buzz(p);
 // Window to strike after the bite mark appears (generous for touch latency).
 const STRIKE_MS=850;
@@ -175,6 +176,7 @@ export function install(g,api=jetty){
    bind('Missions',()=>panel('Misi'));
    if(state.combo>=2)$('.jWorld').insertAdjacentHTML('beforeend','<div class="jCombo">Combo ×'+state.combo+'</div>');
    bind('Odds',()=>panel('Peluang'));
+   $('.jWorld').insertAdjacentHTML('beforeend',helpButton('jetty'));
    $('main').insertAdjacentHTML('beforeend',shortcut('Aqua',16,'Akuarium'));bind('Aqua',()=>aquariumPanel());
    // Owner only (the server says who is an admin): practise Legendary, Mythic and Secret fights.
    if(g.online&&g.social)(g.isAdmin??=g.social.admin('whoami').then(r=>!!r?.admin,()=>false)).then(ok=>{

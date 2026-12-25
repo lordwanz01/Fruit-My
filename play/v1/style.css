@@ -2068,3 +2068,67 @@ body.lowfx .stall .stGuest img,body.lowfx .stall .best .stFlash,body.lowfx .stal
 body.lowfx .shUp.new .shPic *,body.lowfx .shUp.new .shPic:after,body.lowfx .shPack>div{animation:none!important}
 .sheet[data-kind="shop"] #sheetClose,.sheet[data-kind="shop"] #sheetBack{z-index:2;background:#0b3a42;border-color:#e8c36a}
 @media(max-height:500px){.shHero{height:92px}}
+
+/* ---- easier start (2026-12-25): "?" help, mutation card, goal card, soft guides ---- */
+.helpQ{position:relative;flex:none;display:inline-grid;place-items:center;width:32px;height:32px;min-width:32px;padding:0;border-radius:50%;border:2px solid #ffe08a;background:linear-gradient(#1b7f86,#0a4450);color:#fff;font:700 17px/1 Fredoka,inherit;box-shadow:0 2px 5px #0007;vertical-align:middle;pointer-events:auto;cursor:pointer}
+.helpQ::after{content:'';position:absolute;inset:-8px}
+.helpQ[hidden]{display:none}
+.helpQ:active{transform:scale(.92)}
+.sheet>.helpQ{position:absolute;right:54px;top:13px;z-index:2}
+.sheet:has(.back:not([hidden]))>.helpQ{right:96px}
+.sheet:has(>.helpQ:not([hidden])) h2{padding-right:84px}
+.sheet:has(>.helpQ:not([hidden])):has(.back:not([hidden])) h2{padding-right:128px}
+.sheet:has(>.helpQ:not([hidden])) .shHero h2{padding-right:0}
+.cave h2,.stall h2{display:flex;align-items:center;gap:8px}
+.cave h2 .helpQ,.stall h2 .helpQ{width:28px;height:28px;min-width:28px;font-size:15px}
+.stall header h2 .helpQ{padding:0;margin-right:-8px}
+.stStage:has(.stCook:not([hidden])) .helpQ{display:none}
+.helpDlg{width:min(92vw,390px);max-width:none;max-height:92dvh;margin:auto;padding:0;border:0;background:none;color:#eafffb;overflow:visible;font-family:Fredoka,system-ui,sans-serif}
+.helpDlg::backdrop{background:rgba(1,16,22,.72)}
+.helpCard{max-height:92dvh;overflow-y:auto;padding:16px 16px 14px;border-radius:22px;background:linear-gradient(180deg,#0f4650,#062832);border:2px solid #ffd76a;box-shadow:0 14px 34px #000a,inset 0 1px 0 #fff3;animation:helpIn .22s ease-out}
+@keyframes helpIn{from{opacity:0;transform:translateY(10px) scale(.97)}}
+.helpCard small{display:block;color:#ffd76a;font-weight:600;font-size:12px;letter-spacing:.06em}
+.helpCard h2{margin:2px 0 10px;font-size:22px;font-weight:600;line-height:1.15;color:#fff}
+.helpRow{display:flex;align-items:center;gap:12px;padding:9px 10px;margin-top:8px;border-radius:15px;background:#ffffff12}
+.helpRow p,.helpCard>p{margin:0;font-size:15px;line-height:1.38;color:#d7f3ee}
+.helpCard p b{color:#ffe08a;font-weight:600}
+.helpPic{flex:none;display:grid;place-items:center;width:52px;height:52px}
+.helpPic img,.helpPic .ico{width:46px;height:46px;object-fit:contain}
+.helpPic .fthumb{width:50px;height:50px}
+.helpCard .pbtn{width:100%;margin-top:14px;min-height:46px}
+.mutBoxes{display:flex;gap:8px;margin-bottom:12px}
+.mutBoxes figure{flex:1;min-width:0;margin:0;padding:9px 4px 8px;border-radius:15px;background:#ffffff10;border:2px solid #ffffff1f;text-align:center}
+.mutBoxes figure.on{border-color:var(--mc);background:#ffffff1f}
+.mutBoxes .fthumb{margin:0 auto 5px;width:62px;height:62px}
+.mutBoxes figcaption{font-size:16px;font-weight:600;color:#fff}
+.mutBoxes figcaption b{display:block;font-size:13px;color:var(--mc)}
+.mutBoxes .ico{display:inline-block;width:18px;height:18px;vertical-align:-3px;margin:0 3px 0 0}
+.helpCard .mutNote{margin-top:7px;font-size:12.5px;color:#a9d3cc}
+
+/* the goal card sits between the Gua and Mancing tiles, above the buttons */
+#hud .goalCard{--tw:calc(clamp(60px,(100% - 29px)/6*1.05,90px) + 15px);position:absolute;z-index:1;left:var(--tw);right:var(--tw);bottom:calc(100% + 10px);width:auto;max-width:300px;margin:auto;min-height:44px;display:flex;align-items:center;gap:7px;padding:5px 10px 5px 6px;border-radius:15px;border:1.5px solid #ffd76acc;background:linear-gradient(180deg,#0e4a55f2,#062d38f2);color:#fff;font-family:inherit;text-align:left;pointer-events:auto;cursor:pointer;box-shadow:0 3px 9px #00141c99;touch-action:manipulation}
+#hud .goalCard:active{transform:scale(.97)}
+#hud .goalCard[hidden]{display:none}
+#hud .goalIc{flex:none;display:grid;place-items:center;width:28px;height:28px}
+#hud .goalIc img,#hud .goalIc .ico{width:28px;height:28px;object-fit:contain}
+#hud .goalTx{flex:1;min-width:0}
+#hud .goalTx small{display:block;font-size:10px;font-weight:600;line-height:1.1;color:#ffd76a}
+#hud .goalTx b{display:block;font-size:12.5px;font-weight:600;line-height:1.15}
+#hud .goalCard em{flex:none;font-style:normal;font-weight:600;font-size:12px;color:#ffe08a}
+#hud .goalBar{display:block;height:5px;margin-top:3px;border-radius:5px;background:#ffffff29;overflow:hidden}
+#hud .goalBar[hidden]{display:none}
+#hud .goalBar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#ffb52e,#ffe27a);transform-origin:0 50%;transition:transform .5s}
+#hud .goalCard.full{border-color:#8ff5a8}
+#hud .goalCard.done{border-color:#8ff5a8;background:linear-gradient(180deg,#1c7a4ff2,#0a4a33f2)}
+#hud .bottom:has(.gPlantAll:not([hidden])) .goalCard,#hud .bottom:has(.chat.open) .goalCard,body.chat-typing #hud .goalCard,body.sessionMoved #hud .goalCard{display:none}
+@media(max-height:540px) and (orientation:landscape) and (min-aspect-ratio:4/3){#hud .goalCard{left:auto;right:74px;width:176px;margin:0;bottom:calc(100% + 30px)}}
+/* little room: one compact row, the bar along the bottom edge */
+@media(max-height:600px) and (orientation:portrait),(min-width:541px) and (max-width:760px) and (orientation:portrait){#hud .goalCard{min-height:32px;padding:3px 9px 4px 5px;bottom:calc(100% + 6px);overflow:hidden}#hud .goalIc,#hud .goalIc img,#hud .goalIc .ico{width:22px;height:22px}#hud .goalTx small{display:none}#hud .goalTx b{font-size:11.5px;line-height:1.1}#hud .goalBar{position:absolute;left:0;right:0;bottom:0;height:4px;margin:0;border-radius:0}}
+/* the jetty has its own svg and text rules */
+.jetty .tutHand svg{width:58px;height:58px;max-width:none;margin:0;stroke:none;fill:initial}
+.jetty .tutBtns .pbtn{text-shadow:none}
+.goalPoint{position:fixed;inset:0;z-index:60;pointer-events:none}
+/* guides on the first visit to Mancing and Gua: the hand points, every tap goes through */
+.tutGuide.soft .tutDim,.tutGuide.soft .tutCard,.tutGuide.soft .tutRing{pointer-events:none}
+.tutGuide.soft .tutDim{background:rgba(1,16,22,.3)}
+.tutGuide.soft .tutBtns .pbtn{pointer-events:auto}
