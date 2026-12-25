@@ -226,8 +226,13 @@ function play(ui,id,token,cv,cx,best){
  let trace='',aim=500,px=500,py=0,next=performance.now()+STEP_MS,done=false,raf=0,keys=0,zone=-1,chain=0,chainAt=0;
  ui.$('.seaRule').insertAdjacentHTML('beforeend',f.gaps.map((g,k)=>g?.type==='fish'?`<u data-f="${g.i}" style="top:${midY(k)/FLOOR*100}%"></u>`:'').join(''));
  back.hidden=true;up.hidden=false;
- const point=e=>{const r=cv.getBoundingClientRect();aim=Math.max(0,Math.min(1000,(e.clientX-r.left)/r.width*1000))};
- cv.onpointerdown=e=>{cv.setPointerCapture?.(e.pointerId);point(e)};cv.onpointermove=e=>{if(e.buttons||e.pointerType==='mouse')point(e)};
+ // A finger swipes from anywhere: the hook moves by the distance swiped (a little more), not to the finger. A mouse is followed.
+ let hold=null;const GAIN=1.6;
+ const clip=v=>Math.max(0,Math.min(1000,v));
+ cv.onpointerdown=e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch{}hold={id:e.pointerId,x:e.clientX,from:f.x};aim=f.x};
+ cv.onpointermove=e=>{const r=cv.getBoundingClientRect();if(e.pointerType==='mouse'){aim=clip((e.clientX-r.left)/r.width*1000);return}
+  if(hold?.id!==e.pointerId)return;const want=hold.from+(e.clientX-hold.x)/r.width*1000*GAIN;aim=clip(want);if(aim!==want){hold.x=e.clientX;hold.from=aim}};
+ cv.onpointerup=cv.onpointercancel=e=>{if(hold?.id===e.pointerId)hold=null};
  const key=e=>{const k=e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0;if(!k||!world.isConnected)return;e.preventDefault();keys=e.type==='keydown'?k:keys===k?0:keys};
  const hide=()=>{if(document.hidden)stop('up')};
  addEventListener('keydown',key);addEventListener('keyup',key);document.addEventListener('visibilitychange',hide);

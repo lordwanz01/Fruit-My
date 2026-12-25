@@ -64,7 +64,8 @@
 .seaBg i{position:absolute;inset:0;background:center/cover}
 .seaBg i:not([style]):first-child{background:linear-gradient(#49d3dc,#0f7fa6)}
 .seaBg i:nth-child(2){opacity:0;background-color:#0b3f78}.seaBg i:nth-child(3){opacity:0;background-color:#050f2c}
-.seaDive canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+/* .jetty canvas turns touches off; this one is the steering surface */
+.jetty .seaDive canvas,.seaDive.jWorld canvas{pointer-events:auto;touch-action:none}
 .seaHud{position:absolute;z-index:4;top:calc(9.5cqh + env(safe-area-inset-top));left:3cqw;right:3cqw;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
 .seaHud>*{padding:1.2cqw 3cqw;border-radius:5cqw;background:#04202fcc;font:700 4cqw var(--ui)}
 .seaHud b{font:700 6cqw/1 var(--display);color:#ffe08a}

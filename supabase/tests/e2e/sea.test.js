@@ -14,7 +14,7 @@ const fits=()=>p.evaluate(()=>{const d=document.querySelector('dialog.jetty').ge
  const hit=B.filter(b=>{const r=b.getBoundingClientRect(),e=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return !(e&&(b===e||b.contains(e)))}).map(b=>b.id||b.innerText.slice(0,14));return 'cut ['+cut+'] covered ['+hit+']'});
 const coins=async()=>Number((await q('select coins from public.player_state'))[0].coins);
 const pin=async n=>{await p.tap(`.seaPin:nth-of-type(${n})`);await wait(1200)};
-const grab=async n=>{await p.waitForSelector('.seaRun',{timeout:5000});await p.$$eval('.seaRun .lari',(e,n)=>e.slice(0,n).forEach(x=>x.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true}))),n)};
+const grab=async n=>{await p.waitForSelector('.seaRun',{timeout:5000});for(let i=0;i<60&&n>0;i++){const at=await p.evaluate(()=>{const e=document.querySelector('.seaRun .lari:not(.got)');if(!e||document.querySelector('.seaRun.out'))return null;const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2,document.querySelectorAll('.seaRun .got').length]}).catch(()=>null);if(!at)break;await p.touchscreen.tap(at[0],at[1]);const got=await p.$$eval('.seaRun .got',e=>e.length).catch(()=>at[2]);n-=got-at[2]}};
 try{
 await p.goto('http://127.0.0.1:'+(process.env.PORT||8080)+'/play/');await p.click('[data-c="guest"]');await home();await jetty();
 console.log('closed: map button shown',!!await p.$('#seaGo'));await p.tap('#jIndex');await wait(400);console.log('closed: collection',await text('.jWorld h2'));
@@ -36,17 +36,20 @@ const steer=async name=>{
  await p.tap('#seaStart');await p.waitForSelector('.seaIntro',{state:'detached',timeout:8000});const tok=(await q('select token from private.sea_player'))[0].token;
  // the test looks at the same layout the player sees and drags to the safe side
  await p.evaluate(tok=>{const cv=document.querySelector('.seaDive canvas'),f=DV.diveState(tok);window.steps=0;const t0=performance.now();
-  const send=(t,x)=>{const r=cv.getBoundingClientRect();cv.dispatchEvent(new PointerEvent(t,{pointerId:7,pointerType:'touch',buttons:1,isPrimary:true,bubbles:true,clientX:r.left+x/1000*r.width,clientY:r.top+400}))};
-  cv.setPointerCapture=()=>{};send('pointerdown',500);
+  window.want=500;
   window.steerId=setInterval(()=>{if(!cv.isConnected)return clearInterval(window.steerId);
    const y=parseInt(document.querySelector('#seaDepth')?.textContent||'0')*100+50,n=(performance.now()-t0)/50,v=26+y/1000,x=window.hookX??500;
    const r=f.rows.find(r=>r.y>y-90),k=Math.floor((y-1400)/540),g=y>=1400&&f.gaps[k],goal=g?g.type==='fish'?DV.fishX(g,Math.round(n)+3):g.type==='pearl'?DV.pearlX(g,3):g.x:500;let aim=goal;
    if(r){const m=Math.round(n+Math.max(0,r.y-y)/v),bad=x=>r.kind===0?Math.abs(x-DV.jellyX(r,m))<165:r.kind===4?Math.min(Math.abs(x-DV.jellyX(r,m)),Math.abs(x-DV.twinX(r,m)))<150:r.kind===1?x<r.w+80:r.kind===2?x>920-r.w:r.kind===3?Math.abs(x-r.g)>r.h-75:Math.abs(x-r.x)<230;
     let best=null;for(let q=40;q<=960;q+=20)if(!bad(q)){const c=Math.abs(q-x)+Math.abs(q-goal)*.3;if(!best||c<best[0])best=[c,q]}if(best)aim=best[1]}
-   window.hookX=x+Math.max(-42,Math.min(42,aim-x));send('pointermove',aim)},40)},tok);
+   window.hookX=x+Math.max(-42,Math.min(42,aim-x));window.want=aim},40)},tok);
+ // a real finger (browser input, so anything that swallows touches fails here): swipes from the lower half of the screen
+ const cdp=await ctx.newCDPSession(p),finger=(type,x)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y:560}]});let on=true;await finger('touchStart',195);
+ const drive=(async()=>{while(on){const w=await p.evaluate(()=>document.querySelector('.seaDive:not(.ending) #seaDepth')?window.want:null).catch(()=>null);if(w===null)break;await finger('touchMove',195+(w-500)/1.6*.39);await wait(25)}await finger('touchEnd').catch(()=>{})})();
  for(const [t,n] of [[1500,'a'],[4500,'b'],[8500,'c'],[6000,'d'],[6000,'e'],[5000,'f']]){await wait(t);if(await p.$('.seaDive:not(.ending)'))await shot(name+'-'+n)}
- await p.waitForSelector('.seaGot, .jReveal',{timeout:30000});};
-let c0=await coins();await steer('dive');
+ await p.waitForSelector('.seaGot, .jReveal',{timeout:30000});on=false;await drive;};
+let trace='';p.on('request',r=>{if(/rpc\/sea/.test(r.url())&&/finish/.test(r.postData()||'')&&!trace)trace=JSON.parse(r.postData()).p_args.trace});
+let c0=await coins();await steer('dive');console.log('finger steers: left',(trace.match(/1/g)||[]).length>5,'right',(trace.match(/2/g)||[]).length>5);
 for(let i=0;i<4&&await p.$('.jReveal');i++){await wait(1700);await p.tap('.jGo');await wait(500)}
 await wait(900);await shot('result');console.log('dive:',(await text('.seaGot')).slice(0,150),'| coins',await coins()-c0,'|',await fits());
 const row=(await q('select best_depth,token,pearl_coins from private.sea_player'))[0];console.log('server depth',row.best_depth,'| pearl coins',row.pearl_coins,'| token used',row.token===null,'| sea fish in the bag',(await q('select count(*) n from private.jetty_bag where item>=30'))[0].n);
