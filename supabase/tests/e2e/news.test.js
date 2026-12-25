@@ -24,6 +24,13 @@ try{
  await closeSheets();await p.reload();await p.waitForSelector('#loading.done');await p.waitForTimeout(9000);
  console.log('shown again after reload:',!!await p.$('.wnList'),'(expected false)');await closeSheets();
  await p.click('#btnSettings');await p.waitForSelector('#newsBtn');await p.click('#newsBtn');await p.waitForTimeout(600);
- console.log('reopened from Settings:',!!await p.$('.wnList'));
+ console.log('reopened from Settings:',!!await p.$('.wnList'),'| Gerai listed while closed:',!!await p.$('.wnRow:has-text("Gerai")'),'(expected false)');
+ // the Stall opens: someone who saw the last news sees only the new entry, and its button opens the Stall
+ await q('select private.stall_open()');await p.evaluate(()=>localStorage.setItem('guest_play_news_seen','{"id":"2026-12-25"}'));
+ await p.reload();await p.waitForSelector('#loading.done',{timeout:20000});
+ for(let i=0;i<12&&!await p.$('.wnList');i++){await p.waitForTimeout(1500);if(await p.$('#sheet.on')&&!await p.$('.wnList'))await p.click('#sheetClose')}
+ const rows=await p.$$eval('.wnRow b',e=>e.map(x=>x.textContent));console.log(rows.length===2&&/Gerai/.test(rows[0])?'OK':'TEST ERROR','only the new items:',rows.join(' / '));
+ await p.waitForTimeout(400);await p.screenshot({path:out+'/news-stall.png'});
+ await p.click('.wnRow:has-text("Gerai") .wnGo');await p.waitForSelector('.stCard',{timeout:8000});await p.waitForTimeout(900);console.log('Gerai button opens the stall:',await p.$eval('.stall',e=>e.open));await p.screenshot({path:out+'/news-stall-open.png'});
 }catch(e){console.log('TEST ERROR',e.message)}
 console.log('errors:',errs.join(' | ')||'none');await c.end();await b.close()})();

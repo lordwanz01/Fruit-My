@@ -1,7 +1,8 @@
 // FRUIT MY · "Apa Yang Baharu" (owner request 2026-12-24).
 // Shown once per update after the game opens (never during the tutorial or over
 // another panel), and again from Settings. Each item can open its feature.
-// For the next update: add a new entry at the top of NEWS with a new id.
+// For the next update: add a new entry at the top of NEWS with a later id (a date).
+// A player sees every entry they have not seen yet; Settings shows them all.
 import { readPrefs, writePrefs } from '../preferences.js';
 import { icon } from './icons.js';
 import { sfx } from '../audio/sfx.js';
@@ -11,6 +12,13 @@ const EN = lang === 'en';
 const L = (ms, en) => EN ? en : ms;
 
 const NEWS = [{
+  id: '2026-12-26',
+  title: L('Gerai kini dibuka!', 'The Stall is open!'),
+  items: [
+    { ic: 'shop', t: L('Resipi dan Gerai', 'Recipes and Stall'), d: L('Masak hidangan daripada benih buah anda dan layan pelanggan kampung. 20 resipi, 6 pesanan setiap hari, dan lebih tepat anda memasak, lebih banyak tip!', 'Cook dishes from your fruit seeds and serve the village customers. 20 recipes, 6 orders a day, and the better you cook, the bigger the tip!'), go: 'stall' },
+    { ic: 'sparkle', t: L('Animasi Gua Kristal Full HD', 'Crystal Cave films in Full HD'), d: L('Hadiah Legendary, Mythic dan Secret dalam Gua kini memenuhi seluruh skrin.', 'Legendary, Mythic and Secret finds in the cave now fill the whole screen.'), go: 'cave' },
+  ],
+}, {
   id: '2026-12-25',
   title: L('Kemas kini FRUIT MY!', 'FRUIT MY update!'),
   items: [
@@ -33,6 +41,7 @@ function open(hud, item) {
   const g = hud.game;
   if (item === 'style') return import('./cosmetics.js').then(m => m.openStyleShop(hud));
   if (item === 'cave') { hud.closeSheet(); return document.getElementById('fmCave')?.click(); }
+  if (item === 'stall') { hud.closeSheet(); return document.getElementById('fmStall')?.click(); }
   if (item === 'seeds') return hud.openSeeds();
   if (item === 'history') return import('./coinHistory.js').then(m => m.openCoinHistory(hud));
   if (item === 'settings') return hud.openSettings();
@@ -43,10 +52,11 @@ function open(hud, item) {
   });
 }
 
-export function openWhatsNew(hud) {
+export function openWhatsNew(hud, since = '') {
   const g = hud.game, n = NEWS[0], ev = g.state?.garden?.event?.id;
   writePrefs('news_seen', { id: n.id });
-  const items = n.items.filter(x => !x.event || x.event === ev);
+  const items = NEWS.filter(x => x.id > since).flatMap(x => x.items)
+    .filter(x => (!x.event || x.event === ev) && (x.go !== 'stall' || document.getElementById('fmStall')));
   hud.openSheet(`
     <div class="wnHead"><span class="wnBadge">${L('BAHARU', 'NEW')}</span><h2>${icon('sparkle')} ${n.title}</h2></div>
     <p class="lead">${L('Ini yang baharu dalam kebun anda:', 'Here is what is new in your garden:')}</p>
@@ -73,6 +83,6 @@ export function startWhatsNew(g) {
     clearInterval(t);
     // A brand-new player has just seen everything in the tutorial: nothing is "new" to them.
     if ((g.state.rolls || 0) < 5) { writePrefs('news_seen', { id: n.id }); return; }
-    openWhatsNew(g.hud);
+    openWhatsNew(g.hud, seen.id);
   }, 2000);
 }
