@@ -9,7 +9,7 @@ const NAMES = {
   harvest: ['Kutip kebun', 'Garden harvest'], sell_seeds: ['Jual benih', 'Sold seeds'], hatch_egg: ['Beli telur', 'Bought an egg'],
   free_egg: ['Telur percuma', 'Free egg'], unlock_plot: ['Buka petak', 'Unlocked a plot'], tutorial: ['Ganjaran tutorial', 'Tutorial reward'],
   daily_login: ['Ganjaran harian', 'Daily reward'], jetty_sale: ['Jual ikan', 'Sold fish'], cave_sale: ['Jual kristal', 'Sold crystals'], stall_order: ['Pesanan Gerai', 'Stall order'], jetty_combo: ['Bonus combo Jeti', 'Jeti combo bonus'],
-  boss: ['Ganjaran Bos Ikan', 'Boss Fish reward'], jetty_mission: ['Misi Jeti', 'Jeti mission'], sea_chest: ['Peti dasar laut', 'Sea floor chest'], sea_boat: ['Naik taraf bot', 'Boat upgrade'], garden_mission: ['Misi kebun', 'Garden mission'], visitor: ['Pelawat kebun', 'Garden visitor'],
+  boss: ['Ganjaran Bos Ikan', 'Boss Fish reward'], jetty_mission: ['Misi Jeti', 'Jeti mission'], sea_chest: ['Peti dasar laut', 'Sea floor chest'], sea_pearls: ['Mutiara', 'Pearls'], sea_boat: ['Naik taraf bot', 'Boat upgrade'], garden_mission: ['Misi kebun', 'Garden mission'], visitor: ['Pelawat kebun', 'Garden visitor'],
   pet_sale: ['Jual pet', 'Sold a pet'], decor: ['Hiasan kebun', 'Garden decoration'], decor_refund: ['Pulangan hiasan', 'Decoration refund'],
   admin_grant: ['Hadiah pemilik game', 'Gift from the game owner'], test_grant: ['Hadiah pemilik game', 'Gift from the game owner'],
   admin_restore: ['Pemulihan akaun', 'Account restore'], cosmetic: ['Gaya pemain', 'Player style'], shop_item: ['Barang harian Kedai', 'Daily shop item'], shop_upgrade: ['Naik taraf Kedai', 'Shop upgrade'],

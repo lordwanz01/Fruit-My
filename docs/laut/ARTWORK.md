@@ -13,14 +13,14 @@ Artwork sahaja. Jangan ubah kod, database atau fail lain.
 | Fail | Isi |
 |---|---|
 | `peta.webp` | Peta laut dari atas, siang yang ceria. Enam tempat dengan pusat pada (x%, y% dari atas): jeti hutan (50, 84); paya bakau (22, 64); lubuk laut biru tua (76, 55); kelong kayu dengan lampu, suasana malam (24, 40); sungai jeram berbatu (78, 28); palung gelap dengan cahaya gerhana ungu (48, 13). Laut lapang di antara tempat supaya laluan bot jelas. Atas 7% ringkas untuk tajuk. |
-| `dalam-1.webp` | Bawah air dekat permukaan: biru firus, sinar matahari menembusi air, batu karang di tepi. |
-| `dalam-2.webp` | Kedalaman tengah: biru tua, cahaya makin malap, siluet batu besar di tepi. |
-| `dalam-3.webp` | Dasar gelap: hampir hitam kebiruan, tumbuhan bercahaya teal dan ungu, dasar pasir di bawah. |
+| `dalam-1.webp` | Zon 1, 0 hingga 100 m, Laut Cerah: biru firus, sinar matahari menembusi air, batu karang di tepi. |
+| `dalam-2.webp` | Zon 2, 100 hingga 200 m, wilayah jerung: biru tua, cahaya makin malap, siluet batu besar dan bangkai kapal di tepi. |
+| `dalam-3.webp` | Zon 3, 200 hingga 300 m, Laut Gelap: hampir hitam kebiruan, tumbuhan bercahaya teal dan ungu, dasar pasir di bawah. |
 | `paya.webp` | Paya bakau waktu petang, akar bakau dan kelip-kelip di tepi. Permukaan air tenang dan **kosong** pada enam titik (x%, y%): (25, 38), (73, 36), (49, 48), (21, 60), (78, 59), (50, 71). Bawah 15% ringkas untuk butang. |
 
 Untuk tiga gambar `dalam-`, **60% bahagian tengah mesti lapang** (tiada ikan atau batu), sebab pemain bergerak di situ.
 
-## 2. Objek: `play/v1/assets/laut/` (512 x 512 lutsinar, bawah 60 KB; bot 768 x 512, bawah 90 KB)
+## 2. Objek: `play/v1/assets/laut/` (512 x 512 lutsinar, bawah 60 KB; bot 768 x 512, bawah 90 KB; `karang` 1024 x 320; `jerung` 768 x 440)
 
 | Fail | Isi |
 |---|---|
@@ -30,8 +30,15 @@ Untuk tiga gambar `dalam-`, **60% bahagian tengah mesti lapang** (tiada ikan ata
 | `kail.webp` | Mata kail emas dengan lampu kecil bercahaya, tegak, tali keluar dari bahagian atas tengah. |
 | `obor-1.webp` | Obor-obor merah jambu bercahaya, tegak. |
 | `obor-2.webp` | Obor-obor ungu elektrik, lebih garang. |
-| `karang.webp` | Batu karang yang tumbuh **dari tepi kiri ke kanan** (melintang, penuh tinggi gambar). Tepi kiri rata; hujung kanan runcing. Game akan terbalikkan untuk sebelah kanan. |
+| `karang.webp` | Batu karang yang tumbuh **dari tepi kiri ke kanan** (melintang panjang, 1024 x 320). Tepi kiri rata dan penuh tinggi; hujung kanan runcing. Game akan terbalikkan untuk sebelah kanan. |
 | `bayang.webp` | Bayang ikan misteri: siluet biru gelap dengan garis tepi bercahaya, menghala ke kanan. |
+| `jerung.webp` | Jerung garang tapi bergaya, pandangan sisi, menghala ke kanan, mata merah bercahaya. 768 x 440. |
+| `mutiara.webp` | Sebiji mutiara berkilau, putih merah jambu, jelas walaupun kecil (24 px). |
+| `kuasa-perisai.webp` | Buih bulat bercahaya biru muda, simbol perisai di dalam. |
+| `kuasa-magnet.webp` | Buih bulat bercahaya merah jambu, magnet ladam di dalam. |
+| `kuasa-turbo.webp` | Buih bulat bercahaya kuning emas, simbol kilat di dalam. |
+| `lari.webp` | Ketam oren comel berlari, pandangan depan, kedua-dua sepit terangkat. |
+| `buntal.webp` | Ikan buntal hijau kembung berduri, muka marah yang lucu. |
 | `peti.webp` | Peti harta dasar laut, terbuka, penuh coin emas dan mutiara. |
 | `bubu.webp` | Bubu rotan tradisional dengan pelampung, separuh terapung. |
 | `bubu-penuh.webp` | Bubu yang sama, terangkat, ada sepit ketam terkeluar dan percikan air. |
@@ -62,7 +69,7 @@ Gaya, sudut dan pencahayaan sama dengan `0.webp` hingga `23.webp` dalam folder i
 
 ## Semak sebelum hantar
 
-- 33 fail semuanya, nama dan saiz tepat seperti di atas.
+- 40 fail semuanya, nama dan saiz tepat seperti di atas.
 - Letak semua objek lutsinar atas latar gelap dan latar cerah: tiada kotak putih atau corak petak.
 - Kecilkan hidupan laut ke 90 px: bentuk masih jelas.
 - Push ke `artwork/laut` sahaja. Jangan merge ke main.

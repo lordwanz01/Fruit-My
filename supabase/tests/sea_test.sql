@@ -20,26 +20,40 @@ begin
   perform pg_temp.ok(tok is not null and not r ? 'fish', 'sea: a dive starts and tells no prize');
   perform pg_temp.ok(pg_temp.sea('finish', a || jsonb_build_object('token', tok, 'trace', repeat('0', 300))) ? 'error', 'sea: a dive faster than the clock is refused');
   -- a dive that catches something: try tokens until going straight down touches a shadow and lives
-  for i in 1..400 loop
-    tok := gen_random_uuid(); r2 := private.sea_dive(tok, repeat('0', 460));
-    exit when r2->>'outcome' = 'floor' and jsonb_array_length(r2->'fish') >= 1;
+  tr := repeat('0', 170);
+  for i in 1..5000 loop
+    tok := gen_random_uuid(); r2 := private.sea_dive(tok, tr);
+    exit when r2->>'outcome' = 'up' and jsonb_array_length(r2->'fish') >= 1 and (r2->>'pearls')::int > 0;
   end loop;
-  update private.sea_player set token = tok, dive_at = clock_timestamp() - interval '24 seconds' where uid = u;
-  c0 := (select coins from public.player_state where user_id = u); q := gen_random_uuid();
-  r := pg_temp.sea('finish', a || jsonb_build_object('token', tok, 'trace', repeat('0', 460)), q);
-  perform pg_temp.ok(r->>'outcome' = 'floor' and jsonb_array_length(r->'catches') = jsonb_array_length(r2->'fish') and (r->>'chest')::int = 500
-    and (select coins from public.player_state where user_id = u) = c0 + 500, 'sea: the floor pays the catch and one chest');
+  perform pg_temp.ok(jsonb_array_length(r2->'fish') >= 1 and r2->>'outcome' = 'up', 'sea: a dive that catches something was found');
+  update private.sea_player set token = tok, dive_at = clock_timestamp() - interval '10 seconds' where uid = u;
+  c0 := (select coins from public.player_state where user_id = u); q := gen_random_uuid(); n := (r2->>'pearls')::int * 2;
+  r := pg_temp.sea('finish', a || jsonb_build_object('token', tok, 'trace', tr), q);
+  perform pg_temp.ok(r->>'outcome' = 'up' and jsonb_array_length(r->'catches') = jsonb_array_length(r2->'fish') and (r->>'chest')::int = 0 and (r->>'pearlCoins')::int = n
+    and (select coins from public.player_state where user_id = u) = c0 + n, 'sea: pulling up pays the catch and 2 coins a pearl, no chest');
   perform pg_temp.ok((select bool_and((x->>'id')::int between 30 and 37) from jsonb_array_elements(r->'catches') x), 'sea: Laut Dalam gives only its own fish');
-  r2 := pg_temp.sea('finish', a || jsonb_build_object('token', tok, 'trace', repeat('0', 460)), q);
-  perform pg_temp.ok(r2 = r and (select coins from public.player_state where user_id = u) = c0 + 500, 'sea: a resent dive pays once');
-  perform pg_temp.ok(pg_temp.sea('finish', a || jsonb_build_object('token', tok, 'trace', repeat('0', 460))) ? 'error', 'sea: a dive cannot be used twice');
-  update private.sea_player set token = tok, dive_at = clock_timestamp() - interval '24 seconds' where uid = u;
-  r := pg_temp.sea('finish', a || jsonb_build_object('token', tok, 'trace', repeat('0', 460)));
-  perform pg_temp.ok((r->>'chest')::int = 0 and (select coins from public.player_state where user_id = u) = c0 + 500, 'sea: one chest a day');
+  r2 := pg_temp.sea('finish', a || jsonb_build_object('token', tok, 'trace', tr), q);
+  perform pg_temp.ok(r2 = r and (select coins from public.player_state where user_id = u) = c0 + n, 'sea: a resent dive pays once');
+  perform pg_temp.ok(pg_temp.sea('finish', a || jsonb_build_object('token', tok, 'trace', tr)) ? 'error', 'sea: a dive cannot be used twice');
+  -- pearls stop paying at the daily cap, and start again the next day
+  update private.sea_player set token = tok, dive_at = clock_timestamp() - interval '10 seconds', pearl_coins = 999 where uid = u;
+  r := pg_temp.sea('finish', a || jsonb_build_object('token', tok, 'trace', tr));
+  perform pg_temp.ok((r->>'pearlCoins')::int = 1 and (r->'sea'->>'pearlLeft')::int = 0 and (select coins from public.player_state where user_id = u) = c0 + n + 1, 'sea: at most 1,000 pearl coins a day');
+  update private.sea_player set token = tok, dive_at = clock_timestamp() - interval '10 seconds', pearl_day = private.my_day() - 1 where uid = u;
+  r := pg_temp.sea('finish', a || jsonb_build_object('token', tok, 'trace', tr));
+  perform pg_temp.ok((r->>'pearlCoins')::int = n and (r->'sea'->>'pearlLeft')::int = 1000 - n, 'sea: pearls pay again the next day');
   update private.sea_player set token = tok, dive_at = clock_timestamp() - interval '10 minutes' where uid = u;
-  perform pg_temp.ok(pg_temp.sea('finish', a || jsonb_build_object('token', tok, 'trace', repeat('0', 460))) ? 'error', 'sea: a stale dive is refused');
-  r := private.sea_dive('00000000-0000-0000-0000-000000000000', repeat('0', 520));
-  perform pg_temp.ok((select count(*) from generate_series(1, 300) g, lateral (select private.sea_dive(gen_random_uuid(), repeat('0', 460)) d) z where (d->>'hits')::int >= 3 and d->>'outcome' <> 'snap') = 0, 'sea: three hits always end the dive');
+  perform pg_temp.ok(pg_temp.sea('finish', a || jsonb_build_object('token', tok, 'trace', tr)) ? 'error', 'sea: a stale dive is refused');
+  -- a real dive to the floor (made by sea_cases.mjs)
+  tok := '32554b2e-201b-45ee-b1e9-36b2051c898e'; tr := '0000000000000000000000000000000000000000001100000000000022000000000000000000222000000000000000001110000000000000000020000000000000000010000000000000000011000000000000000022000000000000000010000000000000000011000000000000002200000000000000000000000000000000200000000000000010000000000000001000000000000000000000000000000000000000000000002200000000000011100100100100220001000000000111111000000000000000000000000000000000000011000000000000222220020020000000000000002020000000000022000000000000000000000000000000000000000200200200202220200200200000000000000000000000000000000000001111000000000000000000000000000000002220000000002222000000100000000010200000000000000000000000000000000000000000002000000000222000000000000000001110000000222000000000000000001111111000100000002200000000';
+  for i in 1..2 loop
+    c0 := (select coins from public.player_state where user_id = u);
+    update private.sea_player set token = tok, dive_at = clock_timestamp() - interval '60 seconds' where uid = u;
+    r := pg_temp.sea('finish', a || jsonb_build_object('token', tok, 'trace', tr));
+    perform pg_temp.ok(r->>'outcome' = 'floor' and (r->>'depth')::int = 30000 and (r->>'chest')::int = case i when 1 then 500 else 0 end
+      and (select coins from public.player_state where user_id = u) = c0 + (r->>'chest')::int + (r->>'pearlCoins')::int, 'sea: the floor at 300 m opens the chest, day try ' || i);
+  end loop;
+  perform pg_temp.ok((select count(*) from generate_series(1, 300) g, lateral (select private.sea_dive(gen_random_uuid(), repeat('0', 800)) d) z where (d->>'hits')::int >= 3 and d->>'outcome' <> 'snap') = 0, 'sea: three hits always end the dive');
 
   -- traps
   perform pg_temp.ok(not pg_temp.sea('set', a || '{"spot":0,"hours":1}') ? 'error', 'sea: a trap is set');
@@ -55,6 +69,13 @@ begin
   q := gen_random_uuid(); r := pg_temp.sea('lift', a || '{"spot":1}', q); r2 := pg_temp.sea('lift', a || '{"spot":1}', q);
   perform pg_temp.ok(jsonb_array_length(r->'catches') = 4 and r = r2 and (select bool_and((x->>'id')::int between 38 and 45) from jsonb_array_elements(r->'catches') x), 'sea: 8 hours on a bubbling spot give four swamp catches, once');
   perform pg_temp.ok(pg_temp.sea('lift', a || '{"spot":1}') ? 'error', 'sea: a lifted trap is gone');
+  update private.sea_trap set hours = 8, hot = false, ready_at = now() where uid = u;
+  perform pg_temp.ok(jsonb_array_length(pg_temp.sea('lift', a || '{"spot":0,"kept":2}')->'catches') = 2, 'sea: only the catches kept from running count');
+  perform pg_temp.sea('set', a || '{"spot":0,"hours":1}'); update private.sea_trap set hot = false, ready_at = now() where uid = u;
+  perform pg_temp.ok(jsonb_array_length(pg_temp.sea('lift', a || '{"spot":0,"kept":99}')->'catches') = 1, 'sea: never more than the trap held');
+  perform pg_temp.sea('set', a || '{"spot":0,"hours":8}'); update private.sea_trap set ready_at = now() where uid = u;
+  perform pg_temp.ok(jsonb_array_length(pg_temp.sea('lift', a || '{"spot":0,"kept":0}')->'catches') = 1, 'sea: a full trap always gives at least one');
+  perform pg_temp.sea('set', a || '{"spot":0,"hours":1}');
   r := pg_temp.sea('cancel', a || '{"spot":0}');
   perform pg_temp.ok(r->'catches' = '[]' and jsonb_array_length(r->'sea'->'traps') = 0, 'sea: a cancelled trap gives nothing');
   select count(*) into n from generate_series(0, 60) d where array_length(private.sea_hot(private.my_day() + d), 1) <> 2;
