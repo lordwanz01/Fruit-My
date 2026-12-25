@@ -17,7 +17,7 @@ import {dressAttr} from '../outfit.js';
 import {sfx} from '../audio/sfx.js';
 import {t, lang} from '../i18n.js';
 import * as finders from './finders.js';
-import {names as JETTY_NAMES, badges as JETTY_BADGES, medal as jettyMedal} from '../../jeti/catalog.js';
+import {names as JETTY_NAMES, artSrc as jettyArt, badges as JETTY_BADGES, medal as jettyMedal} from '../../jeti/catalog.js';
 import {tank as jettyTank, tankList as jettyTankList} from '../../jeti/aquarium.js';
 import {jetty} from '../online/backend.js';
 
@@ -69,7 +69,7 @@ function banner(m) {
   next();
 }
 const annThumb = m => m.kind === 'jetty'
-  ? `<img class="ann-pic" src="./v1/jeti/art/${Number(m.item) | 0}.webp" alt="">`
+  ? `<img class="ann-pic" src="${jettyArt(Number(m.item) | 0)}" alt="">`
   : m.kind === 'pet'
   ? `<span class="ann-pic">${petArt({...PETS.find(p => p.id === m.pet), shiny: false})}</span>`
   : `<img class="ann-pic" src="${fruitSrc(m.fruit)}" alt="">`;

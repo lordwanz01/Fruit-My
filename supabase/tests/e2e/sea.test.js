@@ -1,0 +1,77 @@
+// Pengembaraan Laut: hidden while closed, map, dive played with the finger, results, traps, boat, lost answer, small screens.
+const {chromium}=require('playwright');const {Client}=require('pg');const out=process.argv[2]||'.';
+(async()=>{const c=new Client({database:process.env.TEST_DB||'fruitmy_phase2a_e2e'});await c.connect();const q=(s,a)=>c.query(s,a).then(r=>r.rows);
+const b=await chromium.launch();const errs=[],bad=[];const ctx=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+await ctx.route(/supabase\.(co|com)/,r=>r.abort());
+await ctx.addInitScript(()=>{for(const [k,v] of [['tutorial_off','{"on":true}'],['news_seen','{"off":true}'],['zoom_tip2','{"on":true}'],['push_ask','{"asked":1}']])localStorage.setItem('guest_play_'+k,v)});
+const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));p.on('response',r=>{if(r.status()>=400&&/webp|\.js|\.css/.test(r.url()))bad.push(r.url())});
+const text=s=>p.$eval(s,e=>e.innerText.replace(/\s+/g,' ').trim()).catch(()=>'-');const wait=ms=>p.waitForTimeout(ms);
+const home=async()=>{await p.waitForSelector('#loading.done',{timeout:20000,state:'attached'});await wait(2500);for(let i=0;i<3;i++)if(await p.$('#sheet.on')){await p.click('#sheetClose');await wait(400)}};
+const jetty=async()=>{await p.waitForSelector('#hud .jEnter',{timeout:15000});await p.$eval('#hud .jEnter',e=>e.click());await p.waitForSelector('dialog.jetty #jCast',{timeout:20000});await wait(900)};
+const shot=n=>p.screenshot({path:out+'/sea-'+n+'.png'});
+const fits=()=>p.evaluate(()=>{const d=document.querySelector('dialog.jetty').getBoundingClientRect(),B=[...document.querySelectorAll('dialog.jetty button')].filter(b=>b.offsetParent&&getComputedStyle(b).visibility!=='hidden');
+ const cut=B.filter(b=>{const r=b.getBoundingClientRect();return r.left<d.left-3||r.right>d.right+3||r.top<d.top-3||r.bottom>d.bottom+3}).map(b=>b.id||b.innerText.slice(0,14));
+ const hit=B.filter(b=>{const r=b.getBoundingClientRect(),e=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return !(e&&(b===e||b.contains(e)))}).map(b=>b.id||b.innerText.slice(0,14));return 'cut ['+cut+'] covered ['+hit+']'});
+const coins=async()=>Number((await q('select coins from public.player_state'))[0].coins);
+const pin=async n=>{await p.tap(`.seaPin:nth-of-type(${n})`);await wait(1200)};
+try{
+await p.goto('http://127.0.0.1:'+(process.env.PORT||8080)+'/play/');await p.click('[data-c="guest"]');await home();await jetty();
+console.log('closed: map button shown',!!await p.$('#seaGo'));await p.tap('#jIndex');await wait(400);console.log('closed: collection',await text('.jWorld h2'));
+const u=(await q('select user_id from public.player_state'))[0].user_id;await q('select private.sea_open()');
+await q('insert into private.jetty_player(uid) values ($1) on conflict do nothing',[u]);await q('insert into private.jetty_bag select $1,x,1,10,20 from generate_series(0,3) x on conflict do nothing',[u]);
+await p.reload();await home();await jetty();await shot('jetty');console.log('jetty 390:',await fits());
+for(const [w,h] of [[320,568],[844,390]]){await p.setViewportSize({width:w,height:h});await wait(400);console.log(`jetty ${w}x${h}:`,await fits());await shot('jetty-'+w)}
+await p.setViewportSize({width:390,height:844});await wait(300);
+await p.tap('#seaGo');await wait(500);await shot('map');console.log('map:',await text('.seaPin:nth-of-type(2)'),'|',await text('.seaPin:nth-of-type(3)'),'|',await text('.seaPin:nth-of-type(4)'),'|',await fits());
+await pin(3);console.log('locked place stays on the map',!!await p.$('.seaMap'),'|',await text('.jNews'));
+await q('insert into private.jetty_bag select $1,x,1,10,20 from generate_series(4,6) x on conflict do nothing',[u]);
+await p.tap('#seaBack');await wait(500);console.log('back to the jetty',!!await p.$('#jCast'));await p.tap('#jBack');await wait(900);await p.reload();await home();await jetty();await p.tap('#seaGo');await wait(400);
+for(const [w,h] of [[320,568],[360,740],[844,390]]){await p.setViewportSize({width:w,height:h});await wait(350);console.log(`map ${w}x${h}:`,await fits());await shot('map-'+w)}
+await p.setViewportSize({width:390,height:844});await wait(300);
+// Laut Dalam: a finger that follows a safe path
+await pin(3);await shot('dive-intro');console.log('dive intro:',await fits());
+const seen=await p.evaluate(()=>import('./v1/jeti/dive.js').then(m=>{window.DV=m;return Object.keys(m).length}));
+const steer=async name=>{
+ await p.tap('#seaStart');await p.waitForSelector('.seaIntro',{state:'detached',timeout:8000});const tok=(await q('select token from private.sea_player'))[0].token;
+ // the test looks at the same layout the player sees and drags to the safe side
+ await p.evaluate(tok=>{const cv=document.querySelector('.seaDive canvas'),f=DV.diveState(tok);window.steps=0;const t0=performance.now();
+  const send=(t,x)=>{const r=cv.getBoundingClientRect();cv.dispatchEvent(new PointerEvent(t,{pointerId:7,pointerType:'touch',buttons:1,isPrimary:true,bubbles:true,clientX:r.left+x/1000*r.width,clientY:r.top+400}))};
+  cv.setPointerCapture=()=>{};send('pointerdown',500);
+  window.steerId=setInterval(()=>{const m=parseInt(document.querySelector('#seaDepth')?.textContent||'0')*100+50;let n=0;while(DV.depthAt(n)<m)n++;const y=DV.depthAt(n);const r=f.rows.find(r=>r.y>y-60),s=f.fish.find(s=>s.y>y-60);let aim=s&&(!r||s.y<r.y)?DV.fishX(s,n):500;
+   if(r&&(!s||r.y<s.y)){const j=r.kind===0?DV.jellyX(r,n+4):0;if(r.kind===1)aim=r.w+110;else if(r.kind===2)aim=890-r.w;else if(Math.abs(aim-j)<170)aim=j>500?j-210:j+210}
+   send('pointermove',aim);if(!cv.isConnected)clearInterval(window.steerId)},40)},tok);
+ await wait(4000);await shot(name+'-a');await wait(7000);await shot(name+'-b');await wait(6500);if(await p.$('.seaDive'))await shot(name+'-c');
+ await p.waitForSelector('.seaGot, .jReveal',{timeout:25000});};
+let c0=await coins();await steer('dive');
+for(let i=0;i<4&&await p.$('.jReveal');i++){await wait(1700);await p.tap('.jGo');await wait(500)}
+await wait(900);await shot('result');console.log('dive:',(await text('.seaGot')).slice(0,150),'| coins',await coins()-c0,'|',await fits());
+const row=(await q('select best_depth,token from private.sea_player'))[0];console.log('server depth',row.best_depth,'| token used',row.token===null,'| sea fish in the bag',(await q('select count(*) n from private.jetty_bag where item>=30'))[0].n);
+// again, pulled up early, with the answer lost once
+await p.tap('[data-b="0"]');await wait(500);const bag0=(await q('select coalesce(sum(qty),0) n from private.jetty_bag'))[0].n;await p.tap('#seaStart');await p.waitForSelector('.seaIntro',{state:'detached'});await wait(1500);
+let lost=0;await p.route('**/rpc/sea',async r=>{if(/finish/.test(r.request().postData())&&!lost++){await r.fetch();return r.abort()}await r.continue()});
+await p.tap('#seaUpNow');await p.waitForSelector('.seaGot',{timeout:9000});await p.unroute('**/rpc/sea');await wait(500);console.log('pulled up:',(await text('.seaGot')).slice(0,80),'| answer lost',lost>0,'| bag unchanged',bag0===(await q('select coalesce(sum(qty),0) n from private.jetty_bag'))[0].n);
+await p.tap('[data-b="1"]');await wait(500);
+// Paya Bakau
+await pin(2);await shot('swamp');console.log('swamp:',await text('.seaHint'),'|',await fits());
+await p.tap('.seaSpot.hot');await wait(400);await shot('swamp-card');console.log('card:',await text('.seaCard'));await p.tap('[data-h="8"]');await wait(700);await p.tap('.seaSpot:not(.set)');await wait(300);await p.tap('[data-h="1"]');await wait(700);
+console.log('traps',JSON.stringify(await q('select hours,hot from private.sea_trap order by hours')),'|',await text('.seaHint'));await shot('swamp-set');
+await p.tap('.seaSpot:not(.set)');await wait(300);console.log('third trap: card',!!await p.$('.seaCard'),'|',await text('.jNews'));
+await q("update private.sea_trap set ready_at=now()-interval '1 second'");await p.tap('#seaBack');await wait(400);await p.tap('#seaBack');await wait(500);await p.tap('#jBack');await wait(900);await p.reload();await home();
+console.log('garden: red mark on Mancing',await p.$eval('.jEnter .jAlert',e=>!e.hidden));await jetty();console.log('map button mark:',await text('#seaGo .jDot'));await p.tap('#seaGo');await wait(500);await pin(2);await shot('swamp-full');
+const n0=Number((await q('select coalesce(sum(qty),0) n from private.jetty_bag where item>=38'))[0].n);await p.tap('.seaSpot.full.hot');await p.waitForSelector('.seaGot, .jReveal',{timeout:8000});for(let i=0;i<4&&await p.$('.jReveal');i++){await wait(1700);await p.tap('.jGo');await wait(500)}await wait(800);await shot('swamp-result');
+console.log('lifted:',(await text('.seaGot h3')),'| in the bag',Number((await q('select sum(qty) n from private.jetty_bag where item>=38'))[0].n)-n0);
+for(const [w,h] of [[320,568],[844,390]]){await p.setViewportSize({width:w,height:h});await wait(350);console.log(`result ${w}x${h}:`,await fits());await shot('result-'+w)}
+await p.setViewportSize({width:390,height:844});await wait(300);
+// a Mythic catch plays the prize film, then the card
+await q("create or replace function private.rand() returns double precision language sql volatile set search_path='' as $f$ select 0.9960::double precision $f$");
+await p.tap('[data-b="0"]');await wait(500);await p.tap('.seaSpot.full');await p.waitForSelector('.jReveal[data-tier="5"]',{timeout:8000});await wait(1800);await shot('mythic');console.log('film:',await text('.jReveal .jName'));await p.tap('.jGo');await p.waitForSelector('.seaGot',{timeout:5000});await wait(600);console.log('after the film:',(await text('.seaGot')).slice(0,70),'| announced',(await q('select count(*) n from public.rare_finds where jetty_item>=30'))[0].n);
+await p.tap('[data-b="0"]');await wait(500);for(const [w,h] of [[320,568],[844,390]]){await p.setViewportSize({width:w,height:h});await wait(350);console.log(`swamp ${w}x${h}:`,await fits());await shot('swamp-'+w)}
+await p.setViewportSize({width:390,height:844});await p.tap('#seaBack');await wait(500);
+// boat
+await q('update public.player_state set coins=50000');await p.tap('#seaBack');await wait(400);await p.tap('#jBack');await wait(900);await p.reload();await home();await jetty();await p.tap('#seaGo');await wait(400);await p.tap('#seaShip');await wait(400);await shot('boat');
+await p.tap('#seaUp');await wait(300);console.log('one tap: boat',(await q('select boat from private.sea_player'))[0].boat);await p.tap('#seaUp');await wait(900);console.log('two taps: boat',(await q('select boat from private.sea_player'))[0].boat,'| coins',await coins(),'| shown',await text('.seaCoin'));
+// the collection and selling know the new fish
+await p.tap('#seaBack');await wait(500);await p.tap('#jIndex');await wait(500);console.log('collection:',await text('.jWorld h2'));await p.tap('#jReturn');await wait(400);const before=await coins();await p.tap('#jSell');await wait(400);await shot('sell');await p.tap('#jConfirm');await wait(900);console.log('sold all:',await coins()-before>0,'| left',(await q('select sum(worth) n from private.jetty_bag'))[0].n);
+await p.tap('#jBack');await wait(900);console.log('garden back',!await p.$('dialog.jetty[open]'));
+}catch(e){console.log('TEST ERROR',e.message);await shot('error')}
+console.log('page errors',JSON.stringify(errs),'missing',JSON.stringify(bad));await c.end();await b.close()})();
