@@ -1,100 +1,144 @@
-export function start(g){
- const side=document.querySelector('#hud .side.left');
- if(!side||side.querySelector('#fmCave'))return;
- const art=n=>'./v1/assets/'+n+'.webp';
- const btn=document.createElement('button');
- btn.id='fmCave';btn.className='medal raw';btn.style.cssText='position:relative;background:transparent;border:0;box-shadow:none';
- btn.innerHTML='<img alt="" style="position:absolute;inset:0;width:100%;height:100%" src="'+art('gua-pintu')+'"><span style="z-index:1">Gua</span>';
- side.append(btn);
- const items=['Quartz','Jade','Sapphire','Amethyst','Golden Crown','Amber Cempedak','Ruby Rambutan','Onyx Manggis','Crystal Pangolin','Ruby Bat','Eclipse Tapir'];
- const names=['kristal-common','kristal-uncommon','kristal-rare','kristal-epic','kristal-legendary','buah-legendary','buah-mythic','buah-secret','pet-legendary','pet-mythic','pet-secret'];
- const key='fm.cave.1.'+(g.account?.id||g.state?.playerId||'guest');
- let counts=items.map(()=>0),hits=0,saved=true;
- if(!g.online)try{const old=JSON.parse(localStorage.getItem(key));counts=counts.map((_,i)=>Number.isSafeInteger(old?.[i])?old[i]:0)}catch{saved=false}
- const d=document.createElement('dialog');d.className='raw';document.body.append(d);
- let sync, busy=false, taps=null;
- btn.onclick=()=>{
- if(!d.firstChild){
- const wrap=document.createElement('div');d.append(wrap);d.style.cssText='padding:0;border:0;border-radius:22px;max-width:100vw;max-height:100dvh;margin:auto;background:#09132c';const root=wrap.attachShadow({mode:'open'});
- root.innerHTML=`<style>
- :host{display:block;position:relative;margin:auto;padding:0;border:0;border-radius:22px;width:min(100vw,60dvh,540px);height:min(100dvh,900px);max-width:100vw;max-height:100dvh;background:#09132c url("${art('gua-latar')}") center/100% 100% no-repeat;color:white;font:bold 16px system-ui;text-align:center}
- :host::backdrop{background:#03081ce0}
- button{color:inherit;font:inherit;cursor:pointer;touch-action:manipulation;border:1px solid #76eadc88;border-radius:16px;padding:10px 14px;background:#09233aec}
- header{display:flex;align-items:center;justify-content:space-between;padding:12px 4%}
- #mine{position:absolute;left:15%;top:30%;width:70%;height:36%;background:none;border:none;padding:0}
- img{width:100%;height:100%;object-fit:contain;pointer-events:none}
- #pick{position:absolute;right:-10%;top:-10%;width:44%;height:50%;transform-origin:15% 85%}
- footer{position:absolute;bottom:4%;width:100%;display:grid;justify-items:center;gap:8px;text-shadow:0 2px 4px black}
- output{color:#ffe093}small{font-size:12px}
- section{position:absolute;inset:12% 3% 3%;overflow:auto;background:#061429f5;border-radius:18px}
- article{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:10px}
- figure{margin:0;background:#173458;padding:6px;border-radius:12px;font-size:12px}
- figure img{height:9dvh;display:block}
- </style><header><button id="back" aria-label="Keluar">←</button>Gua Kristal<button id="bag">Koleksi</button></header>
- <button id="mine" aria-label="Ketuk batu"><img id="rock" src="${art('batu-1')}"><img id="pick" src="${art('cangkul')}"></button>
- <footer><output aria-live="polite">Ketuk batu 3 kali</output><button id="hit">Lombong · 0/3</button><small>Simpanan peranti sahaja</small></footer>
- <section hidden><h3>Koleksi Gua</h3><article></article></section>`;
- const q=s=>root.querySelector(s),panel=q('section');
- q('#back').onclick=()=>d.close();
- q('#bag').onclick=()=>{
- panel.hidden=!panel.hidden;q('#bag').textContent=panel.hidden?'Koleksi':'Tutup';
- q('#mine').disabled=q('#hit').disabled=!panel.hidden;
- q('article').innerHTML=items.map((v,i)=>'<figure><img src="'+art(names[i])+'">'+v+' × '+counts[i]+'</figure>').join('');
- };
- if(g.online){
-   const status=q('small'),rock=q('#rock'),out=q('output');
-   sync=async(mine=false)=>{
-     if(busy)return;
-     busy=true;
-     q('#hit').disabled=q('#mine').disabled=q('#bag').disabled=true;
-     status.textContent='Menyambung…';
-     try{
-       if(mine && hits===3){
-         hits=0;rock.src=art('batu-1');out.textContent='Ketuk batu 3 kali';
-       }else{
-         const {caveStep}=await import('./online/backend.js');
-         const data=await caveStep(mine?taps:null);
-         if(!Array.isArray(data?.counts)){
-           status.textContent=data?.error||'Cuba lagi';return;
-         }
-         counts=data.counts;
-         taps=data.taps;
-         hits=taps%3;
-         if(mine && taps>0 && hits===0)hits=3;
-         if(mine && !matchMedia('(prefers-reduced-motion: reduce)').matches)
-           q('#pick').animate([{transform:'rotate(30deg)'},{transform:'rotate(-55deg)'},{transform:'none'}],250);
-         rock.src=art(hits===3?names[data.item]:'batu-'+(hits+1));
-         out.textContent=hits===3?'+1 '+items[data.item]:['Ketuk batu 3 kali','Batu retak!','Sekali lagi!'][hits];
-       }
-       q('#pick').hidden=hits===3;
-       status.textContent='Disimpan dalam akaun';
-     }catch{status.textContent='Sambungan terganggu. Cuba lagi.'}
-     finally{
-       busy=false;
-       q('#hit').disabled=q('#mine').disabled=false;
-       q('#bag').disabled=taps===null;
-       q('#hit').textContent=taps===null?'Cuba lagi':hits===3?'Batu baharu':'Lombong · '+hits+'/3';
-     }
-   };
-   q('#hit').onclick=q('#mine').onclick=()=>sync(taps!==null);
-   d.onclose=()=>{panel.hidden=true;q('#bag').textContent='Koleksi'};
- }else q('#hit').onclick=q('#mine').onclick=()=>{
- const rock=q('#rock'),out=q('output');
- if(hits===3){hits=0;rock.src=art('batu-1');out.textContent='Ketuk batu 3 kali';q('#pick').hidden=false}
- else{
- if(!matchMedia('(prefers-reduced-motion: reduce)').matches)q('#pick').animate([{transform:'rotate(30deg)'},{transform:'rotate(-55deg)'},{transform:'none'}],250);
- hits++;
- if(hits<3){rock.src=art('batu-'+(hits+1));out.textContent=hits===1?'Batu retak!':'Sekali lagi!'}
- else{
- const roll=Math.random()*1000,i=[400,650,800,880,920,945,957,960,985,997,1000].findIndex(v=>roll<v);
- counts[i]++;try{localStorage.setItem(key,JSON.stringify(counts))}catch{saved=false}
- rock.src=art(names[i]);q('#pick').hidden=true;out.textContent='+1 '+items[i];
- if(!saved)q('small').textContent='Simpanan peranti tidak tersedia';
- }}
- q('#hit').textContent=hits===3?'Batu baharu':'Lombong · '+hits+'/3';
- };
- }
- d.showModal();
- if(sync)sync();
- };
+// Gua Kristal: tap a rock three times to find a crystal, fruit or pet (collection only).
+// Online the server counts the taps, draws the find and keeps the collection
+// (public.cave_step); this file only shows it. A tap shows its crack at once and is
+// confirmed behind it, so a slow connection does not make the pickaxe feel slow.
+import {lang} from './i18n.js';
+import {sfx} from './audio/sfx.js';
+import {haptics} from './haptics.js';
+
+const L = (ms, en) => lang === 'en' ? en : ms;
+const art = n => './v1/assets/' + n + '.webp';
+// Same order and chances as cave_step on the server (percent per rock).
+const ITEMS = [
+  ['kristal-common', L('Kuarza', 'Quartz'), 'common', 40], ['kristal-uncommon', L('Jed', 'Jade'), 'uncommon', 25],
+  ['kristal-rare', L('Nilam', 'Sapphire'), 'rare', 15], ['kristal-epic', L('Kecubung', 'Amethyst'), 'epic', 8],
+  ['kristal-legendary', L('Mahkota Emas', 'Golden Crown'), 'legendary', 4], ['buah-legendary', 'Amber Cempedak', 'legendary', 2.5],
+  ['buah-mythic', 'Ruby Rambutan', 'mythic', 1.2], ['buah-secret', 'Onyx Manggis', 'secret', .3],
+  ['pet-legendary', 'Crystal Pangolin', 'legendary', 2.5], ['pet-mythic', 'Ruby Bat', 'mythic', 1.2], ['pet-secret', 'Eclipse Tapir', 'secret', .3],
+].map(([img, name, rarity, pct]) => ({img, name, rarity, pct}));
+const ORDER = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'secret'];
+const TAP_MS = 220, SHOW_MS = 700;  // between taps; a find stays up at least this long
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+export function start(g) {
+  const bar = document.querySelector('#hud .bottom');
+  if (!bar || bar.querySelector('.caveEnter')) return;
+  // A floating tile opposite Mancing: the six dock tiles keep their places.
+  const tile = document.createElement('button');
+  tile.id = 'fmCave'; tile.className = 'caveEnter raw'; tile.type = 'button';
+  tile.innerHTML = `<img alt="" src="${art('gua-pintu')}"><span>${L('Gua', 'Cave')}</span>`;
+  tile.setAttribute('aria-label', 'Gua Kristal');
+  bar.append(tile);
+  const d = document.createElement('dialog'); d.className = 'cave raw'; document.body.append(d);
+  const $ = s => d.querySelector(s);
+
+  let counts = ITEMS.map(() => 0), taps = null, shown = 0, ready = false, settled = true, lastTap = 0, visit = 0, chain = Promise.resolve();
+  const key = 'fm.cave.1.' + (g.state?.playerId || 'guest');
+
+  // One step: `at` is the tap count this tap builds on; null only reads.
+  async function step(at) {
+    if (g.online) return (await import('./online/backend.js')).caveStep(at);
+    // Guest playtest on this device
+    if (at === null) {
+      try { const old = JSON.parse(localStorage.getItem(key)); counts = counts.map((_, i) => Number.isSafeInteger(old?.[i]) ? old[i] : 0); } catch { /* start empty */ }
+      return {taps: taps || 0, counts, item: null};
+    }
+    let item = null;
+    if ((at + 1) % 3 === 0) {
+      let roll = Math.random() * 100; item = ITEMS.findIndex(x => (roll -= x.pct) < 0); if (item < 0) item = 0;
+      counts = counts.map((n, i) => n + (i === item));
+      try { localStorage.setItem(key, JSON.stringify(counts)); } catch { /* private mode: this visit only */ }
+    }
+    return {taps: at + 1, counts, item};
+  }
+
+  function build() {
+    if (d.firstChild) return;
+    d.innerHTML = `<div class="cvStage"><header><button type="button" id="cvBack" aria-label="${L('Kembali ke kebun', 'Back to the garden')}">←</button><h2>Gua Kristal</h2><button type="button" id="cvBag">${L('Koleksi', 'Collection')}</button></header>
+      <button type="button" id="cvRock" aria-label="${L('Ketuk batu', 'Hit the rock')}"><i class="cvGlow"></i><img class="cvStone" alt=""><img class="cvPick" alt="" src="${art('cangkul')}"></button>
+      <footer><output aria-live="polite"></output><button type="button" id="cvHit"></button><small></small></footer>
+      <section hidden><h3></h3><div class="cvGrid"></div></section></div>`;
+    $('#cvBack').onclick = () => d.close();
+    $('#cvRock').onclick = $('#cvHit').onclick = tap;
+    $('#cvBag').onclick = () => { sfx.ui('open'); $('section').hidden ? bag() : ($('section').hidden = true, $('#cvBag').textContent = L('Koleksi', 'Collection')); };
+  }
+  const status = (text, warn) => { const s = $('small'); s.textContent = text; s.classList.toggle('warn', !!warn); };
+  const saved = () => status(g.online ? L('Disimpan dalam akaun', 'Saved to your account') : L('Disimpan pada peranti ini', 'Saved on this device'));
+
+  function rock() {
+    const st = $('.cvStage'); delete st.dataset.rarity; st.classList.remove('found');
+    $('.cvStone').src = art('batu-' + (shown + 1));
+    $('output').textContent = [L('Ketuk batu 3 kali', 'Hit the rock 3 times'), L('Batu retak!', 'It cracked!'), L('Sekali lagi!', 'Once more!')][shown];
+    $('#cvHit').textContent = `${L('Lombong', 'Mine')} · ${shown}/3`;
+  }
+  function find(i, isNew) {
+    const it = ITEMS[i], st = $('.cvStage'), rank = ORDER.indexOf(it.rarity);
+    st.dataset.rarity = it.rarity; st.classList.add('found');
+    $('.cvStone').src = art(it.img);
+    $('output').innerHTML = `<b class="cvTier">${it.rarity}</b>${isNew ? `<b class="cvNew">${L('BAHARU', 'NEW')}</b>` : ''}<span>+1 ${it.name}</span>`;
+    $('#cvHit').textContent = L('Batu baharu', 'New rock');
+    sfx.fishing('catch', rank); haptics.buzz(rank >= 4 ? [40, 40, 60, 40, 120] : [25, 30, 40]);
+  }
+  function bag() {
+    $('section h3').textContent = `${L('Koleksi Gua', 'Cave collection')} · ${counts.filter(n => n > 0).length}/${ITEMS.length}`;
+    $('.cvGrid').innerHTML = ITEMS.map((it, i) => `<figure data-rarity="${it.rarity}"${counts[i] ? '' : ' class="cvLocked"'}><img alt="" src="${art(it.img)}"><b>${counts[i] ? it.name : '???'}</b><small>${counts[i] ? '×' + Number(counts[i]).toLocaleString('en-US') + ' · ' : ''}${it.pct}%</small></figure>`).join('');
+    $('section').hidden = false; $('#cvBag').textContent = L('Tutup', 'Close');
+  }
+
+  async function read() {
+    const id = visit;
+    status(L('Menyambung…', 'Connecting…'));
+    const r = await step(null).catch(() => null);
+    if (id !== visit) return;
+    if (!Array.isArray(r?.counts)) { ready = false; $('#cvHit').textContent = L('Cuba lagi', 'Try again'); return status(r?.error || L('Sambungan terganggu.', 'Connection lost.'), true); }
+    ({taps, counts} = r); shown = taps % 3; ready = settled = true; chain = Promise.resolve(); rock(); saved();
+  }
+
+  function tap() {
+    const now = performance.now();
+    if (!$('section').hidden) return;
+    if (!ready) { if (now - lastTap > 800) { lastTap = now; read(); } return; }
+    if (now - lastTap < (shown === 3 ? SHOW_MS : TAP_MS) || !settled) return;
+    lastTap = now;
+    if (shown === 3) { shown = 0; sfx.ui('tap'); return rock(); }
+    shown++;
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      $('.cvPick').animate([{transform: 'rotate(30deg)'}, {transform: 'rotate(-55deg)', easing: 'ease-out'}, {transform: 'none'}], 230);
+      $('.cvStone').animate([{transform: 'none'}, {transform: 'translate(-3%,1%) scale(.97)'}, {transform: 'translate(2%,0)'}, {transform: 'none'}], {duration: 200, delay: 80});
+    }
+    sfx.mine(shown); haptics.buzz(12 + shown * 8);
+    const last = shown === 3, id = visit, before = counts;
+    if (last) { settled = false; $('output').textContent = L('Batu pecah…', 'Breaking…'); } else rock();
+    chain = chain.then(async () => {
+      if (id !== visit || !ready) return;
+      const slow = setTimeout(() => { if (id === visit) status(L('Menyambung…', 'Connecting…')); }, 900);
+      const r = await step(taps).catch(() => null);
+      clearTimeout(slow);
+      if (id !== visit) return;
+      // Refused, or the count moved elsewhere: show what the server has.
+      if (!Array.isArray(r?.counts) || r.taps !== taps + 1) {
+        ready = false; const why = r?.error;
+        await read(); if (why && id === visit) status(why, true);
+        return;
+      }
+      ({taps, counts} = r); saved();
+      if (!last) return;
+      await wait(Math.max(0, lastTap + 260 - performance.now()));
+      if (id !== visit) return;
+      find(r.item, !before[r.item]); lastTap = performance.now(); settled = true;
+    });
+  }
+
+  tile.onclick = () => {
+    if (d.open) return;
+    // Like the jetty: a rare-roll cinematic must not start behind this screen.
+    if (g.roll?.auto) g.roll.setAuto(false);
+    g.roll?.setState('closed');
+    build(); sfx.ui('open');
+    visit++; ready = false; shown = 0; rock(); $('section').hidden = true; $('#cvBag').textContent = L('Koleksi', 'Collection');
+    d.showModal(); document.body.classList.add('jettyOpen');  // the garden rests behind it
+    ['batu-2', 'batu-3'].forEach(n => { new Image().src = art(n); });
+    read();
+  };
+  d.addEventListener('close', () => { visit++; document.body.classList.remove('jettyOpen'); });
 }
