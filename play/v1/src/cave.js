@@ -128,7 +128,7 @@ export function start(g) {
     st.dataset.rarity = it.rarity; st.classList.add('found'); left();
     $('.cvStone').src = art(it.img);
     if (['legendary', 'mythic', 'secret'].includes(it.rarity)) {
-      stopReveal = playReveal(st, it.rarity);
+      stopReveal = playReveal(st, it.rarity, it.img);
     }
     const mut = f.seed?.mutation && f.seed.mutation !== 'normal' ? f.seed.mutation[0].toUpperCase() + f.seed.mutation.slice(1) + ' ' : '';
     out(`<b class="cvTier">${it.rarity}</b>${isNew ? `<b class="cvNew">${L('BAHARU', 'NEW')}</b>` : ''}<span>+${f.qty} ${mut}${it.name}</span>`);
@@ -136,7 +136,8 @@ export function start(g) {
     say(f.preview ? L('Pratonton pemilik · tiada ganjaran', 'Owner preview · no reward') : got?.full ? (f.seed ? L('Stok benih penuh (999)', 'Seed stack full (999)') : L('Senarai pet penuh', 'Pet list full'))
       : f.seed ? L('Masuk ke Benih. Boleh ditanam!', 'Added to Seeds. Plant it!') : f.pet ? L('Masuk ke Pet saya. Boleh dipakai!', 'Added to My pets. Equip it!') + (f.pet.shiny ? ' ✦ Shiny' : '')
       : f.qty > 1 ? L('3 ketukan tepat! Kristal berganda!', '3 good hits! Double crystals!') : L('Jual kristal dalam Koleksi', 'Sell crystals in Collection'));
-    sfx.fishing('catch', rank); haptics.buzz(rank >= 4 ? [40, 40, 60, 40, 120] : [25, 30, 40]);
+    if (!st.classList.contains('cvCinema')) sfx.fishing('catch', rank);
+    haptics.buzz(rank >= 4 ? [40, 40, 60, 40, 120] : [25, 30, 40]);
     if (got && g.online) {
       g.reloadJettyBalance?.(); g.checkAchievements?.();
       const id = visit;
@@ -160,6 +161,7 @@ export function start(g) {
     // Owner only: tap any card to see its find screen (nothing is given, no rock is used).
     if (admin) sec.insertAdjacentHTML('afterbegin', `<p class="cvOwner">${L('Pemilik: pilih cara, kemudian tekan mana-mana gambar (tiada ganjaran).', 'Owner: choose how, then tap any picture (no reward).')}<span>${[L('Dari pecah batu', 'Break the rock'), L('Terus ke kesan', 'Effect only')].map((x, i) => `<button type="button" data-how="${i}" aria-pressed="${!!i === direct}">${x}</button>`).join('')}</span></p>`);
     sec.querySelectorAll('[data-how]').forEach(b => { b.onclick = () => { sfx.ui('tap'); direct = b.dataset.how === '1'; sec.querySelectorAll('[data-how]').forEach(x => x.setAttribute('aria-pressed', x === b)); }; });
+    if ($('.cvStage').classList.contains('cvCinema')) clearReveal();
     sec.hidden = false; $('#cvBag').textContent = L('Tutup', 'Close');
     if (admin) sec.querySelectorAll('figure').forEach((x, i) => { x.querySelector('img').onclick = () => preview(i); });
     sec.querySelectorAll('[data-sell]').forEach(b => { b.onclick = () => sell([+b.dataset.sell]); });

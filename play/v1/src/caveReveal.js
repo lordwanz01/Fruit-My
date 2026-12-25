@@ -1,7 +1,85 @@
+import {sfx} from './audio/sfx.js';
+
+// Use the confirmed item, never the rarity alone, to select a baked reveal.
+const clips = {
+  'kristal-legendary': 2.88, 'buah-legendary': 2.88, 'pet-legendary': 2.88,
+  'buah-mythic': 3.68, 'pet-mythic': 3.68,
+  'buah-secret': 6.34, 'pet-secret': 6.34
+};
+
+export function playReveal(stage, rarity, item) {
+  const stone = stage.querySelector('.cvStone');
+  item ??= stone?.src?.split('/').pop().split('.')[0];
+  if (!Object.prototype.hasOwnProperty.call(clips, item) || !item.endsWith('-' + rarity) ||
+      document.body.classList.contains('lowfx') ||
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    return showAura(stage, rarity);
+  }
+
+  const film = document.createElement('video');
+  film.className = 'cvFilm';
+  film.setAttribute('aria-hidden', 'true');
+  film.playsInline = true;
+  film.disablePictureInPicture = true;
+  film.muted = !sfx.enabled;
+  let active = true;
+  let stopAura;
+  let timer;
+  function release() {
+    if (!active) return;
+    active = false;
+    clearTimeout(timer);
+    document.removeEventListener('visibilitychange', onVisibility);
+    film.onended = film.onerror = film.ontimeupdate = film.onplaying = film.onwaiting = null;
+    film.pause();
+    film.removeAttribute('src');
+    film.load();
+    film.remove();
+    stage.classList.remove('cvCinema', 'cvCaption');
+  }
+  function finish() {
+    if (!active) return;
+    release();
+    stopAura = showAura(stage, rarity);
+  }
+  function onVisibility() {
+    if (document.hidden) finish();
+  }
+  function watchdog(ms) {
+    clearTimeout(timer);
+    timer = setTimeout(finish, ms);
+  }
+  film.onended = film.onerror = finish;
+  film.onwaiting = () => watchdog(2800);
+  film.onplaying = () => watchdog(10500);
+  film.poster = './v1/assets/gua-latar.webp';
+  film.ontimeupdate = () => {
+    // Keep localized names, quantities, mutations and the real result in the HUD.
+    if (film.currentTime >= clips[item]) stage.classList.add('cvCaption');
+  };
+  document.addEventListener('visibilitychange', onVisibility);
+  stage.classList.add('cvCinema');
+  stage.prepend(film);
+  film.src = './v1/assets/cave-fx/' + item + '.mp4';
+  watchdog(3200);
+  film.play().catch(error => {
+    if (!active) return;
+    if (film.muted || error.name !== 'NotAllowedError') return finish();
+    // Some mobile browsers reject audio after the server round trip.
+    film.muted = true;
+    film.play().catch(finish);
+  });
+  return () => {
+    release();
+    stopAura?.();
+    stopAura = undefined;
+  };
+}
+
 // Decorative layers only. The actual find and controls stay in the original DOM.
 // A short burst, then a slow calm motion that goes on until stop() (next rock, or the cave closes).
 // Only transform and opacity move, so the phone's graphics chip does the work.
-export function playReveal(stage, rarity) {
+function showAura(stage, rarity) {
   if (!['legendary', 'mythic', 'secret'].includes(rarity)) return () => {};
   const layer = document.createElement('div');
   layer.className = 'cvReveal';

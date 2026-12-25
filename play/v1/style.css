@@ -1829,3 +1829,20 @@ body.lowfx .cave .cvGlow{animation:none!important}
   background:linear-gradient(135deg,white,currentColor 49%,var(--aura) 50%);box-shadow:0 0 9px var(--aura)
 }
 .cave [data-rarity=secret] .cvRay:nth-child(even) .cvGem:before{background:#070709;border:1px solid white}
+
+/* Full reveal runs behind the original controls. Keep the live result for the final frame. */
+.cave .cvCinema{isolation:isolate;background:#050916}
+.cave .cvFilm{
+  position:absolute;inset:0;margin:auto;width:min(100%,56.25dvh);height:auto;aspect-ratio:9/16;object-fit:contain;
+  background:#050916;pointer-events:none;user-select:none
+}
+.cave .cvCinema #cvRock{opacity:0}
+.cave .cvCinema footer{z-index:1}
+.cave .cvCinema:not(.cvCaption) output,
+.cave .cvCinema:not(.cvCaption) footer small,
+.cave .cvCinema:not(.cvCaption) .fdrCine{opacity:0}
+.cave .cvCinema .cvFilm{
+  mask-image:linear-gradient(#000 64%,transparent 69%);
+  -webkit-mask-image:linear-gradient(#000 64%,transparent 69%)
+}
+
