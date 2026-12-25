@@ -11,19 +11,19 @@ import { lang } from '../i18n.js';
 const EN = lang === 'en';
 const L = (ms, en) => EN ? en : ms;
 
-const ID = '2026-12-26b';
+const ID = '2026-12-27';
 const ITEMS = [
-  { ic: 'shop', t: L('Resipi dan Gerai', 'Recipes and Stall'), d: L('Masak hidangan daripada benih buah dan layan 6 pelanggan setiap hari. Lebih tepat anda memasak, lebih banyak tip!', 'Cook dishes from your fruit seeds and serve 6 customers a day. The better you cook, the bigger the tip!'), go: 'stall' },
+  { ic: 'shop', t: L('Kedai Baharu', 'New Shop'), d: L('Naik Taraf dibeli sekali dan kekal selamanya. Barang Harian (benih, Baja dan pek benih) bertukar setiap 12 tengah malam. Semuanya guna coin game!', 'Upgrades are bought once and last for ever. Daily Items (seeds, Fertiliser and seed packs) change every midnight, Malaysia time. All with game coins!'), go: 'shop' },
+  { ic: 'collect', t: L('Resipi dan Gerai', 'Recipes and Stall'), d: L('Masak hidangan daripada benih buah dan layan 6 pelanggan setiap hari. Lebih tepat anda memasak, lebih banyak tip!', 'Cook dishes from your fruit seeds and serve 6 customers a day. The better you cook, the bigger the tip!'), go: 'stall' },
   { ic: 'sparkle', t: L('Animasi Gua Full HD', 'Cave films in Full HD'), d: L('Hadiah Legendary, Mythic dan Secret dalam Gua kini memenuhi seluruh skrin.', 'Legendary, Mythic and Secret finds in the cave now fill the whole screen.'), go: 'cave' },
   { ic: 'index', t: L('Gua Kristal', 'Crystal Cave'), d: L('30 batu setiap hari! Ketuk tepat pada masanya, dan cari buah serta pet eksklusif Gua.', '30 rocks a day! Hit at the right moment, and find fruits and pets that live only in the cave.'), go: 'cave' },
   { ic: 'trophy', t: L('Bos Ikan Mingguan', 'Weekly Boss Fish'), d: L('Lawan bos bersama semua pemain di Jeti, setiap Jumaat 10 malam hingga Ahad 10 malam. Tempat pertama dapat 5,000 coin!', 'Fight the boss with every player at the Jetty, Friday 10 pm to Sunday 10 pm (Malaysia time). First place wins 5,000 coins!'), go: 'jetty' },
-  { ic: 'seeds', t: L('Siang dan malam di kebun', 'Day and night in the garden'), d: L('Kebun ikut waktu Malaysia, ada hujan dan pelangi, dan petak rare kini bercahaya.', 'The garden follows Malaysian time, with rain and rainbows, and rare plots now glow.') },
 ];
 
 const GO_LABEL = () => L('Cuba sekarang', 'Try it now');
 
 // The place opens with its own button, so everything it checks stays the same.
-const PLACES = { stall: '#fmStall', cave: '#fmCave', jetty: '.jEnter' };
+const PLACES = { shop: '[data-panel="shop"]', stall: '#fmStall', cave: '#fmCave', jetty: '.jEnter' };
 
 export function openWhatsNew(hud) {
   writePrefs('news_seen', { id: ID });
