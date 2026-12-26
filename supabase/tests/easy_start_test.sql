@@ -8,7 +8,7 @@ begin
   perform set_config('request.jwt.claims', jsonb_build_object('sub', u, 'role', 'authenticated')::text, true);
   perform public.game_load();
   perform pg_temp.ok((select string_agg(step, ',' order by sort) from public.cfg_tutorial_steps where sort <= 6) = 'plant,grow,collect,roll,eggs,hatch', 'start: six steps in order');
-  perform pg_temp.ok(public.my_firsts() = '{"fish":false,"cave":false,"stall":false}', 'start: nothing tried yet');
+  perform pg_temp.ok(public.my_firsts() - array['kinds','trap','dive'] = '{"fish":false,"cave":false,"stall":false}', 'start: nothing tried yet');
   perform private.play_core(u, 'plant', '{"plot":1,"key":"pisang|normal"}');
   perform pg_temp.ok((private.plot_status(p, private.ms(now()))).state = 'growing' and private.plot_collect(u, 1::smallint, private.ms(now())) = 0, 'start: nothing to collect while it grows') from public.player_plots p where user_id = u and plot = 1;
   perform pg_temp.ok((private.plot_status(p, private.ms(p.mature_at))).pending = 1, 'start: the first coin is there the moment the first fruit is ripe') from public.player_plots p where user_id = u and plot = 1;
@@ -29,5 +29,12 @@ begin
   insert into private.jetty_player (uid) values (u) on conflict do nothing; insert into private.jetty_bag (uid, item, qty, best, worth) values (u, 0, 1, 1, 1);
   perform pg_temp.ok(public.complete_tutorial_step('fish')->>'error' is null, 'start: an older game may still send the fish step');
   perform pg_temp.ok((public.my_firsts()->>'fish')::boolean and not has_function_privilege('anon', 'public.my_firsts()', 'execute'), 'start: a first fish is noticed; signed-in players only');
+  perform private.sea_open(false);
+  perform pg_temp.ok(not public.my_firsts() ? 'kinds', 'goal: nothing about the sea while it is closed');
+  perform private.sea_open();
+  perform pg_temp.ok(public.my_firsts() @> '{"kinds":1,"trap":false,"dive":false}', 'goal: kinds of catch counted, no trap or dive yet');
+  insert into private.sea_player (uid, best_depth) values (u, 900) on conflict (uid) do update set best_depth = 900;
+  insert into private.sea_trap (uid, spot, hours, ready_at) values (u, 0, 1, now());
+  perform pg_temp.ok(public.my_firsts() @> '{"trap":true,"dive":true}', 'goal: a trap and a dive are noticed');
   delete from auth.users where id = u;
 end $$;

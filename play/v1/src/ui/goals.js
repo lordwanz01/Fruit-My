@@ -28,6 +28,10 @@ function goals(g, f) {
     n: s.plots[i]?.unlocked ? price : Math.min(s.coins, price - .001), full: s.coins >= price, max: price, at: () => document.querySelectorAll('.terrace .plotBtn')[i]}; };
   const index = n => ({id: 'index' + n, ic: icon('index'), t: L(`Jumpa ${n} jenis buah`, `Find ${n} kinds of fruit`), how: L('Roll untuk jumpa buah baharu.', 'Roll to find new fruit.'), n: fruits, max: n, at: roll});
   const petKinds = n => ({id: 'pets' + n, ic: icon('pets'), t: L(`Kumpul ${n} jenis pet`, `Collect ${n} kinds of pets`), how: L('Kumpul coin, kemudian tetaskan telur di Pet.', 'Save coins, then hatch eggs in Pets.'), n: pets, max: n, at: medal('pets')});
+  // The sea opens as different kinds of catch are found; shown only once the server tells the count.
+  const jetty = () => $('.jEnter');
+  const kinds = (n, place) => ({id: 'kinds' + n, ic: pic('jeti/art/16.webp'), t: L(`${n} jenis ikan: buka ${place}`, `${n} kinds of fish: open ${place}`), how: L('Tekan Mancing dan tangkap ikan yang belum ada.', 'Tap Fishing and catch kinds you do not have.'), n: f.kinds, max: n, at: jetty});
+  const sea = (...x) => f.kinds >= 0 ? x : [];
   return [
     {id: 'roll5', ic: icon('roll'), t: L('Roll 5 kali (percuma)', 'Roll 5 times (free)'), how: L('Setiap roll beri 1 benih baharu.', 'Every roll gives 1 new seed.'), n: s.rolls, max: 5, at: roll},
     once('auto', icon('auto'), L('Cuba Auto Roll', 'Try Auto Roll'), L('Game akan roll sendiri untuk anda.', 'The game rolls by itself for you.'), auto, () => $('#btnAuto')),
@@ -35,8 +39,11 @@ function goals(g, f) {
     ...(g.online ? [once('fish', pic('jeti/art/16.webp'), L('Tangkap ikan pertama', 'Catch your first fish'), L('Tekan Mancing.', 'Tap Fishing.'), f.fish, () => $('.jEnter'))] : []),
     index(8),
     once('cave', pic('assets/kristal-rare.webp'), L('Pecahkan batu di Gua', 'Break a rock in the Cave'), L('Tekan Gua.', 'Tap Cave.'), f.cave, () => $('#fmCave')),
+    ...sea(kinds(3, 'Paya Bakau'), once('trap', pic('assets/laut/bubu.webp'), L('Pasang bubu di Paya Bakau', 'Set a trap at Paya Bakau'), L('Tekan Mancing, Peta Laut, kemudian Paya Bakau.', 'Tap Fishing, Peta Laut (map), then Paya Bakau.'), f.trap, jetty)),
     ...(g.online && $('#fmStall') ? [once('stall', pic('assets/gerai/ikon.webp'), L('Layan pelanggan Gerai', 'Serve a stall customer'), L('Tekan Gerai dan masak pesanan.', 'Tap the Stall and cook an order.'), f.stall, () => $('#fmStall'))] : []),
-    petKinds(2), index(15), plot(5), petKinds(4), plot(6), index(25), plot(7), index(35), plot(8), plot(9), index(48),
+    petKinds(2),
+    ...sea(kinds(6, 'Laut Dalam'), once('dive', pic('assets/laut/kail.webp'), L('Menyelam di Laut Dalam', 'Dive at Laut Dalam'), L('Tekan Mancing, Peta Laut, kemudian Laut Dalam.', 'Tap Fishing, Peta Laut (map), then Laut Dalam.'), f.dive, jetty)),
+    index(15), plot(5), petKinds(4), plot(6), index(25), plot(7), index(35), plot(8), plot(9), index(48),
   ];
 }
 
@@ -56,7 +63,7 @@ export function startGoals(g) {
     if (!f) { if (!asked || performance.now() - asked > 15000) load(); return; }
     // Back from the cave or the stall: ask again what was done there.
     if ($('dialog[open]')) { away = true; return; }
-    if (away) { away = false; if (now && ['fish', 'cave', 'stall'].includes(now.id)) load(); }
+    if (away) { away = false; if (now && ['fish', 'cave', 'stall', 'kinds3', 'kinds6', 'trap', 'dive'].includes(now.id)) load(); }
     if (performance.now() < busyUntil) return;
     const next = goals(g, f).find(x => x.n < x.max);
     if (now && next?.id !== now.id && goals(g, f).find(x => x.id === now.id)?.n >= now.max) {
