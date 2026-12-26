@@ -16,13 +16,11 @@ export const tiers=['Common','Uncommon','Rare','Epic','Legendary','Mythic','Secr
 export const colors=['#d4f3ff','#77ff9b','#63baff','#d49aff','#ffd157','#ff4552','#ffffff'];
 export const tier=i=>i<20?i>>2:i<24?5+((i-20)>>1):i<JETI?4+((i-24)>>1):[0,0,1,2,3,4,5,6][(i-JETI)%8];
 export const kg=w=>(w/100).toFixed(2)+' kg';
-// Until the sea artwork arrives (docs/laut/ARTWORK.md) the new catches borrow a jetty picture. Set true with the files.
-export const SEA_ART=false;
-// Pictures already in assets/laut: these show at once, the rest stay simple drawings until SEA_ART is true.
+// Pictures already in assets/laut (docs/laut/ARTWORK.md); what is not listed stays a simple drawing.
 export const SEA_HAVE=new Set(['peta','dalam-1','dalam-2','dalam-3','paya','bot-2','jerung','mutiara',
  'karang','obor-1','obor-2','bayang','kuasa-perisai','kuasa-magnet',
  'kail','bot-1','bot-3','bubu','bubu-penuh','peti','ikon-peta']);
-export const artSrc=i=>'./v1/jeti/art/'+(i<JETI||SEA_ART?i:[4,6,10,13,14,16,20,22,3,0,9,12,15,18,21,23][i-JETI])+'.webp';
+export const artSrc=i=>'./v1/jeti/art/'+i+'.webp';
 export const art=i=>'<span class="ja"><img alt="" src="'+artSrc(i)+'"></span>';
 export const icon=id=>'<img class="jIcon" alt="" src="./v1/jeti/art/'+id+'.webp">';
 // Farmer poses at the jetty, in the player's outfit colour (see src/outfit.js).

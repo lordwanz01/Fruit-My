@@ -1,7 +1,7 @@
 // FRUIT MY · Pengembaraan Laut, phase 1 (owner approved 2026-12-25): the sea map, Laut Dalam (dive) and
 // Paya Bakau (traps). public.sea() decides every catch, trap and price; this file only plays and shows them.
 import {sea as api} from '../src/online/backend.js';
-import {names,tiers,colors,tier,kg,artSrc,icon,SEA_ART,SEA_HAVE} from './catalog.js';
+import {names,tiers,colors,tier,kg,artSrc,icon,SEA_HAVE} from './catalog.js';
 import {diveState,jellyX,twinX,sharkX,fishX,pearlX,pearlY,midY,zoneOf,STEP_MS,FLOOR,MAX_STEPS,ZONES,FLOW,JELLY,LEFT,RIGHT,GATE,TWIN,SHARK,SHIELD,MAGNET} from './dive.js';
 import {readPrefs,writePrefs} from '../src/preferences.js';
 import {sfx} from '../src/audio/sfx.js';
@@ -12,7 +12,7 @@ const num=n=>Number(n||0).toLocaleString('en-US');
 const uuid=()=>crypto.randomUUID();
 const css=()=>{if(!document.querySelector('link[href="./v1/jeti/sea.css"]')){const l=document.createElement('link');l.rel='stylesheet';l.href='./v1/jeti/sea.css';document.head.append(l)}};
 const lowfx=()=>document.body.classList.contains('lowfx')||matchMedia('(prefers-reduced-motion:reduce)').matches;
-// Simple drawings stand in until the artwork is in place (SEA_ART in catalog.js).
+// Simple drawings stand in until the artwork is in place (SEA_HAVE in catalog.js).
 const G=(o,b)=>`<svg viewBox="0 0 64 64" class="seaDraw" style="${o}">${b}</svg>`;
 const DRAW={
  bot:'<path d="M6 38h52l-8 14H14z" fill="#b5713a" stroke="#ffd98a" stroke-width="2"/><path d="M30 38V10l20 20H30" fill="#f4fbff" stroke="#2fa6a0" stroke-width="2"/>',
@@ -22,7 +22,7 @@ const DRAW={
  lari:'<ellipse cx="32" cy="38" rx="18" ry="13" fill="#ff7a4d" stroke="#5a1608" stroke-width="3"/><path d="M16 32C6 28 4 18 10 12c1 6 6 8 10 6 0 6-1 10-4 14zM48 32c10-4 12-14 6-20-1 6-6 8-10 6 0 6 1 10 4 14z" fill="#ff7a4d" stroke="#5a1608" stroke-width="3"/><path d="M17 46l-8 8M22 50l-5 9M47 46l8 8M42 50l5 9" stroke="#5a1608" stroke-width="3"/><circle cx="26" cy="33" r="3.500" fill="#fff"/><circle cx="38" cy="33" r="3.500" fill="#fff"/><circle cx="26" cy="33" r="1.600"/><circle cx="38" cy="33" r="1.600"/>',
  buntal:'<path d="M32 6l4 8 8-5 0 9 9-1-4 8 9 4-8 5 5 8-9 0 0 9-8-4-6 8-6-8-8 4 0-9-9 0 5-8-8-5 9-4-4-8 9 1 0-9 8 5z" fill="#8bdc5a" stroke="#20451a" stroke-width="3"/><circle cx="24" cy="29" r="4" fill="#fff"/><circle cx="40" cy="29" r="4" fill="#fff"/><circle cx="24" cy="29" r="2"/><circle cx="40" cy="29" r="2"/><path d="M25 42c4-4 10-4 14 0" stroke="#20451a" stroke-width="3" fill="none"/>',
  'ikon-peta':'<circle cx="32" cy="32" r="27" fill="#0d5a66" stroke="#ffd36b" stroke-width="4"/><path d="M32 10l7 22-7 22-7-22z" fill="#ffd36b"/><path d="M32 10l7 22H25z" fill="#ff6a5a"/><circle cx="32" cy="32" r="4" fill="#063039"/>'};
-const has=name=>SEA_ART||SEA_HAVE.has(name);
+const has=name=>SEA_HAVE.has(name);
 const pic=(name,cls='')=>has(name)?`<img class="${cls}" alt="" draggable="false" src="${DIR+name}.webp">`:G('',DRAW[name.replace(/^bot-.*/,'bot')]);
 const bg=name=>has(name)?` style="background-image:url(${DIR+name}.webp)"`:'';
 const clock=ms=>{const s=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?`${h}j ${m}m`:m?`${m}m ${String(s%60).padStart(2,'0')}s`:`${s}s`};
