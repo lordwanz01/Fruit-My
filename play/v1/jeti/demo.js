@@ -11,13 +11,13 @@ export async function demo(action,args={}){
  }
  if(action==='cast'){
    const id=draw(Math.floor(Math.random()*200000));
-   cast={id,level:tier(id),token:Array.from({length:32},()=>'0123456789abcdef'[Math.floor(Math.random()*16)]).join(''),wait:4000+Math.floor(Math.random()*5000)};
+   cast={id,level:tier(id),token:Array.from({length:32},()=>'0123456789abcdef'[Math.floor(Math.random()*16)]).join(''),gear:1,wait:4000+Math.floor(Math.random()*5000)};
    return cast;
  }
  const result={};
  if(action==='finish'&&cast&&args.token===cast.token){
    const {id,level}=cast;cast=null;
-   if(judge(level,args.token,String(args.trace||''))==='catch'){
+   if(judge(level,args.token,String(args.trace||''),1)==='catch'){
      const max=[60,300,170,30,10,180,95,250,620,980,2000,2400,1750,3300,650,4200,850,2500,1400,2000,8000,3100,2200,9500];
      const weight=id<24?1+Math.floor(Math.random()*max[id]):0;
      const item=data.bag[id]??={best:0,qty:0};

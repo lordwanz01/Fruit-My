@@ -47,8 +47,7 @@ const SPOTS=[[50,34],[28,46],[73,46],[50,56],[25,68],[75,68]];
 export function seaTile(ui){
  css();if(ui.state().sea?.now&&!skew)skew=ui.state().sea.now-Date.now();
  const n=ready(ui.state().sea);
- ui.$('.jWorld').insertAdjacentHTML('beforeend',`<button id="seaGo" type="button" class="seaTile${has('ikon-peta')?' art':''}">${pic('ikon-peta')}<small>Peta Laut</small>${n?`<i class="jDot">${n}</i>`:''}</button>`);
- ui.$('.jWorld').classList.add('hasSea');
+ ui.$('.jSide').insertAdjacentHTML('beforeend',`<button id="seaGo" type="button" class="seaTile${has('ikon-peta')?' art':''}">${pic('ikon-peta')}<small>Peta Laut</small>${n?`<i class="jDot">${n}</i>`:''}</button>`);
  ui.$('#seaGo').onclick=()=>{sfx.ui?.('open');map(ui)};
 }
 

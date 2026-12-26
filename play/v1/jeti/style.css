@@ -425,7 +425,6 @@
  background:#051e30ed;color:#ffe4a7;border:0;border-left:3px solid var(--brass);border-radius:1cqw;
  font:700 3cqw/1.4 var(--ui);padding:1.4cqw 2cqw;box-shadow:0 2px 6px #00162355;letter-spacing:0;
 }
-.jetty .jWorld:has(.jTrain) .jCombo{top:calc(12cqh + 13cqw + env(safe-area-inset-top))}
 .jetty footer output{background:#021927ce;border:0;border-radius:2cqw;box-shadow:none;font:700 3.4cqw/1.35 var(--ui)}
 .jetty #jCast,.jetty .jActs .jGo{
  color:#241707;background:linear-gradient(170deg,#fff2bd,#ffcf62 48%,#f5a331);
@@ -520,7 +519,6 @@
 .jetty .jWorld .jTrain:before,.jetty .jWorld .jCombo:before{content:"";background-image:var(--atlas);width:4cqw;height:4.6cqw;background-size:2491.6667% 3746.3415%;background-position:6.9686% 12.709%;}
 .jetty .jWorld .jCombo{padding:1cqw 2.5cqw 1cqw 1.4cqw;color:#ffdb65;box-shadow:0 0 2cqw #0ceaff,inset 0 1px 3px #9bffff}
 .jetty .jWorld .jCombo:before{width:5.7cqw;height:5.7cqw;background-size:1758.8235% 3011.7647%;background-position:5.6738% 18.7879%;clip-path:polygon(50% 0,66% 30%,100% 40%,77% 64%,80% 100%,50% 84%,17% 100%,22% 64%,0 37%,33% 31%)}
-.jetty .jWorld:has(.jTrain) .jCombo{top:calc(var(--top) + 29.5cqw)}
 .jetty .jWorld main{right:2.7cqw;top:calc(var(--top) + 18.6cqw);gap:min(2.3cqh,3.2cqw)}
 .jetty .jWorld main button,.jetty .jWorld footer :is(#jBag,#jSell){
  display:block;position:relative;background:none;border:0;box-shadow:none;min-height:0;
@@ -630,7 +628,7 @@
 /* ---- Weekly boss fish (boss.js) ---- */
 #hud .jEnter .jBossTag{position:absolute;z-index:4;left:50%;top:-9px;translate:-50% 0;padding:1px 8px;border-radius:99px;font:900 10px/15px Fredoka,system-ui,sans-serif;letter-spacing:.06em;color:#fff;background:linear-gradient(#ff5a4d,#a80f1e);border:1.5px solid #ffd98a;box-shadow:0 0 9px #ff3b30aa;white-space:nowrap}
 #hud .jEnter .jBossTag[hidden]{display:none}
-.jetty .jWorld .jBossBar{position:absolute;z-index:3;left:2.7cqw;top:calc(var(--top) + 18.6cqw);width:50cqw;min-height:0;display:flex;align-items:center;gap:2cqw;padding:1.2cqw 2.4cqw 1.2cqw 1.2cqw;border-radius:4cqw;text-align:left;color:#fff;border:2px solid #86dbe4;background:linear-gradient(#12394b,#051a26);box-shadow:0 .6cqw 1.6cqw #0008}
+.jetty .jWorld .jBossBar{position:relative;width:50cqw;min-height:0;display:flex;align-items:center;gap:2cqw;padding:1.2cqw 2.4cqw 1.2cqw 1.2cqw;border-radius:4cqw;text-align:left;color:#fff;border:2px solid #86dbe4;background:linear-gradient(#12394b,#051a26);box-shadow:0 .6cqw 1.6cqw #0008}
 .jetty .jWorld .jBossBar.on{border-color:#ffc65c;background:linear-gradient(#5b1420,#1c060d);animation:jBossGlow 1.8s ease-in-out infinite}
 @keyframes jBossGlow{50%{box-shadow:0 0 4cqw #ff4b3acc}}
 .jBossPic{flex:none;width:12cqw;height:12cqw;border-radius:3cqw;background:radial-gradient(#4a6d8a,#0a1722);display:grid;place-items:center;overflow:hidden}
@@ -641,7 +639,6 @@
 .jHp u{position:absolute;inset:0 auto 0 0;background:linear-gradient(#ff9a7a,#e0222f 45%,#8d0a1c);transition:width .8s ease-out}
 .jHp.big{height:7cqw;margin:2cqw auto;width:94%;border-width:2px}
 .jHp.big span{position:absolute;inset:0;display:grid;place-items:center;font-size:4cqw;font-weight:800;color:#fff;text-shadow:0 1px 3px #000,0 0 3px #000}
-.jetty .jWorld:has(.jBossBar) .jCombo{top:calc(var(--top) + 36cqw)}
 .jBossHead{position:relative;margin:0 auto;width:80%;text-align:center}
 .jBossHead img{display:block;width:62%;margin:auto;filter:drop-shadow(0 0 4cqw #86c8ff88)}
 .jBossHead.on img{animation:jBossFloat 3.4s ease-in-out infinite}
@@ -672,4 +669,17 @@
 @keyframes jHitPop{0%{transform:scale(.2);opacity:0}16%{transform:scale(1.15);opacity:1}26%,80%{transform:scale(1);opacity:1}100%{transform:translateY(-6cqh);opacity:0}}
 @media(prefers-reduced-motion:reduce){.jBossBar,.jBossHead img,.jBossBig img{animation:none!important}}
 /* "?" how to play */
-.jetty .jWorld>.helpQ{position:absolute;z-index:3;left:3.4cqw;top:34%;width:10.5cqw;height:10.5cqw;min-width:0;font:700 5.6cqw/1 var(--display);border:2px solid #ffe08a;border-radius:50%;background:linear-gradient(#1b7f86,#0a4450);padding:0}
+.jetty .jSide>.helpQ{position:relative;flex:none;width:42px;height:42px;min-width:0;font:700 5.6cqw/1 var(--display);border:2px solid #ffe08a;border-radius:50%;background:linear-gradient(#1b7f86,#0a4450);padding:0}
+
+/* Left column of the jetty: everything here takes its own place, so nothing can cover its neighbour */
+.jSide{position:absolute;z-index:3;left:2.7cqw;top:calc(var(--top) + 18.6cqw);width:52cqw;display:flex;flex-wrap:wrap;align-items:center;gap:2cqw 3cqw;pointer-events:none}
+.jSide>*{pointer-events:auto}
+.jetty .jWorld .jSide .jTrain,.jetty .jWorld .jSide .jCombo{position:relative;left:auto;top:auto;flex:none;max-width:none}
+.jSide:has(.jCombo)>.jCombo{margin-right:12cqw}
+.jetty .jWorld .jSide .jCombo{min-height:9.4cqw;cursor:pointer;text-align:left}
+.jSide .jCombo b{font:700 3.9cqw/1 var(--round);color:#ffdb65}.jSide .jCombo small{margin:0;font:600 3cqw/1 var(--round);color:#fff}
+/* The whole lake pulls the line during a fight */
+.jetty .jWorld:has(#jPull) .jSide>*{pointer-events:none}
+.jetty .jWorld:has(#jPull){touch-action:none;-webkit-user-select:none;user-select:none}
+.jetty #jPull.jHeld{transform:translateY(2px);filter:brightness(1.12)}
+.jBar :is(i,b){will-change:transform}

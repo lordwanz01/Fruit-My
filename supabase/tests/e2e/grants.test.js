@@ -68,7 +68,7 @@ const dismiss=async p=>{for(let i=0;i<4&&await p.$('dialog.fruitCinema[open]');i
   log('fight picture (practice shows the item):',await p.$eval('.jBar i img',e=>e.getAttribute('src')+' '+e.className));
   await p.evaluate(()=>{let held=false;const key=t=>document.querySelector('#jPull')?.dispatchEvent(new KeyboardEvent(t,{key:' ',bubbles:true}));
    window.__bot=setInterval(()=>{const m=document.querySelector('.jBar b'),z=document.querySelector('.jBar i');if(!m||!z){clearInterval(window.__bot);return}
-    const want=parseFloat(m.style.left)<parseFloat(z.style.left);if(want&&!held){held=true;key('keydown')}else if(!want&&held){held=false;key('keyup')}},40)});
+    const want=(e=>e(m)<e(z))(x=>{const r=x.getBoundingClientRect();return r.left+r.width/2});if(want&&!held){held=true;key('keydown')}else if(!want&&held){held=false;key('keyup')}},40)});
   await p.waitForSelector('.jReveal',{timeout:90000}).catch(()=>null);await p.waitForTimeout(1200);
   log('practice reveal:',await p.$eval('.jName',e=>e.innerText.replace(/\s+/g,' ')).catch(()=>'NO CATCH'));
   await p.screenshot({path:out+'/grants-practice.png'});

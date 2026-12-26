@@ -56,7 +56,7 @@ export function bossUi(ui) {
       + (live() ? `<i class="jHp"><u style="width:${pct}%"></u></i><small>${b.beaten ? 'Tewas! Masih boleh lawan' : pct + '% nyawa'} · ${b.maxTries - b.tries} cubaan</small>`
         : `<small>Muncul ${whenText(b.nextAt)}</small>`) + '</span>';
     el.onclick = () => open();
-    $('.jWorld').append(el);
+    ($('.jSide') || $('.jWorld')).append(el);
   }
 
   let timer = 0;
@@ -110,7 +110,7 @@ export function bossUi(ui) {
     if (busy) return; busy = true; clearInterval(timer);
     let r;
     try {
-      r = practice ? { token: Array.from({ length: 32 }, () => '0123456789abcdef'[Math.floor(Math.random() * 16)]).join(''), level: b.level, wait: 2500, item: b.item } : await api('start');
+      r = practice ? { token: Array.from({ length: 32 }, () => '0123456789abcdef'[Math.floor(Math.random() * 16)]).join(''), level: b.level, wait: 2500, item: b.item, gear: ui.gear() } : await api('start', { v: 2 });
     } catch { r = { error: 'Bos Ikan tidak dapat dihubungi. Cuba lagi.' }; }
     busy = false;
     if (r.error) { ui.note(r.error); return open(); }

@@ -28,13 +28,12 @@ try{
  await q('select private.stall_open()');await q('select private.shop_open()');await p.evaluate(()=>localStorage.setItem('guest_play_news_seen','{"id":"2026-12-25"}'));
  await p.reload();await p.waitForSelector('#loading.done',{timeout:20000});
  for(let i=0;i<12&&!await p.$('.wnList');i++){await p.waitForTimeout(1500);if(await p.$('#sheet.on')&&!await p.$('.wnList'))await p.click('#sheetClose')}
- const rows=await p.$$eval('.wnRow b',e=>e.map(x=>x.textContent));console.log(rows.length===5&&/Laut/.test(rows[0])&&/mudah faham/.test(rows[1])&&/Kedai/.test(rows[2])&&/Gerai/.test(rows[3])?'OK':'TEST ERROR','five updates:',rows.join(' / '));
+ const rows=await p.$$eval('.wnRow b',e=>e.map(x=>x.textContent));console.log(rows.length===5&&/Joran/.test(rows[0])&&/Laut/.test(rows[1])&&/mudah faham/.test(rows[2])&&/Kedai/.test(rows[3])&&/Gerai/.test(rows[4])?'OK':'TEST ERROR','five updates:',rows.join(' / '));
  await p.waitForTimeout(400);await p.screenshot({path:out+'/news-stall.png'});
  await p.click('.wnRow:has-text("Gerai") .wnGo');await p.waitForSelector('.stCard',{timeout:8000});await p.waitForTimeout(900);console.log('Gerai button opens the stall:',await p.$eval('.stall',e=>e.open));await p.screenshot({path:out+'/news-stall-open.png'});
  const again=async()=>{await p.click('#btnSettings');await p.waitForSelector('#newsBtn');await p.click('#newsBtn');await p.waitForSelector('.wnList');await p.waitForTimeout(400)};
  await p.$eval('.stall',e=>e.close());await p.waitForTimeout(400);
- await again();await p.click('.wnRow:has-text("Kedai") .wnGo');await p.waitForTimeout(900);console.log(await p.$('#shBox')?'OK':'TEST ERROR','shop button');await p.screenshot({path:out+'/news-shop.png'});await closeSheets();
- await again();await p.click('.wnRow:has-text("Animasi Gua") .wnGo');await p.waitForTimeout(900);console.log(await p.$eval('.cave',e=>e.open)?'OK':'TEST ERROR','cave button');await p.$eval('.cave',e=>e.close());await p.waitForTimeout(400);
- await again();await p.screenshot({path:out+'/news-sea.png'});await p.click('.wnRow:has-text("Laut") .wnGo');console.log(await p.waitForSelector('dialog.jetty[open] #jCast',{timeout:9000}).then(()=>1,()=>0)?'OK':'TEST ERROR','sea button');
+ await again();await p.click('.wnRow:has-text("Kedai Baharu") .wnGo');await p.waitForTimeout(900);console.log(await p.$('#shBox')?'OK':'TEST ERROR','shop button');await p.screenshot({path:out+'/news-shop.png'});await closeSheets();
+ await again();await p.screenshot({path:out+'/news-sea.png'});await p.click('.wnRow:has-text("Pengembaraan Laut") .wnGo');console.log(await p.waitForSelector('dialog.jetty[open] #jCast',{timeout:9000}).then(()=>1,()=>0)?'OK':'TEST ERROR','sea button');
 }catch(e){console.log('TEST ERROR',e.message)}
 console.log('errors:',errs.join(' | ')||'none');await c.end();await b.close()})();

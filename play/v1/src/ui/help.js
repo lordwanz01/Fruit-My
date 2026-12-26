@@ -16,6 +16,8 @@ const cap = s => s[0].toUpperCase() + s.slice(1);
 const top = MUTATIONS.void.income;
 const mutRow = () => [fruitImg('pisang', 'gold'), L(`<b>Mutasi</b> (Gold, Rainbow, Void...) ialah bonus: buah yang sama beri lebih banyak coin, hingga ${top} kali ganda!`, `A <b>mutation</b> (Gold, Rainbow, Void...) is a bonus: the same fruit makes more coins, up to ${top} times!`)];
 
+/** Numbers the jetty fills in for the combo card. */
+export const helpData = {combo: 0, steps: [[5, 50], [10, 150], [20, 400], [30, 600]], left: null};
 const HELP = {
   roll: () => [L('Roll Benih', 'Seed Roll'), [
     [icon('roll'), L('Tekan <b>ROLL</b> untuk dapat 1 benih. Sentiasa percuma, tanpa had.', 'Tap <b>ROLL</b> to get 1 seed. Always free, no limit.')],
@@ -52,7 +54,7 @@ const HELP = {
     [icon('auto'), L('Misi baharu setiap 12 tengah malam.', 'New missions every midnight (Malaysia time).')]]],
   jetty: () => [L('Jeti Rimba', 'Jungle Jetty'), [
     [pic('jeti/art/16.webp'), L('<b>Tahan BALING</b> dan lepas. Tunggu ikan makan, kemudian tekan <b>SENTAP</b>.', '<b>Hold CAST</b> and let go. Wait for a bite, then tap <b>STRIKE</b>.')],
-    [icon('auto'), L('<b>Tahan TARIK</b> = ke kanan, lepas = ke kiri. Kekalkan pelampung dalam zon ikan sampai meter penuh.', '<b>Hold PULL</b> = right, let go = left. Keep the float in the fish zone until the meter is full.')],
+    [icon('auto'), L('<b>Tahan TARIK</b> = ke kanan, lepas = ke kiri. Kekalkan pelampung dalam zon ikan sampai meter penuh. Ikan jarang terlalu kuat? Naik taraf <b>Joran</b> di Kedai.', '<b>Hold PULL</b> = right, let go = left. Keep the float in the fish zone until the meter is full. Rare fish too strong? Upgrade the <b>Rod</b> in the Shop.')],
     [icon('coin'), L('<b>Jual ikan</b> untuk coin. Misi harian dan Bos Ikan hujung minggu beri ganjaran lebih.', '<b>Sell fish</b> for coins. Daily missions and the weekend Boss Fish give more.')]]],
   sea: () => [L('Peta Laut', 'Sea Map'), [
     [pic('assets/laut/ikon-peta.webp'), L('Tekan satu tempat dan <b>bot anda belayar ke sana</b>.', 'Tap a place and <b>your boat sails there</b>.')],
@@ -66,6 +68,11 @@ const HELP = {
     [pic('assets/laut/kail.webp'), L('<b>Seret jari ke kiri dan kanan</b> untuk gerakkan kail. Sentuh bayang ikan untuk tangkap, sampai 5 ekor.', '<b>Swipe left and right</b> to move the hook. Touch fish shadows to catch them, up to 5.')],
     [pic('assets/laut/mutiara.webp'), L('Kutip <b>mutiara</b> untuk coin. Bola perisai, magnet dan turbo membantu anda.', 'Pick up <b>pearls</b> for coins. The shield, magnet and turbo balls help you.')],
     [pic('assets/laut/obor-1.webp'), L('Elakkan karang, obor-obor dan jerung. <b>Kena 3 kali</b>, separuh hasil terlepas. Tekan <b>TARIK NAIK</b> bila-bila masa untuk selamat.', 'Avoid coral, jellyfish and sharks. <b>3 hits</b> and you lose half of it. Tap <b>TARIK NAIK</b> (pull up) any time to be safe.')]]],
+  combo: () => [L('Combo', 'Combo'), [
+    [pic('jeti/art/16.webp'), L(`Combo ialah bilangan ikan yang anda tangkap <b>berturut-turut</b>. Sekarang: <b>×${helpData.combo}</b>.`, `Your combo is how many fish you caught <b>in a row</b>. Now: <b>×${helpData.combo}</b>.`)],
+    [icon('coin'), L(`Setiap sasaran beri <b>bonus coin</b>: ${helpData.steps.map(([k, v]) => `×${k} = +${v}`).join(', ')}.`, `Each step pays <b>bonus coins</b>: ${helpData.steps.map(([k, v]) => `×${k} = +${v}`).join(', ')}.`)
+      + (helpData.left === null || helpData.left === undefined ? '' : L(` Baki bonus hari ini: ${helpData.left}.`, ` Bonus left today: ${helpData.left}.`))],
+    [icon('close'), L('Combo <b>kembali kosong</b> kalau ikan terlepas, tali putus atau lambat sentap.', 'The combo <b>starts again</b> if a fish escapes, the line snaps or you strike late.')]]],
   kelong: () => [L('Kelong Malam', 'Night Platform'), [
     [pic('assets/laut/sotong.webp'), L('<b>Tekan lampu</b> tepat semasa sotong sampai. Ikut rentak lagu!', '<b>Tap the lamp</b> just when a squid reaches it. Follow the beat!')],
     [pic('assets/laut/buntal.webp'), L('Jangan tekan bila <b>ikan buntal</b> sampai. Terlepas sotong atau salah tekan, lampu makin malap.', 'Do not tap when a <b>puffer fish</b> comes. Missed squid and wrong taps dim the lamp.')],
