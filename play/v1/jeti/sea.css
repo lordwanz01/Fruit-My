@@ -4,6 +4,11 @@
 .jetty .jWorld.hasSea>.helpQ{left:26.5cqw;top:calc(var(--top,3cqh) + 41cqw)}
 .seaTile :is(img,svg){width:13cqw;height:13cqw;margin:auto;object-fit:contain}
 .seaTile small{display:block;margin:.4cqw 0 0;font:700 3.1cqw var(--ui)}
+/* the picture brings its own frame */
+.jetty .jWorld .seaTile.art{padding:0;border-color:transparent;background:none;box-shadow:none;animation:none}
+@keyframes seaNod{50%{transform:scale(1.05)}}
+.seaTile.art img{width:18.5cqw;height:18.5cqw;animation:seaNod 2.6s ease-in-out infinite;filter:drop-shadow(0 .8cqw 1cqw #0007)}
+.seaTile.art small{position:relative;width:max-content;margin:-2.4cqw auto 0;padding:.3cqw 2cqw;border-radius:4cqw;background:#04202fee}
 .seaTile .jDot{right:-1.4cqw;top:-1.4cqw}
 @keyframes seaPulse{50%{box-shadow:0 0 0 1cqw #ffd36b44,0 3px 5px #001d27aa}}
 .jetty .jWorld.seaWorld{background:linear-gradient(#0d8a9b,#06394f);overflow:hidden;font-family:var(--ui)}
@@ -102,7 +107,7 @@
 .seaChest b{align-self:end;font:700 5cqw var(--display);color:#ffe08a}.seaChest small{align-self:start;margin:0;font:600 3.1cqw var(--ui)}
 /* always in reach, however many fish came up */
 .seaBtns{position:sticky;z-index:2;bottom:-4cqw;display:grid;grid-template-columns:1fr 1fr;gap:2.4cqw;margin:0 -4cqw -4cqw;padding:2.4cqw 4cqw 4cqw;background:linear-gradient(transparent,#04202f 22%)}.seaBtns button{min-height:48px;font:700 4cqw var(--ui)}
-body.lowfx :is(.seaTile,.seaBoat>*,.seaSpot *,.seaFish,.seaCard){animation:none!important}
+body.lowfx :is(.seaTile,.seaTile img,.seaBoat>*,.seaSpot *,.seaFish,.seaCard){animation:none!important}
 .seaCaught{display:flex;align-items:center;gap:1.4cqw}.seaCaught em{font-style:normal;min-width:1.2em;text-align:left}
 .seaCaught .f{width:20px;height:12px;background:#8ff4ff;clip-path:polygon(0 0,28% 38%,45% 10%,72% 0,100% 50%,72% 100%,45% 90%,28% 62%,0 100%)}
 .seaCaught .p{width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#ffd9ea 55%,#d99bbb)}
@@ -131,7 +136,7 @@ body.lowfx :is(.seaTile,.seaBoat>*,.seaSpot *,.seaFish,.seaCard){animation:none!
 .jetty .seaRun .no :is(img,.seaDraw){animation:seaWag .1s linear 5,seaPuff 1s ease-in-out .5s infinite;filter:drop-shadow(0 0 10px red)}
 .seaRun .gone{transition:opacity .5s;opacity:0}
 .seaRun.out{transition:opacity .35s .3s;opacity:0}
-@media(prefers-reduced-motion:reduce){:is(.seaTile,.seaBoat>*,.seaSpot *,.seaFish,.seaCard){animation:none!important}.seaBoat{transition:none}}
+@media(prefers-reduced-motion:reduce){:is(.seaTile,.seaTile img,.seaBoat>*,.seaSpot *,.seaFish,.seaCard){animation:none!important}.seaBoat{transition:none}}
 .seaHours{display:grid;grid-template-columns:repeat(3,1fr);gap:2cqw}.seaHours button{padding:1.6cqw 1cqw}.seaHours b{display:block;font:700 4.2cqw var(--ui)}.seaHours small{margin:.4cqw 0 0;font:700 3cqw var(--ui);color:#ffe28f}
 .seaHint span{white-space:nowrap}
 @container (min-aspect-ratio:3/5){.jetty #seaShip small,.jetty #seaShip b{display:none}.jetty #seaShip{padding:1cqw}.seaGot p{margin-bottom:1cqh}}
