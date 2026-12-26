@@ -19,7 +19,7 @@ export const kg=w=>(w/100).toFixed(2)+' kg';
 // Pictures already in assets/laut (docs/laut/ARTWORK.md); what is not listed stays a simple drawing.
 export const SEA_HAVE=new Set(['peta','dalam-1','dalam-2','dalam-3','paya','bot-2','jerung','mutiara',
  'karang','obor-1','obor-2','bayang','kuasa-perisai','kuasa-magnet',
- 'kail','bot-1','bot-3','bubu','bubu-penuh','peti','ikon-peta']);
+ 'kail','bot-1','bot-3','bubu','bubu-penuh','peti','ikon-peta','kuasa-turbo','lari','buntal']);
 export const artSrc=i=>'./v1/jeti/art/'+i+'.webp';
 export const art=i=>'<span class="ja"><img alt="" src="'+artSrc(i)+'"></span>';
 export const icon=id=>'<img class="jIcon" alt="" src="./v1/jeti/art/'+id+'.webp">';
