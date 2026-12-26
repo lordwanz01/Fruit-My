@@ -718,3 +718,64 @@ Create one sea creature for a fishing game: a secret eclipse kraken. Black and w
 Background: one flat solid pure magenta colour (#FF00FF), completely even. No shadow, no water, no bubbles, no glow spilling onto the background.
 No text, no letters, no numbers, no logo, no border.
 ```
+
+# Joran, Kedai (3 gambar)
+
+Saiz akhir: 512x512 di `play/v1/assets/kedai/`. Contoh gaya: `beliung-1..3.webp` di folder yang sama. Sekarang masih gambar sementara.
+
+### `joran-1.webp` · Joran tahap 1: buluh (1:1, contoh beliung-1)
+
+```
+Use the attached image ONLY as a style reference: same glossy painted 2.5D anime fantasy game icon look, crisp dark outlines, rich vivid colours, carved Malaysian ornament details, bright highlights. Do not copy the pickaxe.
+
+Create one game asset: a simple, strong bamboo fishing rod, the first upgrade.
+- Golden brown bamboo rod with visible joints and teal green thread wraps
+- Dark brown leather grip
+- Plain round reel of dull iron and wood
+- Humble and well made: no gems, no sparkles
+
+Pose: the handle is at the bottom left and the rod tip is at the top right, seen from the side. Draw it chunky and short like a game icon: a THICK rod, a big round reel, a big hook. The rod bends gently at the tip. One short, clearly visible fishing line hangs from the tip with one red and white float and one hook, close to the rod.
+
+1:1 image, centred, filling about 85% of the width, whole object visible, nothing cut off at the edges. Simple strong silhouette that stays clear when shown very small on a phone.
+
+Background: one flat solid pure magenta colour (#FF00FF), completely even, also between the rod and the line. No shadow, no water, no fish, no hands, no glow spilling onto the background.
+No text, no letters, no numbers, no logo, no border. Only one object.
+```
+
+### `joran-2.webp` · Joran tahap 2: perak biru (1:1, contoh beliung-2)
+
+```
+Use the attached image ONLY as a style reference: same glossy painted 2.5D anime fantasy game icon look, crisp dark outlines, rich vivid colours, carved Malaysian ornament details, bright highlights. Do not copy the pickaxe.
+
+Create one game asset: a fine silver fishing rod, the second upgrade, clearly better than a simple one.
+- Polished silver and bright sapphire blue rod with a few gold rings
+- Teal wrapped grip with a small carved gold leaf pattern
+- Shiny silver reel with one round blue sapphire in the centre
+- Elegant, with only one or two tiny sparkles touching the rod
+
+Pose: the handle is at the bottom left and the rod tip is at the top right, seen from the side. Draw it chunky and short like a game icon: a THICK rod, a big round reel, a big hook. The rod bends gently at the tip. One short, clearly visible fishing line hangs from the tip with one red and white float and one hook, close to the rod.
+
+1:1 image, centred, filling about 85% of the width, whole object visible, nothing cut off at the edges. Simple strong silhouette that stays clear when shown very small on a phone.
+
+Background: one flat solid pure magenta colour (#FF00FF), completely even, also between the rod and the line. No shadow, no water, no fish, no hands, no glow spilling onto the background.
+No text, no letters, no numbers, no logo, no border. Only one object.
+```
+
+### `joran-3.webp` · Joran tahap 3: emas diraja (1:1, contoh beliung-3)
+
+```
+Use the attached image ONLY as a style reference: same glossy painted 2.5D anime fantasy game icon look, crisp dark outlines, rich vivid colours, carved Malaysian ornament details, bright highlights. Do not copy the pickaxe.
+
+Create one game asset: a royal golden fishing rod, the final and best upgrade.
+- Bright gold rod with carved Malaysian floral ornament and emerald green details
+- Emerald green wrapped grip with a gold end cap
+- Large ornate gold reel with one glowing teal crystal in the centre
+- Majestic and precious, with three small gold sparkles close to the rod
+
+Pose: the handle is at the bottom left and the rod tip is at the top right, seen from the side. Draw it chunky and short like a game icon: a THICK rod, a big round reel, a big hook. The rod bends gently at the tip. One short, clearly visible fishing line hangs from the tip with one red and white float and one hook, close to the rod.
+
+1:1 image, centred, filling about 85% of the width, whole object visible, nothing cut off at the edges. Simple strong silhouette that stays clear when shown very small on a phone.
+
+Background: one flat solid pure magenta colour (#FF00FF), completely even, also between the rod and the line. No shadow, no water, no fish, no hands, no glow spilling onto the background.
+No text, no letters, no numbers, no logo, no border. Only one object.
+```
