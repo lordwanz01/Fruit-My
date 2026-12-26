@@ -1,5 +1,6 @@
 // FRUIT MY · Pengembaraan Laut, phase 1 (owner approved 2026-12-25): the sea map, Laut Dalam (dive) and
 // Paya Bakau (traps). public.sea() decides every catch, trap and price; this file only plays and shows them.
+import {helpButton} from '../src/ui/help.js';
 import {sea as api} from '../src/online/backend.js';
 import {names,tiers,colors,tier,kg,artSrc,icon,SEA_HAVE} from './catalog.js';
 import {diveState,jellyX,twinX,sharkX,fishX,pearlX,pearlY,midY,zoneOf,STEP_MS,FLOOR,MAX_STEPS,ZONES,FLOW,JELLY,LEFT,RIGHT,GATE,TWIN,SHARK,SHIELD,MAGNET} from './dive.js';
@@ -65,10 +66,10 @@ async function ask(ui,action,args={}){
  finally{busy=false}
 }
 let timer=0;
-function screen(ui,cls,title,back,html){
+function screen(ui,cls,title,back,html,help=''){
  clearInterval(timer);const id=ui.clear(),w=ui.$('.jWorld');
  w.className='jWorld seaWorld '+cls;
- w.innerHTML=`${html}<div class="seaTop"><button id="seaBack" type="button" aria-label="Kembali"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>${title}</h2><b class="seaCoin">${icon('coin')}<span>${num(ui.state().coins)}</span></b></div>`;
+ w.innerHTML=`${html}<div class="seaTop"><button id="seaBack" type="button" aria-label="Kembali"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>${title}</h2>${help?helpButton(help):''}<b class="seaCoin">${icon('coin')}<span>${num(ui.state().coins)}</span></b></div>`;
  ui.$('#seaBack').onclick=()=>{if(busy)return;clearInterval(timer);sfx.ui?.('tap');back()};
  return id;
 }
@@ -87,7 +88,7 @@ export function map(ui){
  const id=screen(ui,'seaMap','Peta Laut',()=>{at='jeti';ui.home()},`<div class="seaStage"${bg('peta')}>
   ${PLACES.map((p,i)=>`<button type="button" class="seaPin${open(p)?'':' off'}" data-p="${i}" style="left:${p.x}%;top:${p.y}%"><i></i><b>${p.name}</b><small>${!p.id?'Akan datang':open(p)?p.id==='dalam'&&s.best?'Rekod '+Math.floor(s.best/100)+' m':p.id==='paya'&&s.traps.length?s.traps.length+' bubu dipasang':'Pergi':`${s.kinds} / ${s.need[p.id]} jenis ikan`}</small>${p.id==='paya'&&n?`<em class="jDot">${n}</em>`:''}</button>`).join('')}
   <span class="seaBoat" style="left:${here().b[0]}%;top:${here().b[1]}%">${pic('bot-'+s.boat)}</span></div>
-  <button type="button" id="seaShip" aria-label="Bot">${pic('bot-'+s.boat)}<span><b>Bot tahap ${s.boat}</b><small>${s.slots[s.boat-1]} bubu${s.boats[s.boat]?' · Naik taraf':''}</small></span></button>`);
+  <button type="button" id="seaShip" aria-label="Bot">${pic('bot-'+s.boat)}<span><b>Bot tahap ${s.boat}</b><small>${s.slots[s.boat-1]} bubu${s.boats[s.boat]?' · Naik taraf':''}</small></span></button>`,'sea');
  ui.$('#seaShip').onclick=()=>{sfx.ui?.('tap');ship(ui)};
  ui.d.querySelectorAll('.seaPin').forEach(b=>b.onclick=()=>{
   const p=PLACES[+b.dataset.p];
@@ -136,7 +137,7 @@ export function swamp(ui){
    const t=s.traps.find(t=>t.spot===i),full=t&&t.readyAt<=now(),hot=t?t.hot:s.hot.includes(i);
    return `<button type="button" class="seaSpot${t?full?' full':' set':''}${hot?' hot':''}" data-s="${i}" style="left:${x}%;top:${y}%" aria-label="Tempat ${i+1}">${hot?'<u></u><u></u><u></u>':''}${t?pic(full?'bubu-penuh':'bubu'):'<i>+</i>'}<small>${t?full?'Angkat!':clock(t.readyAt-now()):hot?'Berbuih':''}</small></button>`}).join('')}</div>
   <p class="seaHint">${ready(s)?'Bubu sudah penuh. Tekan untuk angkat!':s.traps.length<slots?`Tekan tempat kosong untuk pasang bubu <span>(${s.traps.length} / ${slots})</span>. Tempat berbuih beri 1 tangkapan lebih.`:'Semua bubu sudah dipasang. Main dahulu dan balik kemudian.'}</p>
-  ${ui.g.isAdmin&&s.traps.some(t=>t.readyAt>now())?'<button type="button" id="seaNow">Penuhkan sekarang (owner)</button>':''}`);
+  ${ui.g.isAdmin&&s.traps.some(t=>t.readyAt>now())?'<button type="button" id="seaNow">Penuhkan sekarang (owner)</button>':''}`,'paya');
  const nowBtn=ui.$('#seaNow');if(nowBtn)nowBtn.onclick=async()=>{if(await ask(ui,'ready'))swamp(ui)};
  timer=setInterval(()=>{
   if(ui.session()!==id)return clearInterval(timer);
@@ -215,7 +216,7 @@ export async function dive(ui){
   <div class="seaHud"><span class="seaLives"><i></i><i></i><i></i></span><b id="seaDepth">0 m</b><span class="seaCaught"><i class="f"></i><em>0</em><i class="p"></i><em>0</em></span></div>
   <div class="seaRule"><i></i>${ZONES.map(z=>`<s style="top:${z/FLOOR*100}%"></s>`).join('')}</div>
   <div class="seaIntro"><h3>Berani sampai 300 m?</h3><p>Seret jari ke kiri dan kanan.</p><ul><li><b>Bayang ikan</b>: sentuh untuk tangkap, sampai 5 ekor.</li><li><b>Mutiara</b>: 1 mutiara = ${s.pearl} coin (baki hari ini ${num(s.pearlLeft)}).</li><li><b>Kuasa</b>: perisai, magnet dan turbo.</li><li><b>Kena 3 kali</b>: separuh ikan dan mutiara terlepas. Tarik naik sebelum terlambat!</li></ul>${s.best?`<p class="seaBest">Rekod anda: ${Math.floor(s.best/100)} m</p>`:''}<button type="button" class="seaGold" id="seaStart">SELAM</button></div>
-  <button type="button" id="seaUpNow" hidden>TARIK NAIK</button>`);
+  <button type="button" id="seaUpNow" hidden>TARIK NAIK</button>`,'dalam');
  const cv=ui.$('canvas'),cx=cv.getContext('2d'),seen=readPrefs('sea_dive2',{}).n||0;
  const start=ui.$('#seaStart');if(seen>=3)ui.$('.seaIntro').classList.add('short');
  paint(cx,cv,null,0,0);
@@ -233,7 +234,7 @@ function play(ui,id,token,cv,cx,best){
  const fx={shake:0,pops:[],best,low:lowfx()};
  let trace='',aim=500,px=500,py=0,next=performance.now()+STEP_MS,done=false,raf=0,keys=0,zone=-1,chain=0,chainAt=0;
  ui.$('.seaRule').insertAdjacentHTML('beforeend',f.gaps.map((g,k)=>g?.type==='fish'?`<u data-f="${g.i}" style="top:${midY(k)/FLOOR*100}%"></u>`:'').join(''));
- back.hidden=true;up.hidden=false;
+ back.hidden=true;up.hidden=false;ui.$('.seaTop .helpQ').hidden=true;
  // A finger swipes from anywhere: the hook moves by the distance swiped (a little more), not to the finger. A mouse is followed.
  let hold=null;const GAIN=1.6;
  const clip=v=>Math.max(0,Math.min(1000,v));
