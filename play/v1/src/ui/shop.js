@@ -17,9 +17,11 @@ const now = g => Date.now() + (g.clock || 0);
 const klDay = g => new Date(now(g) + KL).toISOString().slice(0, 10);
 const art = name => `<img alt="" draggable="false" src="${new URL('../../assets/kedai/' + name + '.webp', import.meta.url).href}">`;
 
+const ZONE = [0, 8, 15, 27]; // from halfWidth() in jeti/catalog.js: 13 -> 14 / 15 / 16.5 for a Legendary
 const UPS = {
   gudang: { n: ['Gudang', 'Barn'], d: h => L(`Kebun simpan coin sehingga ${h} jam semasa anda tiada`, `The garden keeps coins for up to ${h} hours while you are away`), base: 8, u: ['jam', 'hours'] },
   beliung: { n: ['Beliung', 'Pickaxe'], d: x => L(`${x} batu setiap hari di Gua Kristal`, `${x} rocks a day in the Crystal Cave`), base: 30, u: ['batu', 'rocks'] },
+  joran: { n: ['Joran', 'Fishing Rod'], d: x => x ? L(`Zon ikan ${ZONE[x]}% lebih luas untuk Legendary ke atas${x > 1 ? ', tali lebih tahan' : ''}`, `Fish zone ${ZONE[x]}% wider for Legendary and rarer${x > 1 ? ', stronger line' : ''}`) : L('Ikan jarang lebih senang dikawal di Jeti Rimba', 'Rare fish are easier to control at the Jungle Jetty'), base: 0, next: x => L(`zon ikan +${ZONE[x]}%${x === 2 ? ', tali lebih tahan' : ''}`, `fish zone +${ZONE[x]}%${x === 2 ? ', stronger line' : ''}`) },
   kaunter: { n: ['Kaunter Gerai', 'Stall Counter'], d: x => L(`${x} pelanggan setiap hari di Gerai`, `${x} customers a day at the Stall`), base: 6, u: ['pelanggan', 'customers'] },
 };
 
@@ -42,10 +44,10 @@ function daily(g, s) {
   }).join('')}</div>`;
 }
 function upgrades(g, s) {
-  return `<p class="lead">${L('Beli sekali, kekal selamanya.', 'Buy once, keep for ever.')}</p><div class="list">${Object.entries(UPS).map(([k, u]) => {
+  return `<p class="lead">${L('Beli sekali, kekal selamanya.', 'Buy once, keep for ever.')}</p><div class="list">${Object.entries(UPS).filter(([k]) => s.upgrades[k]).map(([k, u]) => {
     const lv = s.up[k] || 0, cfg = s.upgrades[k], max = cfg.price.length, at = l => u.base + (l ? cfg.add[l - 1] : 0);
     return `<div class="row shRow shUp${lv ? ' own' : ''}" data-k="${k}"><span class="shPic">${art(k + '-' + Math.max(1, lv))}</span><span class="grow"><b>${L(...u.n)}</b><span class="shDots" role="img" aria-label="${L('Tahap', 'Level')} ${lv}/${max}">${cfg.price.map((_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</span><small>${u.d(at(lv))}</small>${
-      lv < max ? `<small class="shLeft">${L('Seterusnya', 'Next')}: ${at(lv)} → ${at(lv + 1)} ${L(...u.u)}</small>` : ''}</span>${
+      lv < max ? `<small class="shLeft">${L('Seterusnya', 'Next')}: ${u.next ? u.next(lv + 1) : `${at(lv)} → ${at(lv + 1)} ${L(...u.u)}`}</small>` : ''}</span>${
       lv < max ? price(g, cfg.price[lv], `data-up="${k}"`) : `<button class="pbtn alt" disabled>${L('Penuh', 'Max')}</button>`}</div>`;
   }).join('')}</div>`;
 }

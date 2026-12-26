@@ -2132,3 +2132,10 @@ body.lowfx .shUp.new .shPic *,body.lowfx .shUp.new .shPic:after,body.lowfx .shPa
 .tutGuide.soft .tutDim,.tutGuide.soft .tutCard,.tutGuide.soft .tutRing{pointer-events:none}
 .tutGuide.soft .tutDim{background:rgba(1,16,22,.3)}
 .tutGuide.soft .tutBtns .pbtn{pointer-events:auto}
+
+/* Hatch 5 or 10 eggs */
+.hatchMany{display:flex;gap:8px;margin-top:7px}
+.hatchBar .hatchMany button{flex:1;min-height:44px;font-size:15px;white-space:nowrap;padding-inline:6px}
+.hatchBar>.btnrow{margin-top:7px}
+.petNew{position:absolute;top:5px;right:6px;z-index:2;padding:1px 6px;border-radius:99px;background:#f3c74f;color:#2a1a00;font:700 10px Fredoka,sans-serif;font-style:normal}
+@media(prefers-reduced-motion:no-preference){.manyGot .petStack{animation:gotIn .38s cubic-bezier(.2,1.5,.4,1) backwards;animation-delay:calc(var(--d)*70ms)}@keyframes gotIn{from{opacity:0;transform:scale(.5)}}}

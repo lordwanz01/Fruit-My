@@ -1,6 +1,6 @@
 import {sideTiles} from '../src/ui/sideTiles.js';
 import {jetty} from '../src/online/backend.js';
-import {poseSrc,names,tiers,colors,tier,kg,art,step,pose,dressPoses,icon,weights,pct,rare,JETI,KELONG,isFish,artSrc,target,halfWidth,surges,surging,fightState,FULL,START,badges,badgeSet,medal,missionText} from './catalog.js';
+import {poseSrc,names,tiers,colors,tier,kg,art,step,speed,pose,dressPoses,icon,weights,pct,rare,JETI,KELONG,isFish,artSrc,target,halfWidth,surges,surging,fightState,FULL,START,badges,badgeSet,medal,missionText} from './catalog.js';
 import {fishing,cinematic} from './effects.js';
 import {sfx} from '../src/audio/sfx.js';
 import {t} from '../src/i18n.js';
@@ -12,7 +12,7 @@ import {bossUi} from './boss.js';
 import {seaTile,seaReady} from './sea.js';
 import {petArt} from '../src/ui/pets.js';
 import * as finders from '../src/ui/finders.js';
-import {helpButton} from '../src/ui/help.js';
+import {helpButton,helpData} from '../src/ui/help.js';
 const buzz=p=>haptics.buzz(p);
 // Window to strike after the bite mark appears (generous for touch latency).
 const STRIKE_MS=850;
@@ -141,6 +141,15 @@ export function install(g,api=jetty){
  const progressOf=(m,d)=>m.id==='catch'?d.catch:m.id==='rare'?d.rare:m.id==='combo'?d.combo:0;
  const claimable=()=>{const d=state?.daily;if(!d)return 0;return (d.missions||[]).filter((m,i)=>!((d.claimed>>i)&1)&&progressOf(m,d)>=m.goal).length};
  let pendingNote='';
+ // A rare fish got away: the Kedai sells a better rod.
+ const rodTip=l=>l>=3&&(state?.rod??3)<3?' Joran lebih kuat ada di Kedai › Naik Taraf.':'';
+ // The combo says what it is for: how many more fish until the next coin bonus. A tap explains it.
+ function comboPill(){
+   const d=state.daily||{},steps=Object.entries(d.comboBonus||{}).map(([k,v])=>[+k,v]).sort((a,b)=>a[0]-b[0]);
+   Object.assign(helpData,{combo:state.combo,steps,left:d.comboLeft});
+   const next=d.comboLeft===0?null:steps.find(([k])=>k>state.combo);
+   return '<button type="button" class="jCombo" data-help="combo"><b>Combo ×'+state.combo+'</b>'+(next?'<small>'+(next[0]-state.combo)+' lagi: +'+Math.min(next[1],d.comboLeft??next[1])+' coin</small>':'')+'</button>';
+ }
  // Red "!" on the Mancing tile: a reward waits, or today's missions are new and unseen.
  const SEEN='guest_play_jeti_seen',mytDay=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kuala_Lumpur'});
  function alertDot(){
@@ -154,14 +163,14 @@ export function install(g,api=jetty){
    scene();phase=next;
    power=0;
    const render=fishing($('canvas'),$('.jHero'),poses);
-   fx={};
+   fx={rod:state?.rod||0};
    animate(now=>render(now,phase,power,holding,release,fx));
  }
  // Weekly boss fish (boss.js). begin() casts at the boss, then the normal fight follows.
  const boss=bossUi({g,d,trigger,$,home:n=>home(n),button,bind,note:jNote,tierUp:()=>palDo('cheer'),
    panel(html){scene();phase='panel';$('.jWorld').innerHTML='<section class="jBossSec">'+button('Return','← Jeti')+html+'</section>';bind('Return',()=>home());return session},
    begin(){stage('waiting');power=85;release=performance.now();sfx.fishing('cast');return session},
-   fight:data=>{sfx.fishing('bite');fight(data)},session:()=>d.open?session:-1,setCoins(n){if(state)state.coins=n}});
+   gear:()=>1+(state?.rod||0),fight:data=>{sfx.fishing('bite');fight(data)},session:()=>d.open?session:-1,setCoins(n){if(state)state.coins=n}});
  // Sea map, Laut Dalam and Paya Bakau (sea.js) draw inside this same dialog.
  const ui={g,d,$,note:jNote,home:n=>home(n),state:()=>state,reveal:(c,after)=>reveal(c,false,after),
    clear(){scene();phase='panel';return session},session:()=>d.open?session:-1,
@@ -170,13 +179,18 @@ export function install(g,api=jetty){
  function home(note='Tekan dan tahan untuk baling'){
    if(pendingNote){note=pendingNote;pendingNote=''}
    stage('idle');
-   if(practice===null){boss.banner();if(state.sea?.kinds)seaTile(ui)}
+   // The left column stacks by itself: practice label, boss, combo, sea map and "?" never cover each other.
+   $('.jWorld').insertAdjacentHTML('beforeend','<div class="jSide"></div>');
+   const side=$('.jSide'),add=html=>side.insertAdjacentHTML('beforeend',html);
+   if(practice!==null)add('<div class="jTrain">LATIHAN · '+(practiceItem!==null?names[practiceItem]:tiers[practice].toUpperCase())+' · <span>masuk ke akaun anda</span></div>');
+   else boss.banner();
+   if(state.combo>=2&&practice===null)add(comboPill());
+   if(practice===null&&state.sea?.kinds)seaTile(ui);
+   add(helpButton('jetty'));
    $('main').innerHTML=shortcut('Missions','coin','Misi')+shortcut('Index','book','Koleksi')+shortcut('Rank','cup','Ranking')+shortcut('Odds','gem','Peluang');
    if(claimable())$('#jMissions').insertAdjacentHTML('beforeend','<i class="jDot">'+claimable()+'</i>');
    bind('Missions',()=>panel('Misi'));
-   if(state.combo>=2)$('.jWorld').insertAdjacentHTML('beforeend','<div class="jCombo">Combo ×'+state.combo+'</div>');
    bind('Odds',()=>panel('Peluang'));
-   $('.jWorld').insertAdjacentHTML('beforeend',helpButton('jetty'));
    $('main').insertAdjacentHTML('beforeend',shortcut('Aqua',16,'Akuarium'));bind('Aqua',()=>aquariumPanel());
    // Owner only (the server says who is an admin): practise Legendary, Mythic and Secret fights.
    if(g.online&&g.social)(g.isAdmin??=g.social.admin('whoami').then(r=>!!r?.admin,()=>false)).then(ok=>{
@@ -184,7 +198,6 @@ export function install(g,api=jetty){
      $('main').insertAdjacentHTML('beforeend',shortcut('Practice','cup',practice===null?'Latihan':'Tamat'));
      bind('Practice',()=>{if(practice!==null){practice=null;practiceItem=null;home('Latihan tamat. Kembali memancing biasa.')}else practicePick()});
    });
-   if(practice!==null)$('.jWorld').insertAdjacentHTML('beforeend','<div class="jTrain">LATIHAN · '+(practiceItem!==null?names[practiceItem]:tiers[practice].toUpperCase())+' · <span>masuk ke akaun anda</span></div>');
    $('footer').innerHTML='<output></output><div>'+shortcut('Bag','basket','Beg Ikan')+button('Cast',hook+'BALING')+shortcut('Sell','purse','Jual')+'</div>';
    $('output').textContent=note;
    bind('Index',()=>panel('Koleksi'));bind('Bag',()=>panel('Beg Ikan'));bind('Sell',()=>panel('Jual'));
@@ -193,15 +206,16 @@ export function install(g,api=jetty){
    bind('MoreCoins',()=>{if(phase==='idle')panel('Jual')});
    controls($('#jCast'),charge,cast);
  }
- function controls(el,down,up){
+ // area: where a finger may press (the button itself unless given). down/up get the time of the touch.
+ function controls(el,down,up,area=el){
    let key=null;
-   el.onpointerdown=e=>{if(key!==null||e.button!==0)return;key=e.pointerId;el.setPointerCapture(key);down()};
-   el.onlostpointercapture=el.onpointerup=el.onpointercancel=e=>{if(key===e.pointerId){key=null;up()}};
-   el.onkeydown=e=>{if(!e.repeat&&[' ','Enter'].includes(e.key)&&key===null){e.preventDefault();key='key';down()}};
-   el.onkeyup=()=>{if(key==='key'){key=null;up()}};
-   el.onblur=()=>{if(key!==null){key=null;up()}};
-   el.oncontextmenu=e=>e.preventDefault();
-   el.onselectstart=e=>e.preventDefault();
+   area.onpointerdown=e=>{if(key!==null||e.button!==0||area!==el&&e.target.closest('#jBack,.helpQ'))return;key=e.pointerId;area.setPointerCapture(key);down(e.timeStamp)};
+   area.onlostpointercapture=area.onpointerup=area.onpointercancel=e=>{if(key===e.pointerId){key=null;up(e.timeStamp)}};
+   el.onkeydown=e=>{if(!e.repeat&&[' ','Enter'].includes(e.key)&&key===null){e.preventDefault();key='key';down(e.timeStamp)}};
+   el.onkeyup=e=>{if(key==='key'){key=null;up(e.timeStamp)}};
+   el.onblur=()=>{if(key==='key'){key=null;up()}};
+   area.oncontextmenu=e=>e.preventDefault();
+   area.onselectstart=e=>e.preventDefault();
  }
  let t0,power;
  function charge(){
@@ -229,9 +243,9 @@ export function install(g,api=jetty){
    wary=0;
    if(practice!==null){
      const hex=Array.from({length:32},()=>'0123456789abcdef'[Math.floor(Math.random()*16)]).join('');
-     return landed({token:hex,level:practice,wait:4000+Math.floor(Math.random()*5000)});
+     return landed({token:hex,level:practice,gear:1+(state?.rod||0),wait:4000+Math.floor(Math.random()*5000)});
    }
-   request('cast',{},landed);
+   request('cast',{v:2},landed);
  }
  function landed(data){
      const id=session;
@@ -323,7 +337,8 @@ export function install(g,api=jetty){
    const strike=$('#jStrike');strike.classList.add('jNow');strike.style.setProperty('--strike',STRIKE_MS+'ms');
    let done=false;
    const hit=e=>{
-     e?.preventDefault?.();
+     // The lake itself is TARIK once the fight starts: this tap must not count as a pull.
+     e?.preventDefault?.();e?.stopPropagation?.();
      if(done||id!==session)return;done=true;clearTimeout(strikeTimer);
      mark.remove();haptics.stop();buzz(35);fight(data);
    };
@@ -336,11 +351,11 @@ export function install(g,api=jetty){
      home('Terlalu lambat! Ikan lari. Sentap sebaik nampak tanda !');
    },STRIKE_MS);
  }
- function fight({token,level,item,onEnd}){
+ function fight({token,level,item,onEnd,gear=0}){
    phase='fight';
    const world=$('.jWorld');world.classList.add('jPull','jL'+level);
    world.style.setProperty('--tone',colors[level]);
-   const list=surges(level,token),f=fightState(level,list);
+   const list=surges(level,token),f=fightState(level,list,gear);
    // No time limit: keep the golden float in the fish zone to fill the catch meter.
    // Outside the zone the meter drains, and an empty meter lets the fish escape.
    // The real prize stays secret until it is landed (the server decides it at the cast), so
@@ -349,20 +364,37 @@ export function install(g,api=jetty){
    $('footer').innerHTML='<div class="jMeter"><div class="jCaption"><b>'+(onEnd?'BOS':tiers[level].toUpperCase())+'</b><span>Ikut ikan!</span><strong class="jPct">'+Math.floor(START/10)+'%</strong></div>'+
      '<div class="jBar"><i><img alt=""'+sil+' src="./v1/jeti/art/'+sample+'.webp"></i><b></b><u class="jArrow"></u></div>'+
      '<div class="jCatch"><div class="jScore"><em></em><i></i></div><img alt=""'+sil+' src="./v1/jeti/art/'+sample+'.webp"></div>'+
-     '<small>Tahan TARIK, pelampung ke kanan. Lepas, ke kiri. '+(onEnd?'Penuhkan meter untuk 100 kerosakan.':'Penuhkan meter untuk tangkap.')+'</small></div>'+
+     '<small>Tahan di mana-mana: ke kanan. Lepas: ke kiri. '+(onEnd?'Penuhkan meter untuk 100 kerosakan.':'Penuhkan meter untuk tangkap.')+'</small></div>'+
      // The line's strain lives on the button you hold: a separate gauge leaves the label visible.
      button('Pull','<span class="jPullTxt">'+hook+'TARIK</span><small class="jLineTxt">Tali selamat</small><span class="jTensionTrack"><i class="jStrain"></i></span>');
    const meter=$('.jMeter'),bar=$('.jBar'),marker=$('.jBar b'),zone=$('.jBar i'),score=$('.jScore em'),
      label=$('.jCaption span'),arrow=$('.jArrow'),pct=$('.jPct'),catchRow=$('.jCatch'),pull=$('#jPull'),strain=$('.jStrain'),lineTxt=$('.jLineTxt');
    const leapImg=prepare(sample);
-   zone.style.width=2*halfWidth(level)+'%';
+   zone.style.width=2*halfWidth(level,gear)+'%';
    let nextClick=0,lastNote=Math.floor(6*START/FULL),nextBuzz=0,nextJolt=performance.now()+600,nextStrain=0,nextWarn=0;
-   controls($('#jPull'),()=>{holding=true;nextClick=0},()=>holding=false);
-   let trace='',next=performance.now()+100;
+   // Every touch is noted with its own time, so a step counts what the finger really did in those
+   // 0.1 s even when the phone draws late (a short tap is never lost).
+   const touch=[[0,false]];
+   const press=(on,at=performance.now())=>{holding=on;touch.push([Math.max(at,touch.at(-1)[0]),on]);pull.classList.toggle('jHeld',on)};
+   const heldIn=(from,to)=>{
+     let ms=0;
+     for(let i=0;i<touch.length;i++){const a=Math.max(from,touch[i][0]),b=Math.min(to,touch[i+1]?.[0]??to);if(touch[i][1]&&b>a)ms+=b-a}
+     while(touch.length>1&&touch[1][0]<=to)touch.shift();
+     return ms>=(to-from)/2;
+   };
+   // The whole lake is the TARIK button: the thumb never has to look for it.
+   controls(pull,at=>{press(true,at);nextClick=0},at=>press(false,at),world);
+   let trace='',next=performance.now()+100,drawn=next,shown=f.pos,width=0,seen=-1;
+   marker.style.left=zone.style.left='0';
+   const letGo=()=>{holding=false;world.onpointerdown=null};
    function tick(now){
+     // The phone stopped drawing (a call, another app): the fight waits instead of running on.
+     if(now-drawn>400)next+=now-drawn-50;
+     const dt=Math.min(100,Math.max(0,now-drawn));drawn=now;
      while(now>=next&&!f.end){
-       trace+=holding?'1':'0';next+=100;
-       f.advance(holding);
+       const held=heldIn(next-100,next);
+       trace+=held?'1':'0';next+=100;
+       f.advance(held);
        const n=f.n,s=surging(list,n);
        // The fish surges: a hard jolt, the meter shakes, the fish leaps and the target jumps away.
        if(s&&n===s.start){fx.jump={at:performance.now(),dir:s.dir,img:leapImg,sil:!known,tone:colors[level]};buzz([90,40,140]);sfx.fishing('surge');meter.classList.remove('jJolt');void meter.offsetWidth;meter.classList.add('jJolt')}
@@ -376,28 +408,31 @@ export function install(g,api=jetty){
        if(f.inside&&now>=nextBuzz){buzz(7);nextBuzz=now+320}
      }
      if(f.end==='snap'){
-       holding=false;cancelAnimationFrame(frame);
+       letGo();cancelAnimationFrame(frame);
        phase='settle';world.classList.remove('jL'+level,'jPull');
        haptics.stop();sfx.fishing('snap');buzz([200,60,60]);
        if(onEnd){onEnd(trace,f);return}
        if(state&&practice===null)state.combo=0;
-       home('Tali putus! Lepaskan butang TARIK apabila amaran “Tali hampir putus!” muncul.');
+       home('Tali putus! Lepaskan bila amaran “Tali hampir putus!” muncul.'+rodTip(level));
        return;
      }
      // Legendary and above: the fish jolts the rod now and then.
      if(level>=4&&now>=nextJolt){buzz(level>=5?45:25);nextJolt=now+(level>=6?900:1300)}
      const n=f.n,k=Math.max(0,1-(next-now)/100);
-     const shown=f.pos+(step(f.pos,holding,level)-f.pos)*k;
-     marker.style.left=shown+'%';
+     // The float glides to where it is going, at most a little faster than it can swim: no jumps
+     // when the finger goes down or up between two steps.
+     const goal=f.pos+(step(f.pos,holding,level,gear)-f.pos)*k,reach=speed(level,gear)*2.2*dt/100;
+     shown+=Math.max(-reach,Math.min(reach,goal-shown));
+     if(!width||n%10===0&&n!==seen)width=bar.clientWidth;
+     marker.style.transform='translateX('+shown*width/100+'px)';
      const aim=target(level,n,list)*(1-k)+target(level,n+1,list)*k;
-     zone.style.left=aim+'%';
-     const safe=Math.abs(shown-aim)<=halfWidth(level);
+     zone.style.transform='translateX('+aim*width/100+'px)';
+     const safe=Math.abs(shown-aim)<=halfWidth(level,gear);
      bar.classList.toggle('safe',safe);
-     score.style.width=f.meter/10+'%';
+     if(n!==seen){seen=n;score.style.width=f.meter/10+'%';strain.style.width=f.tension+'%'}
      const low=f.meter<FULL/4;
      catchRow.classList.toggle('jLow',low);catchRow.classList.toggle('jUp',safe);
      fx.tension=f.tension;
-     strain.style.width=f.tension+'%';
      pull.classList.toggle('jTaut',f.tension>=40&&f.tension<70);pull.classList.toggle('jDanger',f.tension>=70);
      const p=Math.floor(f.meter/10)+'%';if(pct.textContent!==p)pct.textContent=p;
      const r=f.tension>=70?'Tali hampir putus! Lepas!':f.tension>=40?'Tali tegang':'Tali selamat';
@@ -414,7 +449,7 @@ export function install(g,api=jetty){
        if(note>lastNote){lastNote=note;sfx.fishing('bar',note);buzz(18)}
        frame=requestAnimationFrame(tick);return;
      }
-     holding=false;
+     letGo();
      phase='settle';world.classList.remove('jL'+level);
      const won=f.end==='catch';
      if(onEnd){onEnd(trace,f);return}
@@ -441,7 +476,7 @@ export function install(g,api=jetty){
          if(!old)c.first=true;else if(isFish(c.id)&&old.best>0&&c.weight>old.best)c.record=old.best}
        if(result.catch&&result.bonus>0)pendingNote='Combo ×'+result.combo+'! Bonus +'+result.bonus+' coin';
        else if(result.catch&&result.combo>=2)pendingNote='Combo ×'+result.combo+' · teruskan!';
-       if(result.catch)reveal(result.catch);else{sfx.fishing('miss');buzz(160);home('Ikan terlepas! Kekalkan pelampung dalam zon ikan supaya meter tidak kosong.');palDo('sad')}});
+       if(result.catch)reveal(result.catch);else{sfx.fishing('miss');buzz(160);home('Ikan terlepas! Kekalkan pelampung dalam zon ikan.'+rodTip(level));palDo('sad')}});
    }frame=requestAnimationFrame(tick);
  }
  function reveal(c,preview=false,after=null){

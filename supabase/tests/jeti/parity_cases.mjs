@@ -5,9 +5,9 @@ import {fightState,surges,target,judge,bossDamage} from '../../../play/v1/jeti/c
 const N=+process.argv[2]||700,rows=[];
 let catches=0,snaps=0;
 for(let c=0;c<N;c++){
-  const lvl=c%7,tok=randomUUID(),list=surges(lvl,tok),style=Math.floor(c/7)%5,delay=Math.floor(c/35)%4;
+  const lvl=c%7,tok=randomUUID(),list=surges(lvl,tok),style=Math.floor(c/35)%5,delay=Math.floor(c/175)%4,gear=Math.floor(c/7)%5;
   // players: 0 careful, 1 sloppy (overshoots), 2 holder (snaps), 3 random taps, 4 quits early
-  const f=fightState(lvl,list);let tr='',held=false;
+  const f=fightState(lvl,list,gear);let tr='',held=false;
   const stop=style===4?10+Math.floor(Math.random()*120):600;
   while(!f.end&&tr.length<stop){
     const tg=target(lvl,Math.max(1,f.n+1-delay),list);
@@ -17,8 +17,8 @@ for(let c=0;c<N;c++){
     else held=Math.random()<.5;
     tr+=held?'1':'0';f.advance(held);
   }
-  const end=judge(lvl,tok,tr),ok=end==='catch';catches+=ok;snaps+=end==='snap';
-  rows.push(`('${tok}',${lvl},'${tr}',${ok},${bossDamage(lvl,tok,tr)})`);
+  const end=judge(lvl,tok,tr,gear),ok=end==='catch';catches+=ok;snaps+=end==='snap';
+  rows.push(`('${tok}',${lvl},'${tr}',${ok},${bossDamage(lvl,tok,tr,gear)},${gear})`);
 }
 console.log(`-- ${N} fights: ${catches} catches, ${snaps} snapped lines`);
-console.log('insert into pg_temp.cases(token,lvl,trace,expect,dmg) values\n'+rows.join(',\n')+';');
+console.log('insert into pg_temp.cases(token,lvl,trace,expect,dmg,gear) values\n'+rows.join(',\n')+';');

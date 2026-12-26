@@ -68,6 +68,18 @@ function myPets(st){
  <p class="note">${L('Tekan pet untuk memilih. Tile ×N menjual semua salinan. Pet yang dipakai tidak boleh dijual.','Tap pets to choose them. A ×N tile sells every copy. The equipped pet cannot be sold.')}</p></div>`:'';
  return `<div class="petFilterRow">${chips}${tog}</div><div class="petStacks${multi?' multi':''}">${list.map(s=>`<button class="petStack${s.eq?' on':''}${multi&&picks.has(s.key)?' picked':''}" data-key="${esc(s.key)}" ${multi&&s.eq?'disabled':''} data-index="${s.i}" data-tier-pet="${s.p.rarity}">${petArt(s.p)}${finders.badgeFor('pet:'+s.p.id)}${s.n>1?`<i class="petN">×${s.n}</i>`:''}${s.eq?`<i class="petEq">${t('Equipped')}</i>`:''}<b>${s.p.nick?esc(s.p.nick):s.p.name}</b><small>${s.p.shiny?'✦ Shiny':s.p.rarity}</small></button>`).join('')}</div>`+bar;
 }
+/** Sells any number of seeds or pets, 200 at a time (the most one request may carry). */
+export async function sellAll(g,{seeds=[],pets=[]},step){
+ const all=[...seeds.map(x=>['seeds',x]),...pets.map(x=>['pets',x])];let gain=0,count=0;
+ for(let i=0;i<all.length;i+=200){
+  const part=all.slice(i,i+200),pick=k=>part.filter(x=>x[0]===k).map(x=>x[1]);
+  if(i)step?.(count);
+  const r=await g.act('sellMany',{seeds:pick('seeds'),pets:pick('pets')});
+  if(!r)break;
+  gain+=r.gain;count+=r.count;
+ }
+ return count?{gain,count}:null;
+}
 export function nursery(h,tab='nature',scroll=0){
  const g=h.game,st=g.state,own=tab==='mine',egg=EGGS[tab];
  h.petTab=tab;  // Back returns to this tab
@@ -83,7 +95,7 @@ export function nursery(h,tab='nature',scroll=0){
  ${own?owned||'<p class="lead">Hatch your first companion from either egg. Your first pet equips automatically.</p>':`
  <div class="nestInfo"><span>${t(eggPets+' / 14 discovered')}</span><span>✦ Shiny ${SHINY.shiny}%</span></div>
  <div class="petGrid">${pets.map(p=>card(p,found.has(p.id))).join('')}</div>
- <div class="hatchBar"><button class="pbtn" data-hatch>${firstEggFree(st)?t('Hatch '+egg.name+' · FREE'):`Hatch ${egg.name} · ${amount(egg.price)} coins`}</button></div>`}
+ <div class="hatchBar"><button class="pbtn" data-hatch>${firstEggFree(st)?t('Hatch '+egg.name+' · FREE'):`Hatch ${egg.name} · ${amount(egg.price)} coins`}</button>${firstEggFree(st)?'':`<div class="hatchMany">${[5,10].map(n=>`<button class="pbtn alt" data-hatchn="${n}">×${n} · ${amount(egg.price*n)}</button>`).join('')}</div>`}</div>`}
  `,el=>{
  el.scrollTop=scroll;
  el.querySelectorAll('[data-egg]').forEach(b=>b.onclick=()=>nursery(h,b.dataset.egg));
@@ -108,7 +120,7 @@ export function nursery(h,tab='nature',scroll=0){
    if(Date.now()>armed){armed=Date.now()+3000;ps.classList.add('armed');ps.textContent=L('Tekan lagi · jual ','Tap again · sell ')+chosen.length+' · +'+amount(gain);sfx.ui('tap');
     setTimeout(()=>{if(ps.isConnected&&Date.now()>armed){ps.classList.remove('armed');ps.textContent=L('Jual pilihan','Sell chosen')}},3100);return}
    armed=0;ps.disabled=true;
-   const r=await g.act('sellMany',{pets:chosen.map(x=>({pet:x.i,petId:x.p.id}))});
+   const r=await sellAll(g,{pets:chosen.sort((a,b)=>b.i-a.i).map(x=>({pet:x.i,petId:x.p.id}))},n=>{if(ps.isConnected)ps.textContent=L('Menjual… ','Selling… ')+n+' / '+chosen.length});
    if(!r){if(ps.isConnected)ps.disabled=false;return}
    picks.clear();sfx.collect?.();haptics.buzz([20,40,30]);
    h.toast(L('Dijual ','Sold ')+r.count+L(' pet · +',' pets · +')+amount(r.gain)+L(' coin',' coins'));
@@ -118,6 +130,7 @@ export function nursery(h,tab='nature',scroll=0){
  el.querySelectorAll('[data-pf]').forEach(b=>b.onclick=()=>{sfx.ui('tap');mineFilter=b.dataset.pf;nursery(h,'mine',0)});
  const hatch=el.querySelector('[data-hatch]');
  if(hatch){hatch.onclick=()=>hatchEgg(h,tab,hatch,el.scrollTop);holdHatch(hatch)}
+ el.querySelectorAll('[data-hatchn]').forEach(b=>{b.onclick=()=>hatchMany(h,tab,b,+b.dataset.hatchn,el.scrollTop);holdHatch(b)});
  },'pets');
 }
 // Eggs can be hatched once every 3 s (the server refuses faster hatches);
@@ -133,6 +146,38 @@ function holdHatch(btn){
   else{btn.disabled=false;btn.textContent=t(label)}
  };
  tick();
+}
+const rank=r=>ORDER.length-ORDER.indexOf(r);
+// Five or ten eggs in one go. The rare ones get their cinematic first (tap to close), then every pet is shown.
+async function hatchMany(h,tab,btn,n,scroll){
+ const g=h.game,egg=EGGS[tab],cost=egg.price*n;
+ if(h.hatching)return;
+ if(g.state.coins<cost)return sfx.error(),h.toast('Need '+amount(cost-g.state.coins)+' more coins');
+ if(Date.now()<hatchReadyAt)return holdHatch(btn);
+ const known=new Set(g.state.petsFound.map(p=>p.id));
+ h.hatching=true;const all=[...document.querySelectorAll('.hatchBar button')];all.forEach(b=>b.disabled=true);
+ try{
+  const r=await g.act('hatchMany',{egg:tab,n});
+  if(!r)return;
+  hatchReadyAt=Date.now()+HATCH_COOLDOWN_MS;
+  const pets=r.state.pals.slice(-n),best=[...pets].sort((a,b)=>rank(b.rarity)-rank(a.rarity)||!!b.shiny-!!a.shiny);
+  g.checkAchievements?.();
+  const show=best.filter(p=>CINEMATIC.has(p.rarity));
+  for(const p of g.roll?.present?show:[]){
+   const fdr=g.online&&(p.rarity==='mythic'||p.rarity==='secret')?import('./finders.js').then(f=>f.fresh(f.key('pet',p.id))).catch(()=>0):null;
+   g.roll.present({pet:p.id,name:p.name,rarity:p.rarity,shiny:!!p.shiny,egg:eggName(p.egg),fdr},t('New companion'));
+   await new Promise(ok=>{const iv=setInterval(()=>{if(!g.roll.endReveal&&!document.hidden){clearInterval(iv);ok()}},120)});
+  }
+  if(!show.length)sfx.hatch(best.some(p=>p.shiny),matchMedia('(prefers-reduced-motion: reduce)').matches);
+  if(!h.sheetOpen||!btn.isConnected)return h.toast(L(`${n} telur menetas! Lihat di Pet saya.`,`${n} eggs hatched! See My pets.`));
+  const back=n,cost2=amount(cost);
+  h.openSheet(`<h2>${L(n+' telur menetas!',n+' eggs hatched!')}</h2><div class="petStacks manyGot">${best.map((p,i)=>`<div class="petStack" data-tier-pet="${p.rarity}" style="--d:${i}">${petArt(p)}<b>${p.name}</b><small>${p.shiny?'Shiny ':''}${p.rarity}</small>${known.has(p.id)?'':`<i class="petNew">${L('Baharu','New')}</i>`}</div>`).join('')}</div>
+  <div class="hatchBar"><button class="pbtn" data-again>${L('Tetas lagi','Hatch again')} ×${back} · ${cost2}</button><div class="btnrow"><button class="pbtn alt" data-mine>${L('Pet saya','My pets')}</button><button class="pbtn alt" data-back>${L('Kembali','Back')}</button></div></div>`,el=>{
+   const a=el.querySelector('[data-again]');a.onclick=()=>hatchMany(h,tab,a,n,scroll);holdHatch(a);
+   el.querySelector('[data-mine]').onclick=()=>nursery(h,'mine');
+   el.querySelector('[data-back]').onclick=()=>nursery(h,tab,scroll);
+  },'pet-preview');
+ }finally{h.hatching=false;all.forEach(b=>{if(b.isConnected){b.disabled=false;holdHatch(b)}})}
 }
 // Buys one egg on the server, then shows the new pet. Legendary, Mythic and
 // Secret pets get the same cinematic and sound as fruit rolls (tap to close).

@@ -42,13 +42,17 @@ export function draw(value){
 // 100 ms replay steps shared with the SQL function (public.jetty 'finish'). A moving shoal pulls the target.
 // No time limit: the catch meter fills while the float is inside the fish zone and drains outside it.
 // Full meter: caught. Empty meter: the fish escapes. Holding TARIK too long snaps the line.
-export const halfWidth=l=>l<4?16-1.5*l:15-l;
+// gear is fixed by the server at the cast: 1 = plain rod, 2-4 = Joran level 1-3 (0 = rules before 2026-12-26).
+// A better rod widens the fish zone and, from level 2, eases the line. It never changes the odds.
+export const halfWidth=(l,gear=0)=>(l<4?16-1.5*l:15-l)+(gear?(l<4?1:2)+[0,1,2,3.5][gear-1]:0);
 export const centre=(l,n)=>50+Math.round((4+2*l)*Math.sin(n*(.09+.018*l)));
-export const step=(p,held,l)=>Math.max(0,Math.min(100,p+(held?1:-1)*(3+.5*l)));
+export const speed=(l,gear=0)=>gear&&l>3?4.5:3+.5*l;
+export const step=(p,held,l,gear=0)=>Math.max(0,Math.min(100,p+(held?1:-1)*speed(l,gear)));
 export const FULL=1000,START=300,MAX_STEPS=600;
 // Meter per step: gain inside the zone, loss outside. Rarer fish fill slower (longer fights).
 export const gain=l=>l<4?24-3*l:15-l;
 export const loss=l=>l<4?8+l:6;
+export const GRACE=10; // the first second never drains the meter: time to move the thumb to TARIK
 // Fish surges (Rare and above): the target jumps for 0.5 s, again and again through the fight.
 // Fixed by the cast token, so the server replays exactly the same fight.
 const HEX='0123456789abcdef';
@@ -66,20 +70,20 @@ export function target(l,n,list=[]){
  const s=surging(list,n),off=s?s.dir*Math.floor((8+l)*SHAPE[n-s.start]/2):0;
  return Math.max(16,Math.min(84,centre(l,n)+off));
 }
-export const inside=(p,l,n,list=[])=>Math.abs(p-target(l,n,list))<=halfWidth(l);
+export const inside=(p,l,n,list=[],gear=0)=>Math.abs(p-target(l,n,list))<=halfWidth(l,gear);
 // Line tension 0-100: holding strains it by 4 + half the tier per step (+3 in a surge), letting go eases it.
-export const tense=(v,held,l,surge)=>Math.max(0,Math.min(100,v+(held?4+(l>>1)+(surge?3:0):-(9+l))));
+export const tense=(v,held,l,surge,gear=0)=>Math.max(0,Math.min(100,v+(held?4+(l>>1)-(gear>2?1:0)+(surge?3:0):-(9+l))));
 export const SNAP=100;
 /** One fight, step by step. advance(held) returns 'catch', 'escape', 'snap' or '' (still fighting). */
-export function fightState(l,list){
+export function fightState(l,list,gear=0){
  const f={pos:50,tension:0,meter:START,peak:START,n:0,end:'',inside:false};
  f.advance=held=>{
    if(f.end)return f.end;
-   f.n++;f.pos=step(f.pos,held,l);
-   f.tension=tense(f.tension,held,l,!!surging(list,f.n));
+   f.n++;f.pos=step(f.pos,held,l,gear);
+   f.tension=tense(f.tension,held,l,!!surging(list,f.n),gear);
    if(f.tension>=SNAP)return f.end='snap';
-   f.inside=inside(f.pos,l,f.n,list);
-   f.meter=Math.max(0,Math.min(FULL,f.meter+(f.inside?gain(l):-loss(l))));
+   f.inside=inside(f.pos,l,f.n,list,gear);
+   f.meter=Math.max(0,Math.min(FULL,f.meter+(f.inside?gain(l):gear&&f.n<=GRACE?0:-loss(l))));
    f.peak=Math.max(f.peak,f.meter);
    if(f.meter>=FULL)return f.end='catch';
    if(f.meter<=0||f.n>=MAX_STEPS)return f.end='escape';
@@ -88,15 +92,15 @@ export function fightState(l,list){
  return f;
 }
 /** Judge a whole trace of '0'/'1' steps, as the server does. */
-export function judge(l,token,trace){
- const f=fightState(l,surges(l,token));
+export function judge(l,token,trace,gear=0){
+ const f=fightState(l,surges(l,token),gear);
  for(const c of trace){if(f.advance(c==='1'))break}
  return f.end||'escape';
 }
 /** Boss fish damage, 5 to 100, from the highest point of the catch meter (private.boss_damage). */
 export const damageOf=f=>Math.max(5,Math.floor((f.peak-START)/7));
-export function bossDamage(l,token,trace){
- const f=fightState(l,surges(l,token));
+export function bossDamage(l,token,trace,gear=0){
+ const f=fightState(l,surges(l,token),gear);
  for(const c of trace){if(f.advance(c==='1'))break}
  return damageOf(f);
 }

@@ -1,5 +1,5 @@
 import {CINEMATIC} from '../roll/SpecialReveal.js';
-import {nursery,petArt} from './pets.js';
+import {nursery,petArt,sellAll} from './pets.js';
 import {setAura} from './aura.js';
 // FRUIT MY V1 — HUD controller: top bar, side buttons, bottom actions, chat, sheets
 // (Seeds, Pets, Index, Visit, Leaderboard, Shop, Settings, Roll settings, Profile, Plot),
@@ -473,7 +473,7 @@ export class Hud {
         if (Date.now() > armed) { armed = Date.now() + 3000; qs.classList.add('armed'); qs.innerHTML = icon('coin') + ' ' + L('Tekan lagi untuk jual', 'Tap again to sell') + ' · ' + quick.reduce((n, x) => n + sellQty(x), 0).toLocaleString('en-US') + ' ' + L('benih', 'seeds'); sfx.ui('tap');
           setTimeout(() => { if (qs.isConnected && Date.now() > armed) { qs.classList.remove('armed'); qs.innerHTML = quickLabel(); } }, 3100); return; }
         armed = 0; qs.disabled = true;
-        const d = await g.act('sellMany', {seeds: quick.map(x => ({key: x.key, qty: sellQty(x)}))});
+        const d = await sellAll(g, {seeds: quick.map(x => ({key: x.key, qty: sellQty(x)}))});
         if (!d) { if (qs.isConnected) qs.disabled = false; return; }
         sfx.ui('sell'); haptics.buzz?.([20, 40, 30]); this._reSeeds();
         this.toast(L('Dijual','Sold') + ' ' + d.count + ' ' + L('jenis','stacks') + ' · +' + Number(d.gain).toLocaleString('en-US') + ' ' + L('coin','coins'));
@@ -489,7 +489,7 @@ export class Hud {
           if (Date.now() > armed) { armed = Date.now() + 3000; sell.classList.add('armed'); sell.innerHTML = icon('coin') + ' ' + L('Tekan lagi','Tap again') + ' · +' + pickGain.toLocaleString('en-US'); sfx.ui('tap');
             setTimeout(() => { if (sell.isConnected && Date.now() > armed) { sell.classList.remove('armed'); sell.innerHTML = icon('coin') + ' ' + L('Jual pilihan','Sell chosen'); } }, 3100); return; }
           armed = 0; sell.disabled = true;
-          const d = await g.act('sellMany', {seeds: picked.map(x => ({key: x.key, qty: sellQty(x)}))});
+          const d = await sellAll(g, {seeds: picked.map(x => ({key: x.key, qty: sellQty(x)}))});
           if (!d) { if (sell.isConnected) sell.disabled = false; return; }
           v.picks.clear(); sfx.ui('sell'); haptics.buzz?.([20, 40, 30]); this._reSeeds();
           this.toast(L('Dijual','Sold') + ' ' + d.count + ' ' + L('jenis','stacks') + ' · +' + Number(d.gain).toLocaleString('en-US') + ' ' + L('coin','coins'));

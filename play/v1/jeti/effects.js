@@ -121,6 +121,7 @@ function mood(c,lvl,t,bx,by){
    if(a>0){c.globalAlpha=a*.3;c.fillStyle='#fff';c.fillRect(0,0,400,740);c.globalAlpha=1}
  }
 }
+const ROD=[['#a04e17','#ffbf55','#ffc660','#fff5be'],['#0d6b5e','#63e0c0','#ffc660','#fff5be'],['#3d6fb0','#c9e6ff','#ffffff','#e7f6ff'],['#c77a08','#ffe27a','#1fd6a4','#c8fff0']];
 export function fishing(canvas,hero,poses){
  const c=surface(canvas),start=performance.now();
  let pull=0,previous=start,lastPose=0;
@@ -172,12 +173,13 @@ export function fishing(canvas,hero,poses){
    if(atWater&&f>=1)foam(c,bx,by,t,fight?Math.min(1,.95+lvl*.02):bite?.8:.18);
    const cx=x+(tx-x)*.40,cy=ty-bend-14;
    const point=p=>[(1-p)**2*x+2*p*(1-p)*cx+p*p*tx,(1-p)**2*y+2*p*(1-p)*cy+p*p*ty];
-   const gold='#ffc660';
+   // Joran level (fx.rod): bamboo, teal, silver blue, gold
+   const [body,shine,gold,glint]=ROD[fx.rod||0];
    for(let i=0;i<30;i++){
      const a=point(i/30),b=point((i+1)/30),w=6.8-i*.18;
      line(c,[a,b],'#1c1516',w+1.5);
-     line(c,[a,b],i%6===0?gold:'#a04e17',w);
-     line(c,[a,b],i%6===0?'#fff5be':'#ffbf55',w*.42);
+     line(c,[a,b],i%6===0?gold:body,w);
+     line(c,[a,b],i%6===0?glint:shine,w*.42);
    }
    for(const n of [.2,.4,.6,.8,.96]){const [a,b]=point(n);ellipse(c,a+2,b+2,2.4,2.6,'#251808',1.6);ellipse(c,a+2,b+2,2,2,'#ffe6b5',.9)}
    c.save();c.translate(x,y);c.rotate(Math.atan2(cy-y,cx-x));

@@ -426,6 +426,13 @@ function act(s,a,now){
   s.coins-=price;s.nextHatch=now+HATCH_COOLDOWN_MS;const shiny=rand()*100<SHINY.shiny;s.pals.push({id:pet.id,shiny,era:free?1:2});foundPet(s,pet.id,shiny);
   if(s.equipped===null)equipPet(s,0,now);return {hatched:pet.name,free};
  }
+ case 'hatchMany':{
+  // 5 or 10 eggs, each like a single one; all or nothing (same as private.hatch_many).
+  check((a.n===5||a.n===10)&&Object.hasOwn(EGGS,a.egg)&&(s.pals.length||(s.petsFound||[]).length));
+  check(now>=(s.nextHatch||0),'Hatch cooling down');check(s.coins>=EGGS[a.egg].price*a.n,'Not enough coins');check(s.pals.length+a.n<=999,'Nursery full');
+  for(let i=0;i<a.n;i++){s.nextHatch=0;act(s,{type:'hatch',egg:a.egg},now)}
+  return {hatchedMany:a.n};
+ }
  case 'equip':check(Number.isInteger(a.index)&&s.pals[a.index]);equipPet(s,a.index,now);break;
  case 'renamePet':{
   // Cosmetic pet name (same rules as the server's pet_rename).

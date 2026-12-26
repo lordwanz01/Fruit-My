@@ -228,7 +228,7 @@ async function openProfile(p){await p.click('#btnProfile');await p.waitForSelect
     await B.evaluate(()=>{let held=false;const key=(t)=>document.querySelector('#jPull')?.dispatchEvent(new KeyboardEvent(t,{key:' ',bubbles:true}));
       window.__bot=setInterval(()=>{const m=document.querySelector('.jBar b'),z=document.querySelector('.jBar i'),tx=document.querySelector('.jLineTxt');
         if(!m||!z){clearInterval(window.__bot);return}
-        const want=parseFloat(m.style.left)<parseFloat(z.style.left)&&!/putus/.test(tx?.textContent||'');
+        const want=(e=>e(m)<e(z))(x=>{const r=x.getBoundingClientRect();return r.left+r.width/2})&&!/putus/.test(tx?.textContent||'');
         if(want&&!held){held=true;key('keydown')}else if(!want&&held){held=false;key('keyup')}},40)});
     await B.waitForSelector('.jReveal, dialog.jetty[open] #jCast',{timeout:70000});
     await B.evaluate(()=>clearInterval(window.__bot));

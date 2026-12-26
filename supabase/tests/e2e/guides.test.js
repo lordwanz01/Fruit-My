@@ -38,14 +38,14 @@ await q("update public.player_state set rolls=30");
 const near=(a,b)=>p.evaluate(([a,b])=>{const x=document.querySelector(a)?.getBoundingClientRect(),y=document.querySelector(b)?.getBoundingClientRect();return !!x&&!!y&&Math.abs(x.left+x.width/2-y.left-y.width/2)<4},[a,b]);
 await tapAt('.jEnter');await p.waitForSelector('.tutGuide.soft .tutHand.on',{timeout:15000});await p.waitForTimeout(900);await p.screenshot({path:out+'/guide-fish.png'});
 must(await near('.tutRing.on','#jCast'),'Mancing: the hand points at BALING');
-await p.tap('.jWorld>.helpQ');await p.waitForSelector('.helpDlg[open]');await p.waitForTimeout(300);must(true,'Mancing: "?" can be tapped while the guide is on');await p.screenshot({path:out+'/help-jetty.png'});await p.tap('.helpDlg [data-ok]');
+await p.tap('.jSide>.helpQ');await p.waitForSelector('.helpDlg[open]');await p.waitForTimeout(300);must(true,'Mancing: "?" can be tapped while the guide is on');await p.screenshot({path:out+'/help-jetty.png'});await p.tap('.helpDlg [data-ok]');
 for(let i=0;i<120&&!await p.$('.jReveal');i++){const ring=await p.$('.tutRing.on:not(.wait)');const bx=ring&&await ring.boundingBox();if(!bx){await p.waitForTimeout(300);continue}
  const x=bx.x+bx.width/2,y=bx.y+bx.height/2;
    if(await p.$('dialog.jetty[open] #jPull')){
     await p.evaluate(()=>{let held=false;const key=t=>document.querySelector('#jPull')?.dispatchEvent(new KeyboardEvent(t,{key:' ',bubbles:true}));
      window.__bot=setInterval(()=>{const m=document.querySelector('.jBar b'),z=document.querySelector('.jBar i');
       if(!m||!z){clearInterval(window.__bot);return}
-      const want=parseFloat(m.style.left)<parseFloat(z.style.left);
+      const want=(e=>e(m)<e(z))(x=>{const r=x.getBoundingClientRect();return r.left+r.width/2});
       if(want&&!held){held=true;key('keydown')}else if(!want&&held){held=false;key('keyup')}},40)});
     await p.waitForSelector('.jReveal, dialog.jetty[open] #jCast',{timeout:70000});await p.evaluate(()=>clearInterval(window.__bot));
     console.log('fight result:',await p.$('.jReveal')?'caught '+(await p.textContent('.jName')).trim():'lost');continue;

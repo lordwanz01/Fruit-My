@@ -13,7 +13,7 @@ const text=s=>p.$eval(s,e=>e.innerText.replace(/\s+/g,' ')).catch(()=>'-');
 // play the fight like a careful player (or hold until the line snaps)
 const play=async hold=>{await p.waitForSelector('#jPull',{timeout:9000});return p.evaluate(hold=>new Promise(done=>{const t0=performance.now();let held=false;const key=t=>document.querySelector('#jPull')?.dispatchEvent(new KeyboardEvent(t,{key:' ',bubbles:true}));
  const f=()=>{const z=document.querySelector('.jBar i'),m=document.querySelector('.jBar b');if(!z||!m||performance.now()-t0>45000)return done(Math.round((performance.now()-t0)/100)/10);
- const want=hold||(parseFloat(m.style.left)<parseFloat(z.style.left)&&parseFloat(document.querySelector('.jStrain').style.width)<70);if(want!==held){held=want;key(want?'keydown':'keyup')}requestAnimationFrame(f)};f()}),hold)};
+ const want=hold||((e=>e(m)<e(z))(x=>{const r=x.getBoundingClientRect();return r.left+r.width/2})&&parseFloat(document.querySelector('.jStrain').style.width)<70);if(want!==held){held=want;key(want?'keydown':'keyup')}requestAnimationFrame(f)};f()}),hold)};
 try{
  await q("update public.cfg_game set value=value||'{\"open\":false}' where key='boss'");
  await p.goto('http://127.0.0.1:'+(process.env.PORT||8080)+'/play/');await p.click('[data-c="guest"]');await p.waitForSelector('#loading.done',{timeout:20000});await p.waitForTimeout(3000);

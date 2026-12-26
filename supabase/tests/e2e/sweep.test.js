@@ -64,7 +64,7 @@ async function sweep(p,name,admin){
  await p.screenshot({path:`${out}/sweep-${name}-fight.png`});
  await p.evaluate(()=>{let held=false;const key=t=>document.querySelector('#jPull')?.dispatchEvent(new KeyboardEvent(t,{key:' ',bubbles:true}));
   window.__bot=setInterval(()=>{const m=document.querySelector('.jBar b'),z=document.querySelector('.jBar i');if(!m||!z){clearInterval(window.__bot);return}
-   const want=parseFloat(m.style.left)<parseFloat(z.style.left);if(want&&!held){held=true;key('keydown')}else if(!want&&held){held=false;key('keyup')}},40)});
+   const want=(e=>e(m)<e(z))(x=>{const r=x.getBoundingClientRect();return r.left+r.width/2});if(want&&!held){held=true;key('keydown')}else if(!want&&held){held=false;key('keyup')}},40)});
  await p.waitForSelector('.jReveal, dialog.jetty[open] #jCast',{timeout:70000});
  log(name,'fight:',await p.$('.jReveal')?'caught':'lost');
  const missing=seen.filter(s=>/MISSING|NO RETURN/.test(s));
