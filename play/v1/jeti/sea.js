@@ -45,7 +45,7 @@ const SPOTS=[[50,34],[28,46],[73,46],[50,56],[25,68],[75,68]];
 export function seaTile(ui){
  css();if(ui.state().sea?.now&&!skew)skew=ui.state().sea.now-Date.now();
  const n=ready(ui.state().sea);
- ui.$('.jWorld').insertAdjacentHTML('beforeend',`<button id="seaGo" type="button" class="seaTile">${pic('ikon-peta')}<small>Peta Laut</small>${n?`<i class="jDot">${n}</i>`:''}</button>`);
+ ui.$('.jWorld').insertAdjacentHTML('beforeend',`<button id="seaGo" type="button" class="seaTile${has('ikon-peta')?' art':''}">${pic('ikon-peta')}<small>Peta Laut</small>${n?`<i class="jDot">${n}</i>`:''}</button>`);
  ui.$('.jWorld').classList.add('hasSea');
  ui.$('#seaGo').onclick=()=>{sfx.ui?.('open');map(ui)};
 }
@@ -315,6 +315,7 @@ function paint(cx,cv,f,x,y,n=0,fx={shake:0,pops:[]}){
  if(!f)return;
  const put=(img,X,D,W,H,flip)=>{cx.save();cx.translate(X*u,Y(D));if(flip)cx.scale(-1,1);cx.drawImage(img,-W/2*u,-H/2*u,W*u,H*u);cx.restore()};
  const near=d=>d>y-top/u-200&&d<y+seen+200;
+ const glow=(X,D)=>{const R=165*u,a=X*u,b=Y(D),G=cx.createRadialGradient(a,b,0,a,b,R);G.addColorStop(0,'#ff8ad83d');G.addColorStop(.5,'#ff69c424');G.addColorStop(1,'#ff69c400');cx.fillStyle=G;cx.fillRect(a-R,b-R,R*2,R*2)};
  const dot=(X,D,R,col)=>{cx.fillStyle=col;cx.beginPath();cx.arc(X*u,Y(D),R*u,0,7);cx.fill()};
  // currents
  for(const c of f.flows){
@@ -365,18 +366,18 @@ function paint(cx,cv,f,x,y,n=0,fx={shake:0,pops:[]}){
  const dark=Math.max(0,Math.min(1,(y-19000)/2600));
  if(dark){
   const gx=x*u,gy=top+260*u,R=1150*u,G=cx.createRadialGradient(gx,gy,150*u,gx,gy,R);G.addColorStop(0,'rgba(2,6,24,0)');G.addColorStop(.45,`rgba(2,6,24,${.35*dark})`);G.addColorStop(1,`rgba(2,6,24,${.9*dark})`);cx.fillStyle=G;cx.fillRect(-60,0,w+120,h);
-  cx.globalAlpha=dark;for(let k=k0;k<=k1;k++){const r=f.rows[k];if(r.kind===SHARK){const p=has('jerung');dot(sharkX(r,y)+r.d*(p?114:92),r.y+(p?7:-14),p?8:11,'#ff3b3b')}else if(r.kind===JELLY||r.kind===TWIN){dot(jellyX(r,n),r.y-12,74,'#ff69c42e');if(r.kind===TWIN)dot(twinX(r,n),r.y-12,74,'#ff69c42e')}}cx.globalAlpha=1;
+  cx.globalAlpha=dark;for(let k=k0;k<=k1;k++){const r=f.rows[k];if(r.kind===SHARK){const p=has('jerung');dot(sharkX(r,y)+r.d*(p?114:92),r.y+(p?7:-14),p?8:11,'#ff3b3b')}else if(r.kind===JELLY||r.kind===TWIN){glow(jellyX(r,n),r.y);if(r.kind===TWIN)glow(twinX(r,n),r.y)}}cx.globalAlpha=1;
  }
  // a shark still outside the picture: warn on the side it comes from
  for(let k=k0;k<=Math.min(f.rows.length-1,k1+1);k++){const r=f.rows[k];if(r.kind!==SHARK||r.y<y)continue;const X=sharkX(r,y);if((X<-60||X>1060)&&r.y-y<seen+500&&Math.floor(n/3)%2){const D=Math.min(Y(r.y),h-190*u),E=(r.d>0?70:930)*u;cx.fillStyle='#ff3b3b';cx.beginPath();cx.arc(E,D,46*u,0,7);cx.fill();cx.fillStyle='#fff';cx.font=`700 ${64*u}px JetiUI,sans-serif`;cx.textAlign='center';cx.fillText('!',E,D+22*u)}}
  // line, caught fish and hook
- cx.strokeStyle='#fff8dc';cx.lineWidth=4*u;cx.beginPath();cx.moveTo(500*u,0);cx.quadraticCurveTo(x*u,top*.4,x*u,top-40*u);cx.stroke();
+ cx.strokeStyle='#fff8dc';cx.lineWidth=4*u;cx.beginPath();cx.moveTo(500*u,0);cx.quadraticCurveTo(x*u,top*.4,x*u,top-(has('kail')?66:40)*u);cx.stroke();
  f.fish.forEach((_,i)=>shadow(x+(i%2?70:-70),y-84-i*42,.46));
  if(boost){cx.globalAlpha=.55;const G=cx.createLinearGradient(0,top-300*u,0,top);G.addColorStop(0,'rgba(255,210,63,0)');G.addColorStop(1,'#ffd23f');cx.fillStyle=G;cx.beginPath();cx.moveTo((x-20)*u,top-300*u);cx.lineTo((x+20)*u,top-300*u);cx.lineTo((x+58)*u,top+20*u);cx.lineTo((x-58)*u,top+20*u);cx.fill();cx.globalAlpha=1}
  if(f.magnet>0){cx.strokeStyle='#ff8ad8';cx.lineWidth=5*u;for(let i=0;i<3;i++){const q=(n/14+i/3)%1;cx.globalAlpha=(1-q)*.7;cx.beginPath();cx.arc(x*u,top,(1-q)*330*u,0,7);cx.stroke()}cx.globalAlpha=1}
  if(f.n<f.safe&&!boost&&Math.floor(n)%4<2)cx.globalAlpha=.35;
  const img=sprite('kail');
- if(img)put(img,x,y,130,130);
+ if(img)put(img,x+4,y,160,160); // its ring sits where the line ends
  else{cx.strokeStyle='#ffd36b';cx.lineWidth=11*u;cx.lineCap='round';cx.beginPath();cx.moveTo(x*u,Y(y-45));cx.lineTo(x*u,Y(y+12));cx.arc((x-20)*u,Y(y+12),20*u,0,Math.PI);cx.stroke();cx.fillStyle='#fff3b0';cx.beginPath();cx.arc(x*u,Y(y-48),12*u,0,7);cx.fill()}
  cx.globalAlpha=1;
  if(f.shield){cx.strokeStyle='#7df3ff';cx.fillStyle='#7df3ff2b';cx.lineWidth=7*u;cx.beginPath();cx.arc(x*u,top,92*u,0,7);cx.fill();cx.stroke()}
