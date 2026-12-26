@@ -81,5 +81,16 @@ await q("insert into public.player_discoveries(user_id,fruit_id,mutation) select
 await q("update private.stall_player set served=1");await q("insert into public.player_pet_found(user_id,pet_id,shiny) select s.user_id,c.id,false from public.player_state s cross join (select id from public.cfg_pets where egg='nature' limit 2) c on conflict do nothing");await p.reload();await p.waitForSelector('#loading.done');await p.waitForTimeout(3500);await quiet();
 must(/Petak 5: kumpul 50,000 coin.*42%/.test(await goal()),'later goal: '+await goal());await p.screenshot({path:out+'/goal-plot5.png'});
 await q("update public.player_state set coins=60000");await p.reload();await p.waitForSelector('#loading.done');await p.waitForTimeout(3500);await quiet();must(/Buka petak 5/.test(await goal()),'enough coins: '+await goal());
+// the sea steps: kinds, trap, kinds, dive; only once the sea is open
+must(!/jenis ikan/.test(await goal()),'no sea goal while the sea is closed');
+await q('select private.sea_open()');await q('delete from private.jetty_bag');await q("insert into private.jetty_bag select user_id,0,1,10,20 from public.player_state");
+const again=async()=>{await p.reload();await p.waitForSelector('#loading.done');await p.waitForTimeout(3500);await quiet();return goal()};
+let sg=await again();must(/3 jenis ikan: buka Paya Bakau.*1\/3/.test(sg),'sea goal 1: '+sg);await p.screenshot({path:out+'/goal-sea.png'});
+await p.tap('.goalCard');await p.waitForSelector('.goalPoint .tutHand');must(await near('.goalPoint .tutRing','.jEnter'),'the hand points at Mancing');
+await q("insert into private.jetty_bag select user_id,x,1,10,20 from public.player_state,generate_series(1,2) x");sg=await again();must(/Pasang bubu/.test(sg),'sea goal 2: '+sg);
+await q("insert into private.sea_player(uid) select user_id from public.player_state on conflict do nothing");await q("insert into private.sea_trap(uid,spot,hours,ready_at) select user_id,0,1,now()+interval '1 hour' from public.player_state");
+sg=await again();must(/6 jenis ikan: buka Laut Dalam.*3\/6/.test(sg),'sea goal 3: '+sg);
+await q("insert into private.jetty_bag select user_id,x,1,10,20 from public.player_state,generate_series(3,5) x");sg=await again();must(/Menyelam/.test(sg),'sea goal 4: '+sg);
+await q("update private.sea_player set best_depth=1200");sg=await again();must(/petak 5/i.test(sg),'after the sea: '+sg);
 console.log('errors:',errors.filter(e=>!/ERR_FAILED/.test(e)).join(' | ')||'none');if(errors.some(e=>!/ERR_FAILED/.test(e)))throw Error('page errors');
 await b.close()})().catch(e=>{console.log('TEST ERROR',e.message);process.exit(1)});
