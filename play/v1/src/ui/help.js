@@ -54,6 +54,18 @@ const HELP = {
     [pic('jeti/art/16.webp'), L('<b>Tahan BALING</b> dan lepas. Tunggu ikan makan, kemudian tekan <b>SENTAP</b>.', '<b>Hold CAST</b> and let go. Wait for a bite, then tap <b>STRIKE</b>.')],
     [icon('auto'), L('<b>Tahan TARIK</b> = ke kanan, lepas = ke kiri. Kekalkan pelampung dalam zon ikan sampai meter penuh.', '<b>Hold PULL</b> = right, let go = left. Keep the float in the fish zone until the meter is full.')],
     [icon('coin'), L('<b>Jual ikan</b> untuk coin. Misi harian dan Bos Ikan hujung minggu beri ganjaran lebih.', '<b>Sell fish</b> for coins. Daily missions and the weekend Boss Fish give more.')]]],
+  sea: () => [L('Peta Laut', 'Sea Map'), [
+    [pic('assets/laut/ikon-peta.webp'), L('Tekan satu tempat dan <b>bot anda belayar ke sana</b>.', 'Tap a place and <b>your boat sails there</b>.')],
+    [pic('jeti/art/16.webp'), L('Tempat berkunci dibuka dengan menangkap <b>jenis ikan yang berlainan</b> di Jeti Rimba: 3 jenis untuk Paya Bakau, 6 jenis untuk Laut Dalam.', 'Locked places open when you catch <b>different kinds of fish</b> at the Jungle Jetty: 3 kinds for Paya Bakau, 6 kinds for Laut Dalam.')],
+    [pic('assets/laut/bot-2.webp'), L('Tekan <b>Bot</b> di bawah untuk naik taraf. Bot lebih besar boleh pasang lebih banyak bubu.', 'Tap the <b>boat</b> at the bottom to upgrade it. A bigger boat sets more traps.')]]],
+  paya: () => [L('Paya Bakau', 'Mangrove Swamp'), [
+    [pic('assets/laut/bubu.webp'), L('Tekan tempat kosong untuk <b>pasang bubu</b>, kemudian pilih 1, 4 atau 8 jam. Lebih lama, lebih banyak tangkapan.', 'Tap an empty spot to <b>set a trap</b>, then choose 1, 4 or 8 hours. Longer means more catches.')],
+    [pic('assets/laut/bubu-penuh.webp'), L('Bubu berjalan walaupun game ditutup. Bila keluar tulisan <b>Angkat!</b>, tekan bubu itu.', 'Traps keep working while the game is closed. When one says <b>Angkat!</b>, tap it.')],
+    [pic('assets/laut/lari.webp'), L('<b>Tekan setiap ketam</b> sebelum masa habis. Jangan sentuh ikan buntal, nanti masa berkurang.', '<b>Tap every crab</b> before time runs out. Do not touch the puffer fish, they cost you time.')]]],
+  dalam: () => [L('Laut Dalam', 'Deep Sea'), [
+    [pic('assets/laut/kail.webp'), L('<b>Seret jari ke kiri dan kanan</b> untuk gerakkan kail. Sentuh bayang ikan untuk tangkap, sampai 5 ekor.', '<b>Swipe left and right</b> to move the hook. Touch fish shadows to catch them, up to 5.')],
+    [pic('assets/laut/mutiara.webp'), L('Kutip <b>mutiara</b> untuk coin. Bola perisai, magnet dan turbo membantu anda.', 'Pick up <b>pearls</b> for coins. The shield, magnet and turbo balls help you.')],
+    [pic('assets/laut/obor-1.webp'), L('Elakkan karang, obor-obor dan jerung. <b>Kena 3 kali</b>, separuh hasil terlepas. Tekan <b>TARIK NAIK</b> bila-bila masa untuk selamat.', 'Avoid coral, jellyfish and sharks. <b>3 hits</b> and you lose half of it. Tap <b>TARIK NAIK</b> (pull up) any time to be safe.')]]],
   cave: () => [L('Gua Kristal', 'Crystal Cave'), [
     [pic('assets/batu-1.webp'), L('Pecahkan <b>30 batu setiap hari</b>. Tiga ketukan untuk satu batu.', 'Break <b>30 rocks a day</b>. Three hits for each rock.')],
     [pic('assets/cangkul.webp'), L('Tekan KETUK! bila garisan putih masuk <b>zon emas</b>. Tepat 3 kali = kristal berganda.', 'Tap HIT! when the white line is in the <b>gold zone</b>. 3 good hits = double crystals.')],

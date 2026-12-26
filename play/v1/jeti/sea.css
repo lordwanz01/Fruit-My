@@ -18,6 +18,7 @@
 .seaTop{position:absolute;z-index:5;inset:0 0 auto;display:flex;align-items:center;gap:2.5cqw;padding:calc(1.6cqh + env(safe-area-inset-top)) 3cqw 3cqh;background:linear-gradient(#00202ecc,transparent);pointer-events:none}
 .seaTop>*{pointer-events:auto}
 .seaTop h2{flex:1;margin:0;text-align:left;font:700 6.2cqw/1.1 var(--display);text-transform:uppercase;color:#fff;text-shadow:0 2px 4px #00121f}
+.jetty .seaTop .helpQ{width:36px;height:36px;min-width:36px;min-height:0;padding:0}.jetty .seaTop .helpQ[hidden]{display:none}
 .seaTop #seaBack{width:44px;height:44px;padding:0;display:grid;place-items:center}
 .seaTop svg,.seaX svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .seaTop #seaBack[hidden]{display:none}
