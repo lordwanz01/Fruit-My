@@ -4,6 +4,7 @@ import {helpButton} from '../src/ui/help.js';
 import {sea as api} from '../src/online/backend.js';
 import {names,tiers,colors,tier,kg,artSrc,icon,SEA_HAVE} from './catalog.js';
 import {diveState,jellyX,twinX,sharkX,fishX,pearlX,pearlY,midY,zoneOf,STEP_MS,FLOOR,MAX_STEPS,ZONES,FLOW,JELLY,LEFT,RIGHT,GATE,TWIN,SHARK,SHIELD,MAGNET} from './dive.js';
+import {night} from './night.js';
 import {readPrefs,writePrefs} from '../src/preferences.js';
 import {sfx} from '../src/audio/sfx.js';
 import {haptics} from '../src/haptics.js';
@@ -37,7 +38,7 @@ const PLACES=[
  {id:'jeti',name:'Jeti Rimba',x:54,y:82,b:[76,100]},
  {id:'paya',name:'Paya Bakau',x:23,y:68,b:[52,71]},
  {id:'dalam',name:'Laut Dalam',x:76,y:62,b:[75,59]},
- {id:'',name:'Kelong Malam',x:23,y:44},
+ {id:'kelong',name:'Kelong Malam',x:23,y:44,b:[37,47]},
  {id:'',name:'Sungai Jeram',x:77,y:41},
  {id:'',name:'Palung Eclipse',x:50,y:25}]; // x, y: name plate; b: where the boat waits
 const SPOTS=[[50,34],[28,46],[73,46],[50,56],[25,68],[75,68]];
@@ -82,19 +83,20 @@ function card(ui,html){
 
 // ---------------------------------------------------------------- map
 let at='jeti';
+const KIT={screen,ask,results,pic,bg,num,lowfx,DIR,map:ui=>map(ui)}; // for Kelong Malam (night.js)
 export function map(ui){
- const s=ui.state().sea,open=p=>p.id==='jeti'||p.id&&s.kinds>=s.need[p.id],n=ready(s);
+ const s=ui.state().sea,need={...s.need,kelong:s.kelong?.need},soon=p=>!p.id||p.id==='kelong'&&!s.kelong,open=p=>p.id==='jeti'||!soon(p)&&s.kinds>=need[p.id],n=ready(s);
  const here=()=>PLACES.find(p=>p.id===at);
  const id=screen(ui,'seaMap','Peta Laut',()=>{at='jeti';ui.home()},`<div class="seaStage"${bg('peta')}>
-  ${PLACES.map((p,i)=>`<button type="button" class="seaPin${open(p)?'':' off'}" data-p="${i}" style="left:${p.x}%;top:${p.y}%"><i></i><b>${p.name}</b><small>${!p.id?'Akan datang':open(p)?p.id==='dalam'&&s.best?'Rekod '+Math.floor(s.best/100)+' m':p.id==='paya'&&s.traps.length?s.traps.length+' bubu dipasang':'Pergi':`${s.kinds} / ${s.need[p.id]} jenis ikan`}</small>${p.id==='paya'&&n?`<em class="jDot">${n}</em>`:''}</button>`).join('')}
+  ${PLACES.map((p,i)=>`<button type="button" class="seaPin${open(p)?'':' off'}" data-p="${i}" style="left:${p.x}%;top:${p.y}%"><i></i><b>${p.name}</b><small>${soon(p)?'Akan datang':open(p)?p.id==='kelong'&&s.kelong.best?'Rekod '+s.kelong.best+'%':p.id==='dalam'&&s.best?'Rekod '+Math.floor(s.best/100)+' m':p.id==='paya'&&s.traps.length?s.traps.length+' bubu dipasang':'Pergi':`${s.kinds} / ${need[p.id]} jenis ikan`}</small>${p.id==='paya'&&n?`<em class="jDot">${n}</em>`:''}</button>`).join('')}
   <span class="seaBoat" style="left:${here().b[0]}%;top:${here().b[1]}%">${pic('bot-'+s.boat)}</span></div>
   <button type="button" id="seaShip" aria-label="Bot">${pic('bot-'+s.boat)}<span><b>Bot tahap ${s.boat}</b><small>${s.slots[s.boat-1]} bubu${s.boats[s.boat]?' · Naik taraf':''}</small></span></button>`,'sea');
  ui.$('#seaShip').onclick=()=>{sfx.ui?.('tap');ship(ui)};
  ui.d.querySelectorAll('.seaPin').forEach(b=>b.onclick=()=>{
   const p=PLACES[+b.dataset.p];
-  if(b.classList.contains('off')){sfx.ui?.('tap');ui.note(p.id?`Tangkap ${s.need[p.id]} jenis ikan untuk ke ${p.name}. Anda ada ${s.kinds}.`:p.name+' akan dibuka dalam kemas kini akan datang.');return}
+  if(b.classList.contains('off')){sfx.ui?.('tap');ui.note(!soon(p)?`Tangkap ${need[p.id]} jenis ikan untuk ke ${p.name}. Anda ada ${s.kinds}.`:p.name+' akan dibuka dalam kemas kini akan datang.');return}
   if(ui.$('.seaMap').classList.contains('go'))return;
-  const go=()=>{if(ui.session()!==id)return;at=p.id;p.id==='jeti'?ui.home():p.id==='paya'?swamp(ui):dive(ui)};
+  const go=()=>{if(ui.session()!==id)return;at=p.id;p.id==='jeti'?ui.home():p.id==='paya'?swamp(ui):p.id==='kelong'?night(ui,KIT):dive(ui)};
   if(at===p.id)return go();
   const boat=ui.$('.seaBoat');ui.$('.seaMap').classList.add('go');sfx.fishing('cast');haptics.buzz(20);
   const from=here(),ends=[from.b,p.b],near=from.id==='jeti',way=near||p.id==='jeti'?[[94,98],[93,84],[84,76],[57,70]]:[]; // around the island, not over it

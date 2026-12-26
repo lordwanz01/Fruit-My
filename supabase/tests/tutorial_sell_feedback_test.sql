@@ -74,7 +74,7 @@ begin
   r := public.jetty('sell', jsonb_build_object('request', gen_random_uuid(), 'version', (select version from private.jetty_player where uid = u), 'items', '[0]'::jsonb));
   perform pg_temp.ok((r->>'gain')::int = 60 and (select qty from private.jetty_bag where uid = u and item = 1) = 2
     and (select coins from public.player_state where user_id = u) = c0 + 60, 'jetty sell: only the chosen fish kind is sold');
-  r := public.jetty('sell', jsonb_build_object('request', gen_random_uuid(), 'version', (select version from private.jetty_player where uid = u), 'items', '[46]'::jsonb));  -- 30-45 are sea catches since 20270212
+  r := public.jetty('sell', jsonb_build_object('request', gen_random_uuid(), 'version', (select version from private.jetty_player where uid = u), 'items', '[54]'::jsonb));  -- 30-53 are sea catches
   perform pg_temp.ok(r->>'error' is not null, 'jetty sell: an invalid fish id is refused');
 
   -- feedback

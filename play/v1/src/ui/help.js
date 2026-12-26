@@ -66,6 +66,10 @@ const HELP = {
     [pic('assets/laut/kail.webp'), L('<b>Seret jari ke kiri dan kanan</b> untuk gerakkan kail. Sentuh bayang ikan untuk tangkap, sampai 5 ekor.', '<b>Swipe left and right</b> to move the hook. Touch fish shadows to catch them, up to 5.')],
     [pic('assets/laut/mutiara.webp'), L('Kutip <b>mutiara</b> untuk coin. Bola perisai, magnet dan turbo membantu anda.', 'Pick up <b>pearls</b> for coins. The shield, magnet and turbo balls help you.')],
     [pic('assets/laut/obor-1.webp'), L('Elakkan karang, obor-obor dan jerung. <b>Kena 3 kali</b>, separuh hasil terlepas. Tekan <b>TARIK NAIK</b> bila-bila masa untuk selamat.', 'Avoid coral, jellyfish and sharks. <b>3 hits</b> and you lose half of it. Tap <b>TARIK NAIK</b> (pull up) any time to be safe.')]]],
+  kelong: () => [L('Kelong Malam', 'Night Platform'), [
+    [pic('assets/laut/sotong.webp'), L('<b>Tekan lampu</b> tepat semasa sotong sampai. Ikut rentak lagu!', '<b>Tap the lamp</b> just when a squid reaches it. Follow the beat!')],
+    [pic('assets/laut/buntal.webp'), L('Jangan tekan bila <b>ikan buntal</b> sampai. Terlepas sotong atau salah tekan, lampu makin malap.', 'Do not tap when a <b>puffer fish</b> comes. Missed squid and wrong taps dim the lamp.')],
+    [pic('assets/laut/umpan.webp'), L('<b>Umpan</b> guna benih buah biasa. Hidupan laut yang belum anda ada akan datang dahulu. Peluang rarity tetap sama.', '<b>Bait</b> uses normal fruit seeds. Sea creatures you do not have yet come first. The rarity odds stay the same.')]]],
   cave: () => [L('Gua Kristal', 'Crystal Cave'), [
     [pic('assets/batu-1.webp'), L('Pecahkan <b>30 batu setiap hari</b>. Tiga ketukan untuk satu batu.', 'Break <b>30 rocks a day</b>. Three hits for each rock.')],
     [pic('assets/cangkul.webp'), L('Tekan KETUK! bila garisan putih masuk <b>zon emas</b>. Tepat 3 kali = kristal berganda.', 'Tap HIT! when the white line is in the <b>gold zone</b>. 3 good hits = double crystals.')],

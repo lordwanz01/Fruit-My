@@ -1,6 +1,6 @@
 import {sideTiles} from '../src/ui/sideTiles.js';
 import {jetty} from '../src/online/backend.js';
-import {poseSrc,names,tiers,colors,tier,kg,art,step,pose,dressPoses,icon,weights,pct,rare,JETI,isFish,artSrc,target,halfWidth,surges,surging,fightState,FULL,START,badges,badgeSet,medal,missionText} from './catalog.js';
+import {poseSrc,names,tiers,colors,tier,kg,art,step,pose,dressPoses,icon,weights,pct,rare,JETI,KELONG,isFish,artSrc,target,halfWidth,surges,surging,fightState,FULL,START,badges,badgeSet,medal,missionText} from './catalog.js';
 import {fishing,cinematic} from './effects.js';
 import {sfx} from '../src/audio/sfx.js';
 import {t} from '../src/i18n.js';
@@ -545,7 +545,7 @@ export function install(g,api=jetty){
    scene();phase='panel';
    const all=title==='Koleksi',sell=title==='Jual';
    if(!sell)fishPicks.clear();
-   const ids=names.map((_,i)=>i).filter(i=>all?i<JETI||state.sea:isFish(i)&&state.bag[i]?.qty);
+   const ids=names.map((_,i)=>i).filter(i=>all?i<JETI||state.sea&&(i<KELONG||state.sea.kelong):isFish(i)&&state.bag[i]?.qty);
    let html='<h2>'+title+(all?' · '+Object.keys(state.bag).length+'/'+ids.length:'')+'</h2>';
    if(all)html+=badgeRow();
    if(title==='Misi')html+=missions();

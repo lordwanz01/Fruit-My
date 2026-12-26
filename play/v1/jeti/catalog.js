@@ -6,11 +6,13 @@ export const names = [
  'Kelisa Emas','Kelah Diraja','Belida Bulan','Jelawat Suria',
  'Tapah Petir','Empurau Naga','Kelisa Eclipse','Pari Gerhana',
  'Ocean Pearl Fruit','Golden Turtle','Poseidon Fruit','Thunder Shark','Abyss Fruit','Eclipse Leviathan',
- // Pengembaraan Laut: 30-37 Laut Dalam, 38-45 Paya Bakau
+ // Pengembaraan Laut: 30-37 Laut Dalam, 38-45 Paya Bakau, 46-53 Kelong Malam
  'Kembung Biru','Selar Kuning','Jenahak Merah','Tuna Sirip Kuning','Ikan Tanglung','Layaran Emas','Naga Laut Merah','Paus Gerhana',
- 'Udang Bakau','Siput Belitung','Ketam Bunga','Udang Galah','Ketam Nipah','Belangkas Emas','Ketam Api','Udang Kara Eclipse'
+ 'Udang Bakau','Siput Belitung','Ketam Bunga','Udang Galah','Ketam Nipah','Belangkas Emas','Ketam Api','Udang Kara Eclipse',
+ 'Sotong Torak','Ikan Selayang','Sotong Mengabang','Sotong Katak','Alu-alu Malam','Sotong Lampu Emas','Sotong Naga Api','Kraken Gerhana'
 ];
 export const JETI=30; // items of the jetty itself; the sea places follow, 8 each
+export const KELONG=46; // hidden in the collection until Kelong Malam is open for the player
 export const isFish=i=>i<24||i>=JETI;
 export const tiers=['Common','Uncommon','Rare','Epic','Legendary','Mythic','Secret'];
 export const colors=['#d4f3ff','#77ff9b','#63baff','#d49aff','#ffd157','#ff4552','#ffffff'];

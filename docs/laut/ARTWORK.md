@@ -73,3 +73,7 @@ Gaya, sudut dan pencahayaan sama dengan `0.webp` hingga `23.webp` dalam folder i
 - Letak semua objek lutsinar atas latar gelap dan latar cerah: tiada kotak putih atau corak petak.
 - Kecilkan hidupan laut ke 90 px: bentuk masih jelas.
 - Push ke `artwork/laut` sahaja. Jangan merge ke main.
+
+## Kelong Malam
+
+Prompts: PROMPT-FLOW.md. `kelong.webp` 1080x1920 (add 'kelong' to SEA_HAVE when it is in), `lampu`, `sotong`, `sotong-emas`, `umpan` 256 px in assets/laut, creatures 46-53 512x390 in jeti/art. All but the background are simple stand-ins today.
