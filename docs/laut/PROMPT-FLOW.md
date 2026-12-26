@@ -530,3 +530,191 @@ Create one sea creature for a fishing game: a secret eclipse lobster. Black and 
 Background: one flat solid pure magenta colour (#FF00FF), completely even. No shadow, no water, no bubbles, no glow spilling onto the background.
 No text, no letters, no numbers, no logo, no border.
 ```
+
+# Kelong Malam (13 gambar)
+
+## Latar dan objek
+
+### `kelong.webp` · Latar Kelong Malam (9:16, contoh jeti)
+
+```
+Use the attached image ONLY as a style reference: same painted 2.5D anime fantasy look, rich vivid colours, soft magical light, clean detail. Do not copy its scenery.
+
+Create a full-screen background for a mobile game. Night at sea, seen from the edge of a wooden fishing platform (a Malaysian kelong) looking out over the water.
+- Top 20%: dark blue starry sky with a big warm moon on the right, thin clouds, far tiny islands
+- Middle: calm dark blue sea that fills the whole width, with soft moonlight. This area must stay EMPTY and fairly dark, because bright squid swim through it
+- Bottom 15%: the front edge of the wooden platform with planks, ropes and a fishing net, seen from above
+- Left and right edges near the bottom: one wooden post each
+No lamps, no lanterns, no boats: the game adds its own.
+
+Portrait 9:16 image, painted right to every edge. No people, no fish, no text, no letters, no numbers, no signs, no logo, no border, no buttons.
+```
+
+### `lampu.webp` · Lampu kelong (1:1, contoh jeti)
+
+```
+Use the attached image ONLY as a style reference: same painted 2.5D anime fantasy look, crisp clean outlines, glossy highlights. Use VERY vivid, saturated colours, strong contrast and a bright rim light on the edges. Do not copy the scenery or the objects in it.
+
+Create one game asset: a glowing fishing lantern.
+- Old brass pressure lantern with a round handle on top, seen straight from the front
+- Very bright warm golden light inside the glass, solid clean outline
+- Friendly round shape, because it is shown small
+
+1:1 image, centred, filling about 85% of the width, whole object visible, nothing cut off at the edges. Simple strong silhouette that stays clear when shown small on a phone.
+
+Background: one flat solid pure magenta colour (#FF00FF), completely even. No shadow, no water, no bubbles, no glow spilling onto the background.
+No text, no letters, no numbers, no logo, no border. Only one object.
+```
+
+### `sotong.webp` · Sotong (1:1, contoh jeti)
+
+```
+Use the attached image ONLY as a style reference: same painted 2.5D anime fantasy look, crisp clean outlines, glossy highlights. Use VERY vivid, saturated colours, strong contrast and a bright rim light on the edges. Do not copy the scenery or the objects in it.
+
+Create one game asset: a cute squid swimming downwards towards the viewer.
+- Upright: pointed head on TOP, two small side fins, all tentacles hanging straight DOWN
+- Bright pink and cream body, big round friendly eyes facing the viewer
+- Glossy and very bright, so it is seen clearly on dark blue water
+
+1:1 image, centred, filling about 85% of the width, whole object visible, nothing cut off at the edges. Simple strong silhouette that stays clear when shown small on a phone.
+
+Background: one flat solid pure green colour (#00FF00), completely even. No shadow, no water, no bubbles, no glow spilling onto the background.
+No text, no letters, no numbers, no logo, no border. Only one object.
+```
+
+### `sotong-emas.webp` · Sotong emas (1:1, contoh jeti)
+
+```
+Use the attached image ONLY as a style reference: same painted 2.5D anime fantasy look, crisp clean outlines, glossy highlights. Use VERY vivid, saturated colours, strong contrast and a bright rim light on the edges. Do not copy the scenery or the objects in it.
+
+Create one game asset: a lucky golden squid swimming downwards towards the viewer.
+- Upright: pointed head on TOP, two small side fins, all tentacles hanging straight DOWN
+- Shining gold body with small white sparkles on its skin, big happy eyes facing the viewer
+- Clearly more special than a normal squid
+
+1:1 image, centred, filling about 85% of the width, whole object visible, nothing cut off at the edges. Simple strong silhouette that stays clear when shown small on a phone.
+
+Background: one flat solid pure magenta colour (#FF00FF), completely even. No shadow, no water, no bubbles, no glow spilling onto the background.
+No text, no letters, no numbers, no logo, no border. Only one object.
+```
+
+### `umpan.webp` · Bakul umpan (1:1, contoh jeti)
+
+```
+Use the attached image ONLY as a style reference: same painted 2.5D anime fantasy look, crisp clean outlines, glossy highlights. Use VERY vivid, saturated colours, strong contrast and a bright rim light on the edges. Do not copy the scenery or the objects in it.
+
+Create one game asset: a small woven rattan basket full of cut tropical fruit used as fishing bait.
+- Papaya, pineapple and banana pieces on top, one fishing hook hanging on the side
+- Seen from the front and slightly above
+
+1:1 image, centred, filling about 85% of the width, whole object visible, nothing cut off at the edges. Simple strong silhouette that stays clear when shown small on a phone.
+
+Background: one flat solid pure magenta colour (#FF00FF), completely even. No shadow, no water, no bubbles, no glow spilling onto the background.
+No text, no letters, no numbers, no logo, no border. Only one object.
+```
+
+## Hidupan Kelong Malam
+
+### `46.webp` · Sotong Torak · Common (4:3, contoh ikan)
+
+```
+Use the attached fish sheet as the exact style reference: same painted 2.5D anime fantasy look, crisp clean outlines, glossy highlights. Use VERY vivid, saturated colours, strong contrast and a bright rim light on the edges. Same side angle and same lighting as those fish, but do not copy any of them.
+
+Create one sea creature for a fishing game: a small cuttlefish (sotong torak). Oval sandy-brown body with cream zebra stripes, a soft wavy fin all around it, short tentacles in front.
+
+4:3 image, only ONE creature, side view facing LEFT, whole body visible, centred, filling about 88% of the width. The shape must stay clear at 90 pixels wide.
+
+Background: one flat solid pure magenta colour (#FF00FF), completely even. No shadow, no water, no bubbles, no glow spilling onto the background.
+No text, no letters, no numbers, no logo, no border.
+```
+
+### `47.webp` · Ikan Selayang · Common (4:3, contoh ikan)
+
+```
+Use the attached fish sheet as the exact style reference: same painted 2.5D anime fantasy look, crisp clean outlines, glossy highlights. Use VERY vivid, saturated colours, strong contrast and a bright rim light on the edges. Same side angle and same lighting as those fish, but do not copy any of them.
+
+Create one sea creature for a fishing game: a round scad (ikan selayang). Slim cigar-shaped silver body, blue-green back, one thin yellow line along the side, forked tail.
+
+4:3 image, only ONE creature, side view facing LEFT, whole body visible, centred, filling about 88% of the width. The shape must stay clear at 90 pixels wide.
+
+Background: one flat solid pure magenta colour (#FF00FF), completely even. No shadow, no water, no bubbles, no glow spilling onto the background.
+No text, no letters, no numbers, no logo, no border.
+```
+
+### `48.webp` · Sotong Mengabang · Uncommon (4:3, contoh ikan)
+
+```
+Use the attached fish sheet as the exact style reference: same painted 2.5D anime fantasy look, crisp clean outlines, glossy highlights. Use VERY vivid, saturated colours, strong contrast and a bright rim light on the edges. Same side angle and same lighting as those fish, but do not copy any of them.
+
+Create one sea creature for a fishing game: a bigfin reef squid (sotong mengabang). See-through mint green body with a wide fin along its whole length and shining turquoise dots.
+
+4:3 image, only ONE creature, side view facing LEFT, whole body visible, centred, filling about 88% of the width. The shape must stay clear at 90 pixels wide.
+
+Background: one flat solid pure magenta colour (#FF00FF), completely even. No shadow, no water, no bubbles, no glow spilling onto the background.
+No text, no letters, no numbers, no logo, no border.
+```
+
+### `49.webp` · Sotong Katak · Rare (4:3, contoh ikan)
+
+```
+Use the attached fish sheet as the exact style reference: same painted 2.5D anime fantasy look, crisp clean outlines, glossy highlights. Use VERY vivid, saturated colours, strong contrast and a bright rim light on the edges. Same side angle and same lighting as those fish, but do not copy any of them.
+
+Create one sea creature for a fishing game: a chubby bobtail squid (sotong katak). Very round violet body like a small ball, two ear-like fins, big cute eyes, glowing purple spots.
+
+4:3 image, only ONE creature, side view facing LEFT, whole body visible, centred, filling about 88% of the width. The shape must stay clear at 90 pixels wide.
+
+Background: one flat solid pure green colour (#00FF00), completely even. No shadow, no water, no bubbles, no glow spilling onto the background.
+No text, no letters, no numbers, no logo, no border.
+```
+
+### `50.webp` · Alu-alu Malam · Epic (4:3, contoh ikan)
+
+```
+Use the attached fish sheet as the exact style reference: same painted 2.5D anime fantasy look, crisp clean outlines, glossy highlights. Use VERY vivid, saturated colours, strong contrast and a bright rim light on the edges. Same side angle and same lighting as those fish, but do not copy any of them.
+
+Create one sea creature for a fishing game: a night barracuda (ikan alu-alu). Very long slim dark steel-blue body, strong jaw with sharp teeth, bright cyan glowing stripes along the side, fierce eye.
+
+4:3 image, only ONE creature, side view facing LEFT, whole body visible, centred, filling about 88% of the width. The shape must stay clear at 90 pixels wide.
+
+Background: one flat solid pure magenta colour (#FF00FF), completely even. No shadow, no water, no bubbles, no glow spilling onto the background.
+No text, no letters, no numbers, no logo, no border.
+```
+
+### `51.webp` · Sotong Lampu Emas · Legendary (4:3, contoh ikan)
+
+```
+Use the attached fish sheet as the exact style reference: same painted 2.5D anime fantasy look, crisp clean outlines, glossy highlights. Use VERY vivid, saturated colours, strong contrast and a bright rim light on the edges. Same side angle and same lighting as those fish, but do not copy any of them.
+
+Create one sea creature for a fishing game: a legendary golden firefly squid. Shining gold body, long flowing tentacles, many small lantern lights glowing on its skin like warm lamps.
+
+4:3 image, only ONE creature, side view facing LEFT, whole body visible, centred, filling about 88% of the width. The shape must stay clear at 90 pixels wide.
+
+Background: one flat solid pure magenta colour (#FF00FF), completely even. No shadow, no water, no bubbles, no glow spilling onto the background.
+No text, no letters, no numbers, no logo, no border.
+```
+
+### `52.webp` · Sotong Naga Api · Mythic (4:3, contoh ikan)
+
+```
+Use the attached fish sheet as the exact style reference: same painted 2.5D anime fantasy look, crisp clean outlines, glossy highlights. Use VERY vivid, saturated colours, strong contrast and a bright rim light on the edges. Same side angle and same lighting as those fish, but do not copy any of them.
+
+Create one sea creature for a fishing game: a mythic fire dragon squid. Crimson body with glowing lava cracks, small golden dragon horns, fins and tentacles shaped like flames.
+
+4:3 image, only ONE creature, side view facing LEFT, whole body visible, centred, filling about 88% of the width. The shape must stay clear at 90 pixels wide.
+
+Background: one flat solid pure green colour (#00FF00), completely even. No shadow, no water, no bubbles, no glow spilling onto the background.
+No text, no letters, no numbers, no logo, no border.
+```
+
+### `53.webp` · Kraken Gerhana · Secret (4:3, contoh ikan)
+
+```
+Use the attached fish sheet as the exact style reference: same painted 2.5D anime fantasy look, crisp clean outlines, glossy highlights. Use VERY vivid, saturated colours, strong contrast and a bright rim light on the edges. Same side angle and same lighting as those fish, but do not copy any of them.
+
+Create one sea creature for a fishing game: a secret eclipse kraken. Black and white only, large powerful tentacles curling around it, a glowing white eclipse ring on its head, thin white rim light around the whole body.
+
+4:3 image, only ONE creature, side view facing LEFT, whole body visible, centred, filling about 88% of the width. The shape must stay clear at 90 pixels wide.
+
+Background: one flat solid pure magenta colour (#FF00FF), completely even. No shadow, no water, no bubbles, no glow spilling onto the background.
+No text, no letters, no numbers, no logo, no border.
+```

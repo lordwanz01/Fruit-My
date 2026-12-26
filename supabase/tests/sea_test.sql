@@ -124,7 +124,7 @@ begin
   update public.player_profiles set last_online_at = now() - interval '1 hour' where user_id = u;
   insert into private.sea_trap (uid, spot, hours, ready_at) values (u, 4, 1, now() - interval '1 minute');
   perform pg_temp.ok(public.push_due()::text like '%Bubu anda sudah penuh%' and public.push_due()::text not like '%Bubu%', 'sea: one phone message for a full trap');
-  perform pg_temp.ok(not has_function_privilege('anon', 'public.sea(text,jsonb)', 'execute') and not has_function_privilege('authenticated', 'private.sea_catch(uuid,int,int)', 'execute')
+  perform pg_temp.ok(not has_function_privilege('anon', 'public.sea(text,jsonb)', 'execute') and not has_function_privilege('authenticated', 'private.sea_catch(uuid,int,int,boolean)', 'execute')
     and not has_table_privilege('authenticated', 'private.sea_player', 'select'), 'sea: players reach only public.sea');
   perform private.sea_open(false); delete from auth.users where id = u;
 end $$;

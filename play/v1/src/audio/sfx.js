@@ -187,6 +187,7 @@ function hatch(shiny,instant){
  if(shiny)[90,93,98].forEach((m,i)=>bell(N(m),{t:d+.32+i*.09,dur:1.1,vol:.08}));
 }
 
+const NIGHT = [[57, 60, 64], [53, 57, 60], [55, 59, 62], [52, 55, 59]]; // Am F G Em, one chord every 4 beats
 let stallTicks = 0;
 export const sfx = {
   // Start the audio graph during a real gesture, including on mobile Safari.
@@ -317,6 +318,36 @@ export const sfx = {
     else if (event === 'mix') { noise({ dur: .16, vol: .13, from: 2200, to: 500, attackFrac: .1 }); tone(260, { dur: .12, vol: .14, slide: .7, type: 'triangle' }); }
     else { noise({ dur: .22, vol: .09, from: 900, to: 4200, attackFrac: .3 }); tone(420, { dur: .12, vol: .14, slide: 1.3, type: 'triangle' }); }
     if (good) [81, 88].forEach((m, i) => bell(N(m), { t: .04 + i * .06, dur: .5, vol: .13 }));
+  },
+  // Kelong Malam (jeti/night.js): the band is scheduled a moment ahead; the melody sounds when a squid is caught.
+  night: {
+    /** The audio clock and how late the speaker is, or null while there is no sound. */
+    clock() {
+      if (hidden || !prefs.sfx) return null;
+      const c = ensure();
+      return c && c.state === 'running' ? { now: c.currentTime, lag: Math.min(.25, c.outputLatency || c.baseLatency || 0) } : null;
+    },
+    /** One half beat of the band: n counts half beats, v is the verse (0 slow, 1 lively, 2 fast). */
+    beat(at, n, v, ms) {
+      const s = n % 16, ch = NIGHT[(n >> 3) % 4], half = ms / 2000;
+      if (s % 2 === 0) kick(0, s % 8 === 0 ? .5 : .32, at);
+      else noise({ at, dur: .06, vol: .1, from: 2600, to: 900, attackFrac: .05 });
+      if (s % 4 === 2) { tone(260, { at, dur: .1, vol: .16, slide: .7, type: 'triangle' }); noise({ at, dur: .05, vol: .12, from: 4200, to: 1600, attackFrac: .05 }); }
+      if (s % 8 === 0 || s % 8 === 3 || s % 8 === 6) tone(N(ch[0] - 12), { at, dur: half * 2.4, vol: .34, attack: .01 });
+      if (s % 8 === 0) for (const m of ch) tone(N(m), { at, dur: half * 8, vol: .045, attack: .12, type: 'triangle' });
+      if (v && s % 2) tone(N(ch[(n >> 1) % 3] + 12), { at, dur: .16, vol: .05, type: 'triangle' });
+      if (v > 1) noise({ at, dur: .03, vol: .05, from: 8000, to: 10000, type: 'highpass', attackFrac: .1 });
+    },
+    hit(t, lane, perfect, gold) {
+      if (hidden || !prefs.sfx) return;
+      const m = NIGHT[(t >> 3) % 4][lane] + 12;
+      bell(N(m), { dur: .5, vol: perfect ? .34 : .2 });
+      if (perfect) tone(N(m + 12), { dur: .22, vol: .1, type: 'triangle' });
+      if (gold) [12, 16, 19, 24].forEach((x, i) => bell(N(m + x), { t: .05 + i * .05, dur: .6, vol: .14 }));
+      noise({ dur: .1, vol: .1, from: 1500, to: 4200, attackFrac: .1 });
+    },
+    miss() { if (!hidden && prefs.sfx) tone(150, { dur: .16, vol: .2, slide: .6, type: 'triangle' }); },
+    puff() { if (!hidden && prefs.sfx) { noise({ dur: .3, vol: .3, from: 900, to: 160 }); tone(210, { dur: .3, vol: .3, slide: .4, type: 'sawtooth' }); } },
   },
   // Pickaxe on rock: 1 and 2 crack it, 3 breaks it open; a well-timed hit rings.
   mine(n, good) {
